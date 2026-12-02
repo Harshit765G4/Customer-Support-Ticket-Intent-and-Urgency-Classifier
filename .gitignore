@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# Data: never commit raw, interim, processed, or annotated records
+/data/raw/**
+/data/interim/**
+/data/processed/**
+!/data/raw/.gitkeep
+!/data/interim/.gitkeep
+!/data/processed/.gitkeep
+
+# Experiments/artifacts
+mlruns/
+wandb/
+*.log
+*.sqlite3
+*.db
+
+# Local IDE/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

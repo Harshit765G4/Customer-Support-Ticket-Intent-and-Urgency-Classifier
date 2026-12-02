@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "intent_labels": [
+    "billing",
+    "technical",
+    "complaint",
+    "general"
+  ],
+  "urgency_labels": [
+    "low",
+    "medium",
+    "high",
+    "critical"
+  ],
+  "urgency_order": {
+    "low": 0,
+    "medium": 1,
+    "high": 2,
+    "critical": 3
+  },
+  "departments": {
+    "billing": "Billing & Finance",
+    "technical": "Technical Support",
+    "complaint": "Customer Relations & Escalations",
+    "general": "General Support"
+  },
+  "routing_policy": {
+    "source_of_department": "deterministic_mapping_from_predicted_intent",
+    "warning": "Predicted department is a routing suggestion, not an independently trained label. Low-confidence predictions must be sent to human review."
+  },
+  "intent_definitions": {
+    "billing": "Payments, charges, invoices, refunds, transfers, cash withdrawals, or transaction amounts.",
+    "technical": "Software, hardware, application, device, login, access, or service malfunction.",
+    "complaint": "Explicit dissatisfaction, unresolved service failure, escalation request, or formal grievance. Anger alone is not sufficient.",
+    "general": "Routine information, account administration, how-to questions, or requests not covered by the other categories."
+  },
+  "annotation_policy": {
+    "primary_intent": "Choose the main action the customer expects support to take. For the initial single-label task, assign exactly one intent.",
+    "overlap_precedence": [
+      "complaint: only when the message explicitly expresses dissatisfaction about prior service, requests escalation, or describes an unresolved failure as a grievance",
+      "billing: when the requested resolution is about a payment, charge, refund, invoice, transfer, or transaction amount",
+      "technical: when the requested resolution is fixing a malfunction or access problem",
+      "general: routine information or administrative support"
+    ],
+    "multiple_intents": "If two distinct support actions are independently necessary, record the primary intent and note the secondary intent in annotation notes. Do not force a multi-label target in the initial experiment.",
+    "urgency_independent_of_sentiment": true
+  }
+}

@@ -1,0 +1,69 @@
+schema_version: "1.0.0"
+
+intent:
+  - id: billing
+    definition: >
+      Payment, billing, refund, invoice, transaction,
+      subscription and financial account issues.
+    priority_rule: >
+      Use when the primary requested action is financial resolution.
+
+  - id: technical
+    definition: >
+      Software, hardware, application, login, access,
+      connectivity and service malfunction.
+    priority_rule: >
+      Use when the primary problem is technical functionality.
+
+  - id: complaint
+    definition: >
+      Explicit dissatisfaction, repeated unresolved problems,
+      service failures, formal grievances and escalation requests.
+    priority_rule: >
+      Use when escalation or addressing dissatisfaction is the
+      primary expected support action.
+
+  - id: general
+    definition: >
+      General information requests, account guidance and routine
+      assistance that do not fit the other categories.
+    priority_rule: >
+      Use as the default for non-specialist support requests.
+
+urgency:
+  - id: low
+    ordinal: 1
+    definition: >
+      Routine request or minor inconvenience without significant
+      immediate impact.
+
+  - id: medium
+    ordinal: 2
+    definition: >
+      Noticeable inconvenience or partial functionality loss
+      where a workaround exists.
+
+  - id: high
+    ordinal: 3
+    definition: >
+      Significant disruption or time-sensitive issue requiring
+      prompt support.
+
+  - id: critical
+    ordinal: 4
+    definition: >
+      Active financial harm, account compromise, serious security
+      threats or exceptionally severe ongoing service impact.
+
+annotation:
+  primary_intent_only: true
+  secondary_intents_enabled: false
+  urgency_is_ordinal: true
+  allow_ai_suggestions: true
+  ai_suggestions_are_ground_truth: false
+
+  statuses:
+    - pending
+    - completed
+    - needs_context
+    - out_of_scope
