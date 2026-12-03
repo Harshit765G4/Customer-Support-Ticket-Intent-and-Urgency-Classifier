@@ -1,9 +1,7 @@
-
+import csv
 import json
 
 import pytest
-
-import csv
 
 import src.data.automated_review as review
 
@@ -56,6 +54,7 @@ def mock_ollama_response(monkeypatch, payload):
 # PREDICTION VALIDATION
 # ============================================================
 
+
 def test_valid_prediction_passes_validation():
     result = review.validate_prediction(
         make_prediction(),
@@ -65,6 +64,9 @@ def test_valid_prediction_passes_validation():
     assert result["evidence_valid"] is True
     assert result["intent"] == "billing"
     assert result["urgency"] == "low"
+    assert result["evidence_quote_model"] == "refund"
+    assert result["evidence_quote"] == "refund"
+    assert result["evidence_match_method"] == "exact"
 
 
 def test_prediction_rejects_invalid_field_type():
@@ -130,6 +132,7 @@ def test_needs_context_prediction_requires_explanation():
 # REVIEW ROUTING
 # ============================================================
 
+
 def test_language_review_has_priority_in_routing():
     prediction = review.validate_prediction(
         make_prediction(needs_language_review=True),
@@ -172,6 +175,7 @@ def test_routing_ignores_label_capitalization():
 # ============================================================
 # OLLAMA RESPONSE HANDLING
 # ============================================================
+
 
 def test_call_ollama_accepts_valid_json_response(monkeypatch):
     mock_ollama_response(
@@ -270,6 +274,10 @@ def test_call_ollama_rejects_invalid_prediction_json(monkeypatch):
         )
 
 
+# ============================================================
+# CHECKPOINT AND FAILURE-HISTORY HANDLING
+# ============================================================
+
 
 def test_load_jsonl_rejects_non_object_records(tmp_path):
     path = tmp_path / "model_review.jsonl"
@@ -345,12 +353,13 @@ def test_append_jsonl_writes_valid_record_and_newline(tmp_path):
     assert json.loads(content)["ticket_id"] == "ticket-1"
 
 
+# ============================================================
+# CHECKPOINT / RESUME INTEGRATION
+# ============================================================
+
 
 def test_run_review_resume_skips_completed_ticket(tmp_path):
-    """
-    Verify that a completed ticket is not processed again
-    when the review pipeline resumes.
-    """
+    """A resumed run must skip the ticket already in its checkpoint."""
 
     source = tmp_path / "annotations.csv"
     output_dir = tmp_path / "review_run"
@@ -367,7 +376,6 @@ def test_run_review_resume_skips_completed_ticket(tmp_path):
         "urgency_annotator_1": urgency,
     }
 
-    # Create an isolated synthetic annotation CSV.
     with source.open(
         "w",
         encoding="utf-8",
@@ -381,7 +389,6 @@ def test_run_review_resume_skips_completed_ticket(tmp_path):
         writer.writerow(row)
 
     original_hash = review.file_hash(source)
-
     model_calls = []
 
     def fake_caller(**kwargs):
@@ -394,15 +401,9 @@ def test_run_review_resume_skips_completed_ticket(tmp_path):
             "language": "en",
             "needs_language_review": False,
             "evidence_quote": "refund",
-            "rationale": (
-                "The customer explicitly requests a refund."
-            ),
+            "rationale": "The customer explicitly requests a refund.",
             "missing_context": "",
         }
-
-    # ---------------------------------------------------------
-    # First execution: process the ticket.
-    # ---------------------------------------------------------
 
     first_result = review.run_review(
         input_path=source,
@@ -417,10 +418,6 @@ def test_run_review_resume_skips_completed_ticket(tmp_path):
     assert first_result["remaining_records"] == 0
     assert first_result["run_complete"] is True
 
-    # ---------------------------------------------------------
-    # Second execution: resume the same review.
-    # ---------------------------------------------------------
-
     second_result = review.run_review(
         input_path=source,
         out_dir=output_dir,
@@ -430,16 +427,10 @@ def test_run_review_resume_skips_completed_ticket(tmp_path):
         caller=fake_caller,
     )
 
-    # The completed ticket must not invoke the model again.
     assert len(model_calls) == 1
-
     assert second_result["processed_records"] == 1
     assert second_result["remaining_records"] == 0
     assert second_result["run_complete"] is True
-
-    # ---------------------------------------------------------
-    # Verify checkpoint integrity.
-    # ---------------------------------------------------------
 
     checkpoint = review.load_jsonl(
         output_dir / "model_review.jsonl",
@@ -448,14 +439,95 @@ def test_run_review_resume_skips_completed_ticket(tmp_path):
 
     assert len(checkpoint) == 1
     assert "test_ticket_001" in checkpoint
+    assert checkpoint["test_ticket_001"]["is_gold_label"] is False
 
-    assert (
-        checkpoint["test_ticket_001"]["is_gold_label"]
-        is False
-    )
-
-    # Original source CSV must remain unchanged.
     assert review.file_hash(source) == original_hash
-
     assert second_result["input_csv_unchanged"] is True
     assert second_result["gold_labels_written"] is False
+
+    saved = checkpoint["test_ticket_001"]
+
+    assert saved["evidence_quote_model"] == "refund"
+    assert saved["evidence_quote"] == "refund"
+    assert saved["evidence_match_method"] == "exact"
+    assert saved["evidence_valid"] is True
+
+
+# ============================================================
+# EVIDENCE ALIGNMENT
+# ============================================================
+
+
+def test_evidence_alignment_recovers_missing_whitespace():
+    message = (
+        "very upset [SOCIAL_HANDLE] and [SOCIAL_HANDLE] "
+        "I preordered #reputation in August"
+    )
+
+    hint = (
+        "very upset [SOCIAL_HANDLE] and [SOCIAL_HANDLE] "
+        "I preordered #reputation inAugust"
+    )
+
+    result = review.validate_prediction(
+        make_prediction(evidence_quote=hint),
+        message,
+    )
+
+    assert result["evidence_quote_model"] == hint
+    assert result["evidence_quote"] == message
+    assert result["evidence_quote"] in message
+    assert result["evidence_valid"] is True
+    assert result["evidence_match_method"] == "normalized_unique"
+
+
+def test_evidence_alignment_recovers_missing_placeholder_brackets():
+    message = (
+        "[SOCIAL_HANDLE] Comcast his having major outages today. "
+        "I have been up and down all day."
+    )
+
+    hint = "SOCIAL_HANDLE Comcast his having major outages today."
+
+    result = review.validate_prediction(
+        make_prediction(evidence_quote=hint),
+        message,
+    )
+
+    expected = (
+        "[SOCIAL_HANDLE] Comcast his having major outages today."
+    )
+
+    assert result["evidence_quote_model"] == hint
+    assert result["evidence_quote"] == expected
+    assert result["evidence_quote"] in message
+    assert result["evidence_valid"] is True
+    assert result["evidence_match_method"] == "normalized_unique"
+
+
+def test_evidence_alignment_rejects_ambiguous_match():
+    message = "ref!und requested. ref?und requested."
+    hint = "refund requested"
+
+    with pytest.raises(ValueError, match="ambiguous"):
+        review.align_evidence_quote(hint, message)
+
+
+def test_evidence_preserves_original_capitalization():
+    message = (
+        "[SOCIAL_HANDLE] Nope, not good enough. "
+        "If this happens again I’m done with Uber eats"
+    )
+
+    model_hint = "Not good enough."
+
+    result = review.validate_prediction(
+        make_prediction(evidence_quote=model_hint),
+        message,
+    )
+
+    assert result["evidence_quote_model"] == model_hint
+    assert result["evidence_quote"] == "not good enough."
+    assert result["evidence_quote"] in message
+    assert result["evidence_valid"] is True
+    assert result["evidence_match_method"] == "normalized_unique"

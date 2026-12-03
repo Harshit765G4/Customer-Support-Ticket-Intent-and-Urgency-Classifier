@@ -1,0 +1,108 @@
+# Starter source registry for the customer-support classifier.
+# Review license/terms and dataset revisions at download time.
+# Do not commit raw customer text or downloaded datasets to Git.
+
+registry_version: "0.1.0"
+updated_at: "2026-12-03"
+
+sources:
+  - source_id: twcs
+    display_name: "Customer Support on Twitter"
+    publisher: "Thought Vector / Kaggle"
+    uri: "https://www.kaggle.com/thoughtvector/customer-support-on-twitter"
+    local_raw_path: "data/raw/twcs.csv"
+    license: "CC BY-NC-SA 4.0"
+    language_scope: "mostly English; detect and route other languages"
+    role: "primary_target_domain"
+    ingestion_status: "already_present"
+    text_column: "text"
+    source_id_column: "tweet_id"
+    optional_group_columns:
+      - "author_id"
+      - "in_response_to_tweet_id"
+      - "response_tweet_id"
+    inbound_column: "inbound"
+    inbound_filter: true
+    native_intent_labels: false
+    native_urgency_labels: false
+    human_annotation_available_in_project: true
+    cautions:
+      - "Keep source data immutable."
+      - "Use customer/inbound messages for customer-ticket classification."
+      - "Group conversation/thread-linked records during splitting."
+      - "CC BY-NC-SA is non-commercial; check terms before redistribution or commercial use."
+
+  - source_id: bitext
+    display_name: "Bitext Customer Support LLM Chatbot Training Dataset"
+    publisher: "Bitext"
+    uri: "https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset"
+    license: "CDLA-Sharing-1.0"
+    language_scope: "English"
+    role: "supplemental_intent_training"
+    ingestion_status: "planned_not_downloaded_or_validated_in_this_project"
+    approximate_rows: 26872
+    text_column: "instruction"
+    source_intent_column: "intent"
+    other_columns:
+      - "category"
+      - "response"
+      - "flags"
+    native_urgency_labels: false
+    cautions:
+      - "Use instruction as classifier input; never use response as input."
+      - "Dataset card describes a hybrid/generated methodology; report source-specific metrics."
+      - "Review full CDLA-Sharing-1.0 terms before redistribution or derivative sharing."
+
+  - source_id: banking77
+    display_name: "BANKING77"
+    publisher: "PolyAI"
+    uri: "https://huggingface.co/datasets/PolyAI/banking77"
+    license: "CC BY 4.0"
+    language_scope: "English"
+    role: "supplemental_banking_intent_training_and_external_benchmark"
+    ingestion_status: "planned_not_downloaded_or_validated_in_this_project"
+    approximate_rows: 13083
+    text_column: "text"
+    source_intent_column: "label"
+    source_intent_label_count: 77
+    native_urgency_labels: false
+    cautions:
+      - "Single-domain banking data; avoid allowing it to dominate the general support distribution."
+      - "Preserve the published train/test split for external benchmarking."
+      - "Map only clear fine-grained intents; unknown/ambiguous labels require review."
+
+  - source_id: cfpb
+    display_name: "CFPB Consumer Complaint Database"
+    publisher: "Consumer Financial Protection Bureau"
+    uri: "https://www.consumerfinance.gov/data-research/consumer-complaints/"
+    api_release_notes: "https://cfpb.github.io/api/ccdb/release-notes.html"
+    license: "Review current CFPB data-use terms at retrieval time"
+    role: "metadata_only_research_not_current_text_training"
+    ingestion_status: "excluded_from_current_text_classifier"
+    text_column: null
+    metadata_columns:
+      - "product"
+      - "sub_product"
+      - "issue"
+      - "sub_issue"
+      - "company"
+      - "date_received"
+    native_urgency_labels: false
+    current_limitation: "CFPB release notes report complaint narratives were removed from the database in September 2026."
+    cautions:
+      - "Metadata is not a replacement for customer message text."
+      - "Do not map every CFPB record to complaint solely because of its source."
+      - "Any historical narrative archive needs separate availability, privacy, provenance and terms review."
+
+  - source_id: additional_kaggle_dataset_pending
+    display_name: "Additional customer-support Kaggle dataset — not selected"
+    publisher: "To be determined"
+    uri: null
+    license: null
+    role: "candidate_only"
+    ingestion_status: "blocked_until_exact_dataset_and_license_are_reviewed"
+    text_column: null
+    native_intent_labels: null
+    native_urgency_labels: null
+    cautions:
+      - "Do not ingest until the exact dataset URL, schema, language, license and intended role are documented."

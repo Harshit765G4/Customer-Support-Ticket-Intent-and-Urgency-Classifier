@@ -1,0 +1,240 @@
+# Candidate source-label mappings. These are NOT approved training labels.
+# Review samples and compare against configs/labels.yaml before activation.
+
+mapping_version: "0.1.0-candidate"
+canonical_intents:
+  - billing
+  - technical
+  - complaint
+  - general
+
+canonical_urgencies:
+  - low
+  - medium
+  - high
+  - critical
+
+activation_status: "not_approved_for_training"
+unknown_label_policy: "needs_review_or_unmapped_never_default_to_general"
+
+sources:
+  bitext:
+    text_column: instruction
+    source_label_column: intent
+    urgency: null
+    urgency_status: not_provided
+    candidates:
+      complaint:
+        canonical_intent: complaint
+        mapping_status: candidate_direct
+        rationale: "Bitext has an explicit complaint intent; validate examples and taxonomy definition."
+      check_invoice:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+        rationale: "Invoice inquiry is a billing/financial-document request."
+      get_invoice:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+        rationale: "Invoice retrieval is a billing/financial-document request."
+      payment_issue:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+        rationale: "Payment issue is financial; inspect edge cases."
+      check_refund_policy:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+        rationale: "Refund policy inquiry is a financial transaction/refund request."
+      track_refund:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+        rationale: "Refund tracking is financial."
+      get_refund:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+        rationale: "Refund retrieval is financial."
+      check_cancellation_fee:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+        rationale: "Fee inquiry is billing-related."
+      create_account:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine account creation request."
+      delete_account:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine account-management request unless text expresses a grievance."
+      edit_account:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine account-management request unless text describes a technical failure."
+      switch_account:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine account-management request unless text describes a technical failure."
+      newsletter_subscription:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine subscription-management request."
+      delivery_options:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine delivery-information request."
+      place_order:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine order-placement request."
+      change_order:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine order-change request; inspect payment-related cases."
+      cancel_order:
+        canonical_intent: general
+        mapping_status: candidate_needs_review
+        rationale: "Cancellation can be routine or a complaint/refund issue depending on the instruction."
+      change_shipping_address:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine address update request."
+      set_up_shipping_address:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Routine address setup request."
+      review:
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "A review may be positive, neutral or negative; do not infer complaint from the label alone."
+      check_payment_methods:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+        rationale: "Payment-method information request; not inherently a billing issue."
+      registration_problems:
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "Could be a technical failure or a general registration question; inspect text."
+      recover_password:
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "Could be routine account recovery or a technical/access failure."
+    fallback:
+      canonical_intent: null
+      mapping_status: unmapped
+
+  banking77:
+    text_column: text
+    source_label_column: label
+    urgency: null
+    urgency_status: not_provided
+    candidates:
+      card_payment_fee_charged:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      cash_withdrawal_charge:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      extra_charge_on_statement:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      transaction_charged_twice:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      transfer_fee_charged:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      top_up_by_bank_transfer_charge:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      top_up_by_card_charge:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      wrong_amount_of_cash_received:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      wrong_exchange_rate_for_cash_withdrawal:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      request_refund:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      Refund_not_showing_up:
+        canonical_intent: billing
+        mapping_status: candidate_high_confidence
+      card_not_working:
+        canonical_intent: technical
+        mapping_status: candidate_high_confidence
+      contactless_not_working:
+        canonical_intent: technical
+        mapping_status: candidate_high_confidence
+      virtual_card_not_working:
+        canonical_intent: technical
+        mapping_status: candidate_high_confidence
+      age_limit:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      supported_cards_and_currencies:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      country_support:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      visa_or_mastercard:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      card_arrival:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      card_delivery_estimate:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      get_physical_card:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      order_physical_card:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      change_pin:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      edit_personal_details:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      transfer_timing:
+        canonical_intent: general
+        mapping_status: candidate_high_confidence
+      top_up_failed:
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "May be a payment failure or a technical failure; inspect the message."
+      failed_transfer:
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "May be payment/transaction-related or technical; inspect the message."
+      declined_card_payment:
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "Could reflect funds, risk controls, merchant acceptance or a technical failure."
+      card_payment_not_recognised:
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "Potential unauthorized transaction; requires semantic and policy review."
+      cash_withdrawal_not_recognised:
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "Potential unauthorized transaction; requires semantic and policy review."
+    fallback:
+      canonical_intent: null
+      mapping_status: unmapped
+
+  twcs:
+    text_column: text
+    source_label_column: null
+    urgency: null
+    urgency_status: "human_annotation_required"
+    mapping_status: "use_project_human_annotation_and_adjudication_only"
+    fallback:
+      canonical_intent: null
+      mapping_status: needs_review
+
+  cfpb:
+    ingestion_status: excluded_from_current_text_training
+    reason: "Current public database narratives were removed in September 2026; metadata is not model input text."

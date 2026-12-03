@@ -12,15 +12,14 @@ import argparse
 import csv
 import hashlib
 import json
-import socket
-import time
+import os
 import random
 import re
 import socket
-import os
 import time
 import urllib.error
 import urllib.request
+import unicodedata
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,7 +34,7 @@ from src.data.label_schema import (
     SCHEMA_VERSION,
 )
 
-PROMPT_VERSION = "automated-review-v1.2"
+PROMPT_VERSION = "automated-review-v1.6"
 DEFAULT_BASE_URL = "http://localhost:11434"
 DEFAULT_TIMEOUT = 180
 DEFAULT_RETRIES = 1
@@ -382,11 +381,12 @@ def output_schema() -> dict:
             },
             "evidence_quote": {
                 "type": "string",
-                "maxLength": 180,
+                "minLength": 3,
+                "maxLength": 80,
             },
             "rationale": {
                 "type": "string",
-                "maxLength": 160,
+                "maxLength": 320,
             },
             "missing_context": {
                 "type": "string",
@@ -495,12 +495,46 @@ OUTPUT RULES:
 
 - completed: provide a valid intent and urgency.
 - needs_context/out_of_scope: both labels must be empty strings.
-- For completed, evidence_quote must be an exact, non-empty substring
-  of the customer message.
+
+EVIDENCE QUOTE RULES (STRICT):
+
+
+- evidence_quote MUST be one short, contiguous, verbatim substring
+  of customer_message.
+- Prefer 3–8 consecutive words.
+- Maximum evidence length is 80 characters.
+- Copy the original characters exactly.
+- Preserve capitalization, including lowercase words at the
+  beginning of an extracted fragment.
+- NEVER capitalize the first word merely because the evidence
+  quote begins a new JSON string.
+- Do not correct spelling, punctuation or grammar.
+- Do not paraphrase or reconstruct any part of the message.
+- Do not add quotation marks that are absent from the source.
+- Before returning JSON, verify that evidence_quote exists
+  character-for-character in customer_message.
+
+Example:
+Customer: "Nope, not good enough. If this happens again..."
+
+Valid: "not good enough."
+Valid: "If this happens again"
+Invalid: "Not good enough."
+
+Example:
+Customer: "This is wrong! I was outside?!?"
+
+Valid: "This is wrong!"
+Valid: "I was outside"
+Invalid: "I was outside?!!"
+
+OTHER OUTPUT RULES:
+
 - Do not use a masking placeholder as the sole evidence for an issue.
 - Identify the language.
 - Set needs_language_review=true if you cannot confidently interpret it.
-- Keep the rationale concise and text-grounded.
+- Keep rationale to 1-2 complete, concise sentences, preferably
+  around 20-40 words. Do not end mid-sentence.
 - For needs_context, state what information is missing.
 - Suggestions are never approved labels or gold labels.
 
@@ -751,9 +785,159 @@ def call_ollama(
     return result
 
 
+
+
+def normalize_evidence_with_positions(
+    value: str,
+) -> tuple[str, list[int]]:
+    """
+    Normalize evidence while retaining character positions.
+
+    Normalization:
+        - Unicode NFKC
+        - Case folding
+        - Removal of whitespace and punctuation
+
+    The position mapping allows us to reconstruct the exact
+    original substring after a successful match.
+    """
+    normalized_chars = []
+    positions = []
+
+    for index, original_char in enumerate(value):
+        normalized = unicodedata.normalize(
+            "NFKC",
+            original_char,
+        ).casefold()
+
+        for char in normalized:
+            if char.isalnum():
+                normalized_chars.append(char)
+                positions.append(index)
+
+    return "".join(normalized_chars), positions
+
+
+def align_evidence_quote(
+    evidence_hint: str,
+    source_text: str,
+) -> tuple[str, str]:
+    """
+    Align model-selected evidence to the original message.
+
+    Returns:
+        (exact_source_quote, match_method)
+
+    Match methods:
+        exact
+        normalized_unique
+
+    Rejects missing, short, ambiguous or non-contiguous matches.
+    """
+
+    if not evidence_hint.strip():
+        raise ValueError(
+            "Evidence quote cannot be empty."
+        )
+
+    # Prefer an exact match without any transformation.
+    if evidence_hint in source_text:
+        return evidence_hint, "exact"
+
+    normalized_hint, _ = normalize_evidence_with_positions(
+        evidence_hint
+    )
+
+    normalized_source, positions = (
+        normalize_evidence_with_positions(source_text)
+    )
+
+    if len(normalized_hint) < 3:
+        raise ValueError(
+            "Evidence hint is too short for safe source alignment."
+        )
+
+    # Find every normalized occurrence.
+    matches = []
+    offset = 0
+
+    while True:
+        position = normalized_source.find(
+            normalized_hint,
+            offset,
+        )
+
+        if position == -1:
+            break
+
+        original_start = positions[position]
+        original_end = positions[
+            position + len(normalized_hint) - 1
+        ] + 1
+
+        # Do not accept a match that starts or ends inside
+        # an ordinary alphanumeric word.
+        starts_at_boundary = (
+            original_start == 0
+            or not source_text[original_start - 1].isalnum()
+        )
+
+        ends_at_boundary = (
+            original_end == len(source_text)
+            or not source_text[original_end].isalnum()
+        )
+
+        if starts_at_boundary and ends_at_boundary:
+            matches.append(
+                (original_start, original_end)
+            )
+
+        offset = position + 1
+
+    if not matches:
+        raise ValueError(
+            "Evidence hint could not be aligned to a unique "
+            "exact substring of the original message."
+        )
+
+    if len(matches) > 1:
+        raise ValueError(
+            "Evidence hint is ambiguous after normalization."
+        )
+
+    start, end = matches[0]
+
+    # If the model omitted the opening bracket of a masked
+    # placeholder, restore it from the original source.
+    if (
+        start > 0
+        and source_text[start - 1] == "["
+        and "]" in source_text[start:end]
+    ):
+        start -= 1
+
+    # Preserve punctuation immediately following the matched text.
+    while (
+        end < len(source_text)
+        and unicodedata.category(source_text[end]).startswith("P")
+    ):
+        end += 1
+
+    exact_quote = source_text[start:end]
+
+    # Final non-negotiable source-integrity check.
+    if not exact_quote or exact_quote not in source_text:
+        raise ValueError(
+            "Source-aligned evidence failed exact substring validation."
+        )
+
+    return exact_quote, "normalized_unique"
+
+
 # ============================================================
 # PREDICTION VALIDATION
 # ============================================================
+
 
 def validate_prediction(
     pred: dict,
@@ -766,9 +950,15 @@ def validate_prediction(
         - Required fields
         - Field data types
         - Allowed status, intent and urgency values
-        - Exact evidence quote
+        - Evidence alignment with the original customer message
         - Language-review boolean
         - Required rationale and context explanation
+
+    Evidence handling:
+        - Preserve the original model-generated evidence.
+        - Align the evidence to the original source text.
+        - Reject missing or ambiguous evidence.
+        - Store only an exact source substring as canonical evidence.
     """
 
     if not isinstance(pred, dict):
@@ -799,6 +989,10 @@ def validate_prediction(
             f"Missing model fields: {sorted(missing)}"
         )
 
+    # ---------------------------------------------------------
+    # 1. Validate field data types
+    # ---------------------------------------------------------
+
     string_fields = (
         "status",
         "intent",
@@ -821,9 +1015,23 @@ def validate_prediction(
             "needs_language_review must be boolean."
         )
 
+    # ---------------------------------------------------------
+    # 2. Extract original model prediction
+    # ---------------------------------------------------------
+
     status = pred["status"]
     intent = pred["intent"]
     urgency = pred["urgency"]
+
+    raw_evidence_quote = pred["evidence_quote"]
+
+    # Defaults for records that do not require completed evidence.
+    canonical_evidence_quote = raw_evidence_quote
+    evidence_match_method = "not_applicable"
+
+    # ---------------------------------------------------------
+    # 3. Validate model status
+    # ---------------------------------------------------------
 
     if status not in {
         "completed",
@@ -834,6 +1042,10 @@ def validate_prediction(
             f"Invalid model status: {status!r}"
         )
 
+    # ---------------------------------------------------------
+    # 4. Validate intent, urgency and evidence
+    # ---------------------------------------------------------
+
     if status == "completed":
 
         if intent not in INTENTS or urgency not in URGENCIES:
@@ -842,16 +1054,29 @@ def validate_prediction(
                 "intent and urgency."
             )
 
-        evidence_quote = pred["evidence_quote"]
-
-        if not evidence_quote.strip():
+        if not raw_evidence_quote.strip():
             raise ValueError(
                 "Completed response must contain evidence_quote."
             )
 
-        if evidence_quote not in text:
+        # Align the model's evidence hint against the original text.
+        # The alignment function must return an exact source substring
+        # or raise ValueError when the match is missing or ambiguous.
+        (
+            canonical_evidence_quote,
+            evidence_match_method,
+        ) = align_evidence_quote(
+            raw_evidence_quote,
+            text,
+        )
+
+        # Final source-integrity verification.
+        if (
+            not canonical_evidence_quote
+            or canonical_evidence_quote not in text
+        ):
             raise ValueError(
-                "Evidence quote is not an exact substring "
+                "Canonical evidence is not an exact substring "
                 "of the customer message."
             )
 
@@ -861,10 +1086,18 @@ def validate_prediction(
             "intent and urgency empty."
         )
 
+    # ---------------------------------------------------------
+    # 5. Validate rationale
+    # ---------------------------------------------------------
+
     if not pred["rationale"].strip():
         raise ValueError(
             "Model rationale cannot be empty."
         )
+
+    # ---------------------------------------------------------
+    # 6. Validate missing context
+    # ---------------------------------------------------------
 
     if (
         status == "needs_context"
@@ -874,12 +1107,28 @@ def validate_prediction(
             "needs_context must explain what information is missing."
         )
 
+    # ---------------------------------------------------------
+    # 7. Return validated prediction with evidence audit trail
+    # ---------------------------------------------------------
+
     return {
         **pred,
+
+        # Original model-generated evidence, preserved for auditing.
+        "evidence_quote_model": raw_evidence_quote,
+
+        # Exact quotation aligned to the original customer message.
+        "evidence_quote": canonical_evidence_quote,
+
+        # Evidence must always be verified against the source.
         "evidence_valid": (
-            bool(pred["evidence_quote"].strip())
-            and pred["evidence_quote"] in text
+            status == "completed"
+            and bool(canonical_evidence_quote)
+            and canonical_evidence_quote in text
         ),
+
+        # exact or normalized_unique, depending on alignment.
+        "evidence_match_method": evidence_match_method,
     }
 
 
@@ -1206,8 +1455,6 @@ def run_review(
 
     source_statuses = inspect_input(rows, fields)
 
-    source_statuses = inspect_input(rows, fields)
-
     targets = select_limited_targets(
     select_targets(rows),
     limit,
@@ -1527,7 +1774,16 @@ def run_review(
                     "needs_language_review"
                 ],
 
+                # Preserve the original model-generated evidence.
+                "evidence_quote_model": prediction["evidence_quote_model"],
+
+                # Preserve the canonical source-aligned quotation.
                 "evidence_quote": prediction["evidence_quote"],
+
+                # Record how the evidence was aligned.
+                "evidence_match_method": prediction["evidence_match_method"],
+
+                # Store the validation outcome.
                 "evidence_valid": prediction["evidence_valid"],
 
                 "rationale": prediction["rationale"],
@@ -1587,7 +1843,11 @@ def run_review(
 
     report = save_summary()
 
-    report["completed_at_utc"] = utc_now()
+    attempt_finished_at = utc_now()
+    report["attempt_finished_at_utc"] = attempt_finished_at
+    report["completed_at_utc"] = (
+        attempt_finished_at if report["run_complete"] else None
+    )
 
     atomic_write_json(
         summary_path,
