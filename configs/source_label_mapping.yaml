@@ -217,8 +217,7 @@ sources:
       card_payment_not_recognised:
         canonical_intent: null
         mapping_status: needs_review
-        rationale: Potential unauthorized transaction; requires semantic and policy
-          review.
+        rationale: "Potential unauthorized transaction; requires semantic and policy review."
       card_payment_wrong_exchange_rate:
         canonical_intent: billing
         mapping_status: candidate_provisional
@@ -232,7 +231,7 @@ sources:
       cash_withdrawal_not_recognised:
         canonical_intent: null
         mapping_status: needs_review
-        rationale: Potential unauthorized withdrawal; requires semantic and policy review.
+        rationale: "Potential unauthorized withdrawal; requires semantic and policy review."
       change_pin:
         canonical_intent: general
         mapping_status: candidate_provisional
@@ -251,8 +250,7 @@ sources:
       declined_card_payment:
         canonical_intent: null
         mapping_status: needs_review
-        rationale: Could reflect funds, risk controls, merchant acceptance or a technical
-          failure.
+        rationale: "Could reflect funds, risk controls, merchant acceptance or a technical failure."
       declined_cash_withdrawal:
         canonical_intent: billing
         mapping_status: candidate_provisional
@@ -301,7 +299,7 @@ sources:
       failed_transfer:
         canonical_intent: null
         mapping_status: needs_review
-        rationale: Could be transaction-related or technical; inspect the message.
+        rationale: "Could be transaction-related or technical; inspect the message."
       fiat_currency_support:
         canonical_intent: general
         mapping_status: candidate_provisional
@@ -405,7 +403,7 @@ sources:
       top_up_failed:
         canonical_intent: null
         mapping_status: needs_review
-        rationale: Could be a payment failure or a technical failure; inspect the message.
+        rationale: "Could be a payment failure or a technical failure; inspect the message."
       top_up_limits:
         canonical_intent: billing
         mapping_status: candidate_provisional
@@ -445,8 +443,7 @@ sources:
       transfer_timing:
         canonical_intent: null
         mapping_status: needs_review
-        rationale: Existing configurations disagree; inspect examples to distinguish
-          routine timing information from a transaction problem.
+        rationale: "Existing configurations disagree; inspect examples to distinguish routine timing information from a transaction problem."
       unable_to_verify_identity:
         canonical_intent: general
         mapping_status: candidate_provisional
@@ -496,7 +493,7 @@ sources:
     fallback:
       canonical_intent: null
       mapping_status: unmapped
-    mapping_version: 1.0.2-candidate
+    mapping_version: 1.0.3-candidate
     excluded:
       card_swallowed:
         canonical_intent: null
