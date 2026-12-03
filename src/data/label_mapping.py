@@ -21,11 +21,11 @@ CANDIDATE_MAPPING_STATUSES = {
     "candidate_provisional",
     "candidate_direct",
     "candidate_high_confidence",
+    "candidate_needs_review",
 }
 
 REVIEW_MAPPING_STATUSES = {
     "needs_review",
-    "candidate_needs_review",
 }
 
 APPROVED_MAPPING_STATUSES = {
@@ -219,6 +219,12 @@ def load_mapping_config(
         candidates = source.get("candidates", {})
         excluded = source.get("excluded", {})
 
+        # YAML null is valid for sources that do not use predefined
+        # source-label mappings (for example, TWCS uses human annotation).
+        # Normalize it to an empty mapping before strict type validation.
+        if candidates is None:
+            candidates = {}
+
         if not isinstance(candidates, dict) or not isinstance(excluded, dict):
             raise ValueError(
                 f"Candidates and exclusions must be mappings: {source_id}"
@@ -252,13 +258,6 @@ def load_mapping_config(
             _validate_mapping_entry(
                 fallback,
                 f"{source_id}.fallback",
-            )
-
-        # Sources such as TWCS may intentionally have no source-label
-        # candidates because they use project human annotation instead.
-        if source.get("candidates") is None:
-            raise ValueError(
-                f"candidates must be a mapping when provided: {source_id}"
             )
 
     return config

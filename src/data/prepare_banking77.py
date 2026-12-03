@@ -261,6 +261,8 @@ def prepare(
         "output": str(output_path),
         "audit_output": str(audit_path),
         "write_mode": "apply" if apply else "dry_run",
+        "rows_duplicate": duplicate_rows,
+        "rows_duplicate_same_label": duplicate_rows,
     }
 
     if not apply:
