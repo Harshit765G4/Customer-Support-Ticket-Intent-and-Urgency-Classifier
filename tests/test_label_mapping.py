@@ -30,8 +30,8 @@ def test_banking77_mapping_status_counts():
     )
 
     assert counts == {
-        "candidate_provisional": 67,
-        "needs_review": 6,
+        "candidate_provisional": 66,
+        "needs_review": 7,
     }
 
 
@@ -118,3 +118,38 @@ def test_unknown_source_is_unmapped():
     assert result["canonical_intent"] is None
     assert result["mapping_status"] == "unmapped"
     assert result["training_eligible"] is False
+
+
+def test_apple_pay_or_google_pay_remains_unresolved_due_to_mixed_intents():
+    result = map_source_intent("banking77", "apple_pay_or_google_pay")
+
+    assert result["canonical_intent"] is None
+    assert result["mapping_status"] == "needs_review"
+
+
+def test_automatic_top_up_is_provisional_general_guidance():
+    result = map_source_intent("banking77", "automatic_top_up")
+
+    assert result["canonical_intent"] == "general"
+    assert result["mapping_status"] == "candidate_provisional"
+
+
+def test_top_up_limits_is_provisional_general_guidance():
+    result = map_source_intent("banking77", "top_up_limits")
+
+    assert result["canonical_intent"] == "general"
+    assert result["mapping_status"] == "candidate_provisional"
+
+
+def test_get_physical_card_retains_general_mapping():
+    result = map_source_intent("banking77", "get_physical_card")
+
+    assert result["canonical_intent"] == "general"
+    assert result["mapping_status"] == "candidate_provisional"
+
+def test_transfer_into_account_is_provisional_general_guidance():
+    result = map_source_intent("banking77", "transfer_into_account")
+
+    assert result["canonical_intent"] == "general"
+    assert result["mapping_status"] == "candidate_provisional"
+
