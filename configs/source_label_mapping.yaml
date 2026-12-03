@@ -142,21 +142,18 @@ sources:
         rationale: Mapped to general based on the original Banking77 intent name and
           its primary customer-support action.
       apple_pay_or_google_pay:
-        canonical_intent: general
-        mapping_status: candidate_provisional
-        rationale: The source label covers wallet-related information or setup and does
-          not itself establish a malfunction; mapped to general pending sample review.
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "Source category contains mixed wallet-information, payment-failure, technical-malfunction and out-of-scope requests. A single canonical intent cannot reliably represent all examples."
       atm_support:
         canonical_intent: general
         mapping_status: candidate_provisional
         rationale: Mapped to general based on the original Banking77 intent name and
           its primary customer-support action.
       automatic_top_up:
-        canonical_intent: billing
+        canonical_intent: general
         mapping_status: candidate_provisional
-        rationale: The source intent concerns managing or completing a payment/top-up/transfer
-          workflow; mapped to the broad billing-and-transactions queue. This is a provisional
-          coarse mapping.
+        rationale: "Reviewed examples primarily request instructions for enabling or managing automatic top-ups; the main support action is routine feature guidance rather than financial resolution."
       balance_not_updated_after_bank_transfer:
         canonical_intent: billing
         mapping_status: candidate_provisional
@@ -313,8 +310,7 @@ sources:
       get_physical_card:
         canonical_intent: general
         mapping_status: candidate_provisional
-        rationale: Mapped to general based on the original Banking77 intent name and
-          its primary customer-support action.
+        rationale: "Observed source examples primarily concern obtaining or retrieving a physical-card PIN. These are routine card and account guidance requests."
       getting_spare_card:
         canonical_intent: general
         mapping_status: candidate_provisional
@@ -405,11 +401,9 @@ sources:
         mapping_status: needs_review
         rationale: "Could be a payment failure or a technical failure; inspect the message."
       top_up_limits:
-        canonical_intent: billing
+        canonical_intent: general
         mapping_status: candidate_provisional
-        rationale: The source intent concerns managing or completing a payment/top-up/transfer
-          workflow; mapped to the broad billing-and-transactions queue. This is a provisional
-          coarse mapping.
+        rationale: "Reviewed examples primarily ask about top-up limits, allowances, and rules rather than requesting resolution of a financial transaction."
       top_up_reverted:
         canonical_intent: billing
         mapping_status: candidate_provisional
@@ -431,10 +425,9 @@ sources:
         rationale: Mapped to billing based on the original Banking77 intent name and
           its primary customer-support action.
       transfer_into_account:
-        canonical_intent: billing
+        canonical_intent: general
         mapping_status: candidate_provisional
-        rationale: Mapped to billing based on the original Banking77 intent name and
-          its primary customer-support action.
+        rationale: 'Reviewed examples ask how to initiate or move money into an account. They are procedural transfer how-to requests without a failed, pending, disputed, or charged transaction; this fits general account guidance.'
       transfer_not_received_by_recipient:
         canonical_intent: billing
         mapping_status: candidate_provisional
@@ -493,7 +486,7 @@ sources:
     fallback:
       canonical_intent: null
       mapping_status: unmapped
-    mapping_version: 1.0.3-candidate
+    mapping_version: 1.0.5-candidate
     excluded:
       card_swallowed:
         canonical_intent: null
