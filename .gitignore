@@ -55,3 +55,7 @@ wandb/
 .idea/
 .DS_Store
 Thumbs.db
+# Local snapshots and generated experiment comparisons
+/README.txt
+/requirements-before-hf-fix.txt
+/experiments/distilbert_v1_v2_inference_comparison.txt
