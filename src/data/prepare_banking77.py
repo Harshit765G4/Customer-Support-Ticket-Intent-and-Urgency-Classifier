@@ -27,7 +27,7 @@ DEFAULT_OUT = (
     ROOT
     / "data"
     / "interim"
-    / "banking77_train_mapping_audit_v2.csv"
+    / "banking77_train_mapping_audit_v5.csv"
 )
 
 
@@ -36,6 +36,7 @@ def prepare(
     revision: str | None = None,
     apply: bool = False,
     overwrite: bool = False,
+    include_experimental_candidate_labels: bool = False,
 ) -> dict[str, Any]:
     """Prepare a Banking77 mapping audit export.
 
@@ -99,6 +100,7 @@ def prepare(
         "language",
         "intent",
         "intent_candidate",
+        "intent_experimental_candidate",
         "intent_mapping_status",
         "mapping_rule_id",
         "mapping_version",
@@ -174,6 +176,12 @@ def prepare(
 
         # Never place an unapproved suggestion in the training target.
         approved_intent = candidate if eligible else ""
+        experimental_intent = (
+            candidate
+            if include_experimental_candidate_labels
+            and status == "candidate_provisional"
+            else ""
+        )
 
         if candidate:
             candidate_intent_counts[candidate] += 1
@@ -204,6 +212,7 @@ def prepare(
                 "language": "en",
                 "intent": approved_intent,
                 "intent_candidate": candidate or "",
+                "intent_experimental_candidate": experimental_intent,
                 "intent_mapping_status": status,
                 "mapping_rule_id": mapping["mapping_rule_id"],
                 "mapping_version": mapping["mapping_version"],
@@ -232,6 +241,12 @@ def prepare(
         "loaded_split": "train",
         "official_test_split_loaded": False,
         "activation_status": activation_status,
+        "experimental_candidate_label_use_enabled": (
+            include_experimental_candidate_labels
+        ),
+        "experimental_candidate_label_policy": (
+            "candidate_provisional_only_in_separate_column; never approved intent"
+        ),
         "mapping_version": source.get("mapping_version", "unknown"),
         "rows_seen": total_rows,
         "rows_exported": len(records),
@@ -243,6 +258,17 @@ def prepare(
         "candidate_intent_counts": dict(
             sorted(candidate_intent_counts.items())
         ),
+        "experimental_candidate_rows": sum(
+            bool(record["intent_experimental_candidate"])
+            for record in records
+        ),
+        "experimental_candidate_intent_counts": dict(sorted(
+            Counter(
+                record["intent_experimental_candidate"]
+                for record in records
+                if record["intent_experimental_candidate"]
+            ).items()
+        )),
         # Counts all source rows before empty-text and duplicate filtering.
         "source_label_counts_all_rows": dict(
             sorted(source_label_counts.items())
@@ -386,12 +412,23 @@ def main() -> None:
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="Write the new v2 CSV and audit JSON.",
+        help="Write the new CSV and audit JSON.",
     )
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Allow replacement of the specified v2 output.",
+        help="Allow replacement of the specified output.",
+    )
+
+    parser.add_argument(
+        "--include-experimental-candidate-labels",
+        action="store_true",
+        help=(
+            "Write candidate_provisional labels to the separate "
+            "intent_experimental_candidate column for exploratory "
+            "baselines only. This does not approve labels or set "
+            "training_eligible=true."
+        ),
     )
 
     args = parser.parse_args()
@@ -404,6 +441,9 @@ def main() -> None:
         revision=args.revision,
         apply=args.apply,
         overwrite=args.overwrite,
+        include_experimental_candidate_labels=(
+            args.include_experimental_candidate_labels
+        ),
     )
 
 

@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import json
 import sys
 from types import SimpleNamespace
@@ -311,3 +311,64 @@ def test_audit_publish_failure_rolls_back_csv(
     assert not audit_path.with_name(
         audit_path.name + ".tmp"
     ).exists()
+
+
+def test_experimental_candidate_export_requires_explicit_opt_in(
+    monkeypatch,
+    tmp_path,
+):
+    setup_fake_dataset(
+        monkeypatch,
+        tmp_path,
+        [{"text": "Need help with my card", "label": 0}],
+    )
+
+    default_output = tmp_path / "default.csv"
+    banking.prepare(output_path=default_output, apply=True)
+    with default_output.open(newline="", encoding="utf-8") as handle:
+        default_record = next(csv.DictReader(handle))
+    assert default_record["intent_experimental_candidate"] == ""
+
+    experimental_output = tmp_path / "experimental.csv"
+    audit = banking.prepare(
+        output_path=experimental_output,
+        apply=True,
+        include_experimental_candidate_labels=True,
+    )
+    with experimental_output.open(newline="", encoding="utf-8") as handle:
+        experimental_record = next(csv.DictReader(handle))
+
+    assert experimental_record["intent"] == ""
+    assert experimental_record["intent_candidate"] == "billing"
+    assert experimental_record["intent_experimental_candidate"] == "billing"
+    assert experimental_record["training_eligible"] == "false"
+    assert audit["experimental_candidate_label_use_enabled"] is True
+
+
+def test_experimental_export_does_not_include_needs_review_labels(
+    monkeypatch,
+    tmp_path,
+):
+    setup_fake_dataset(
+        monkeypatch,
+        tmp_path,
+        [{"text": "Needs review", "label": 1}],
+    )
+    monkeypatch.setattr(
+        banking,
+        "map_source_intent",
+        lambda source, label: make_mapping(None, "needs_review", False),
+    )
+
+    output = tmp_path / "experimental.csv"
+    banking.prepare(
+        output_path=output,
+        apply=True,
+        include_experimental_candidate_labels=True,
+    )
+    with output.open(newline="", encoding="utf-8") as handle:
+        record = next(csv.DictReader(handle))
+
+    assert record["intent_experimental_candidate"] == ""
+    assert record["intent"] == ""
+    assert record["training_eligible"] == "false"

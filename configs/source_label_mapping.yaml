@@ -259,10 +259,9 @@ sources:
         rationale: Mapped to billing based on the original Banking77 intent name and
           its primary customer-support action.
       direct_debit_payment_not_recognised:
-        canonical_intent: billing
-        mapping_status: candidate_provisional
-        rationale: Mapped to billing based on the original Banking77 intent name and
-          its primary customer-support action.
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "Unrecognized direct debits may represent an unauthorized transaction or a disputed financial charge. Keep unresolved because the four-class taxonomy has no dedicated fraud/security intent and examples need case-level review."
       disposable_card_limits:
         canonical_intent: general
         mapping_status: candidate_provisional
@@ -357,10 +356,9 @@ sources:
         rationale: Mapped to technical based on the original Banking77 intent name and
           its primary customer-support action.
       receiving_money:
-        canonical_intent: billing
+        canonical_intent: general
         mapping_status: candidate_provisional
-        rationale: Mapped to billing based on the original Banking77 intent name and
-          its primary customer-support action.
+        rationale: "Representative review primarily found informational questions about receiving money, such as salary, employer payments or transfers from other people. These are routine account-guidance requests unless the message describes a missing or disputed transaction."
       request_refund:
         canonical_intent: billing
         mapping_status: candidate_provisional
@@ -392,10 +390,9 @@ sources:
         rationale: Mapped to billing based on the original Banking77 intent name and
           its primary customer-support action.
       top_up_by_cash_or_cheque:
-        canonical_intent: billing
+        canonical_intent: general
         mapping_status: candidate_provisional
-        rationale: Mapped to billing based on the original Banking77 intent name and
-          its primary customer-support action.
+        rationale: "Representative review primarily found questions about supported cash or cheque top-up methods and how to make a deposit. These are procedural funding instructions rather than resolution of a failed or disputed transaction."
       top_up_failed:
         canonical_intent: null
         mapping_status: needs_review
@@ -410,10 +407,9 @@ sources:
         rationale: Mapped to billing based on the original Banking77 intent name and
           its primary customer-support action.
       topping_up_by_card:
-        canonical_intent: billing
-        mapping_status: candidate_provisional
-        rationale: Mapped to billing based on the original Banking77 intent name and
-          its primary customer-support action.
+        canonical_intent: null
+        mapping_status: needs_review
+        rationale: "The source category mixes routine instructions for adding money by card with reports of missing funds or failed top-ups. The primary action cannot be reliably assigned from the category name alone."
       transaction_charged_twice:
         canonical_intent: billing
         mapping_status: candidate_provisional
@@ -453,11 +449,9 @@ sources:
         rationale: Mapped to general based on the original Banking77 intent name and
           its primary customer-support action.
       verify_top_up:
-        canonical_intent: billing
+        canonical_intent: general
         mapping_status: candidate_provisional
-        rationale: The source intent concerns managing or completing a payment/top-up/transfer
-          workflow; mapped to the broad billing-and-transactions queue. This is a provisional
-          coarse mapping.
+        rationale: "Representative review primarily found procedural questions about verification steps or codes during top-up. These are routine account and feature-guidance requests rather than confirmed financial-resolution cases."
       virtual_card_not_working:
         canonical_intent: technical
         mapping_status: candidate_provisional
@@ -486,7 +480,7 @@ sources:
     fallback:
       canonical_intent: null
       mapping_status: unmapped
-    mapping_version: 1.0.5-candidate
+    mapping_version: 1.0.6-candidate
     excluded:
       card_swallowed:
         canonical_intent: null

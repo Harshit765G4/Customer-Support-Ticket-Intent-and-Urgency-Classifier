@@ -20,6 +20,12 @@ def test_banking77_yaml_covers_all_77_source_labels():
     assert set(candidates).isdisjoint(excluded)
 
 
+def test_banking77_mapping_version_is_v1_0_6_candidate():
+    config = load_mapping_config()
+    assert config["sources"]["banking77"]["mapping_version"] == "1.0.6-candidate"
+    assert config["activation_status"] == "not_approved_for_training"
+
+
 def test_banking77_mapping_status_counts():
     config = load_mapping_config()
     candidates = config["sources"]["banking77"]["candidates"]
@@ -30,8 +36,8 @@ def test_banking77_mapping_status_counts():
     )
 
     assert counts == {
-        "candidate_provisional": 66,
-        "needs_review": 7,
+        "candidate_provisional": 64,
+        "needs_review": 9,
     }
 
 
@@ -152,4 +158,52 @@ def test_transfer_into_account_is_provisional_general_guidance():
 
     assert result["canonical_intent"] == "general"
     assert result["mapping_status"] == "candidate_provisional"
+
+def test_v106_receiving_money_is_provisional_general_guidance():
+    result = map_source_intent("banking77", "receiving_money")
+
+    assert result["canonical_intent"] == "general"
+    assert result["mapping_status"] == "candidate_provisional"
+    assert result["training_eligible"] is False
+
+
+def test_v106_top_up_by_cash_or_cheque_is_provisional_general_guidance():
+    result = map_source_intent("banking77", "top_up_by_cash_or_cheque")
+
+    assert result["canonical_intent"] == "general"
+    assert result["mapping_status"] == "candidate_provisional"
+    assert result["training_eligible"] is False
+
+
+def test_v106_verify_top_up_is_provisional_general_guidance():
+    result = map_source_intent("banking77", "verify_top_up")
+
+    assert result["canonical_intent"] == "general"
+    assert result["mapping_status"] == "candidate_provisional"
+    assert result["training_eligible"] is False
+
+
+def test_v106_direct_debit_not_recognised_is_held_for_review():
+    result = map_source_intent("banking77", "direct_debit_payment_not_recognised")
+
+    assert result["canonical_intent"] is None
+    assert result["mapping_status"] == "needs_review"
+    assert result["training_eligible"] is False
+
+
+def test_v106_topping_up_by_card_is_held_for_review():
+    result = map_source_intent("banking77", "topping_up_by_card")
+
+    assert result["canonical_intent"] is None
+    assert result["mapping_status"] == "needs_review"
+    assert result["training_eligible"] is False
+
+
+def test_v106_passcode_and_pin_blocked_remain_technical():
+    for label in ("passcode_forgotten", "pin_blocked"):
+        result = map_source_intent("banking77", label)
+
+        assert result["canonical_intent"] == "technical"
+        assert result["mapping_status"] == "candidate_provisional"
+        assert result["training_eligible"] is False
 
