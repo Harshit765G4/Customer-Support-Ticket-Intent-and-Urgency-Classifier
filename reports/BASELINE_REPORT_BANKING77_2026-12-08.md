@@ -1,7 +1,7 @@
 # Banking77 TF-IDF Baseline — Exploratory Results
 
-**Run date:** 2026-12-08  
-**Mapping:** `1.0.6-candidate`  
+**Run date:** 2026-12-08
+**Mapping:** `1.0.6-candidate`
 **Status:** Exploratory only; candidate mappings are not approved training labels.
 
 ## Data and split
