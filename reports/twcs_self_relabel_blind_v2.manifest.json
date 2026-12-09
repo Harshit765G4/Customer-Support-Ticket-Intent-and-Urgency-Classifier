@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "purpose": "blind_single_annotator_self_agreement_review",
+  "source_file": "annotator_1_final.csv",
+  "source_file_sha256": "24b16b9428d70be32d8403df61d6d5d22448459e15b5060f006cd93acef3f9c6",
+  "source_rows": 200,
+  "eligible_completed_rows": 137,
+  "sample_size": 50,
+  "random_seed": 42,
+  "selection_filter": "annotation_status=completed with valid intent and urgency",
+  "previous_intent_and_urgency_omitted": true,
+  "privacy_masking_applied": true,
+  "privacy_masking_method": "shared_mask_pii_plus_role_linked_driver_name_and_vehicle_identifier_patterns",
+  "pii_category_counts": {
+    "role_linked_person_name": 1,
+    "vehicle_identifier": 1
+  },
+  "second_independent_annotator": false,
+  "output_file": "twcs_self_relabel_blind_v2.csv",
+  "note": "This is a blind re-label of previously completed records by the same annotator. It measures self-agreement only and must not be reported as inter-annotator agreement."
+}
