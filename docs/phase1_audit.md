@@ -1,5 +1,7 @@
 # Phase 1 Audit Report — Initial implementation
 
+> Historical snapshot dated 2026-11-23. It records the repository state at that time and is superseded for current Banking77 mapping status by `configs/source_label_mapping.yaml` and `docs/PHASE1_NEXT_STEPS.md`.
+
 **Audit date:** 2026-11-23  
 **Status:** Scaffold and source-metadata audit complete; raw-data audit pending local dataset access.  
 **Model training:** Not started.  

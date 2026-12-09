@@ -30,8 +30,9 @@ The intended production model is a **multi-task, multi-class classifier** with a
 | Testing | **In use** | `pytest`; latest reported suite: 56 tests passed after the v1.6 work. Re-run before the next commit because subsequent edits may change this count. |
 | Git | **In use** | Git/GitHub workflow. Last confirmed commit was `efe8854`; later v1.6 changes and pilot work need a fresh `git status` check. |
 | Final classifier | **Not trained yet** | DistilBERT fine-tuning has not started. Ollama is the annotation assistant, not the final classifier. |
-| Baseline models | **Not yet evidenced as implemented for this project** | TF-IDF + Logistic Regression / Linear SVM are planned. |
+| Baseline models | **Exploratory baseline implemented** | TF-IDF + Logistic Regression and Linear SVM trained on the candidate-only Banking77 split; results are not gold or final metrics. |
 | Experiment tracking | **Not yet implemented** | MLflow is recommended as the first choice. |
+| Prediction prototype | **Implemented** | TF-IDF intent prediction, linguistic urgency heuristic, department mapping and review flags via `src/serving/`. |
 | API / UI / deployment | **Not yet implemented** | FastAPI, Streamlit/Gradio, Docker and ONNX are later stages. |
 
 ### Latest annotation pilot
@@ -118,7 +119,7 @@ Do **not** use sigmoid + `BCEWithLogitsLoss` for the current primary-intent targ
 
 The current project already has human urgency labels in part of the TWCS annotation sample. Use trustworthy human urgency labels to train the urgency head. External datasets without urgency labels must carry `urgency = null` and be masked out of that head's loss.
 
-VADER/TextBlob, keywords, ALL-CAPS ratios and punctuation counts may be explored as **weak baselines or diagnostic features**, but they are not ground truth for urgency. Anger/sentiment is not the same as customer impact or time sensitivity. A rule-based score should not overwrite human labels or generate pseudo-gold urgency labels.
+The current prototype includes `src/serving/urgency_rules.py` as an explainable **weak baseline**. VADER/TextBlob, keywords, ALL-CAPS ratios and punctuation counts are not ground truth for urgency. Anger/sentiment is not the same as customer impact or time sensitivity. The rule-based output must not overwrite source labels or generate pseudo-gold urgency labels; it remains explicitly uncalibrated.
 
 ### 3.6 Confidence and human-review gate
 

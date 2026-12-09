@@ -59,6 +59,7 @@ If only one human annotator is available, keep Annotator 2 fields empty. Report 
 ## Special cases
 
 - Empty, unintelligible, spam-like, or non-English content: mark in notes and exclude from the four-class gold set unless the taxonomy is explicitly extended.
+- Out-of-scope content is a scope decision, not a fifth intent. The annotation workbook has an `out_of_scope` status, but the current adjudication validator/finalizer does not yet export a separate adjudicated scope field. Do not finalize out-of-scope records into gold until that schema and its tests are implemented.
 - Security incidents such as active compromise or lost/stolen devices: do not force them into the four-class taxonomy. Flag for schema review; the current four departments do not include a dedicated security queue.
 - Message contains multiple independent problems: choose the primary requested action and record additional intents separately for the later multi-label study.
 - Insufficient information to assign urgency: choose `low` only when low impact is supported; otherwise record uncertainty and adjudicate. Do not fill urgency based solely on a keyword.
