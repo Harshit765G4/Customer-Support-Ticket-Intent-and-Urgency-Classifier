@@ -1,0 +1,4 @@
+# Install PyTorch separately using the selector at https://pytorch.org/get-started/locally/
+# Choose a build compatible with the local NVIDIA driver/CUDA setup.
+transformers>=4.45,<5.0
+safetensors>=0.4.5
