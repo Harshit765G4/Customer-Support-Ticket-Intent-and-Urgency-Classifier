@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Client } from '@gradio/client';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const SPACE_ID = 'HeyNerd04/supportiq-api';
+const API_BASE = 'https://huggingface.co/spaces/HeyNerd04/supportiq-api';
 const MAX_TEXT = 10000;
 
 const SAMPLES = [
@@ -83,33 +85,38 @@ function App() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [lastRunAt, setLastRunAt] = useState(null);
+  const [gradioClient, setGradioClient] = useState(null);
 
   const checkConnection = useCallback(async () => {
     setStatus('checking');
-    setStatusMessage('Checking API connection…');
+    setStatusMessage('Connecting to Hugging Face Space…');
     try {
-      const [healthResponse, metadataResponse] = await Promise.all([
-        fetch(`${API_BASE}/health`),
-        fetch(`${API_BASE}/metadata`),
-      ]);
-      if (!healthResponse.ok || !metadataResponse.ok) {
-        throw new Error(`API returned ${healthResponse.status || metadataResponse.status}`);
+      const connectedClient = await Client.connect(SPACE_ID);
+      const apiInfo = await connectedClient.view_api();
+      if (!apiInfo?.named_endpoints?.['/predict']) {
+        throw new Error('The Space does not expose the expected /predict endpoint.');
       }
-      const healthData = await healthResponse.json();
-      const metadataData = await metadataResponse.json();
-      setHealth(healthData);
-      setMetadata(metadataData);
-      if (healthData.status === 'ok' && metadataData.model_loaded) {
-        setStatus('online');
-        setStatusMessage('API connected · model loaded');
-      } else {
-        setStatus('warming');
-        setStatusMessage('API available · model will load on first prediction');
-      }
+
+      setGradioClient(connectedClient);
+      setHealth({ status: 'ok', model_loaded: true, model_version: 'multitask_distilbert_v3' });
+      setMetadata({
+        model_version: 'multitask_distilbert_v3',
+        model_metadata: {
+          device: 'ZeroGPU · CUDA',
+          confidence_calibrated: false,
+          human_review_required: true,
+          experimental_only: true,
+        },
+      });
+      setStatus('online');
+      setStatusMessage('Hugging Face Space connected · /predict available');
       setError('');
     } catch (err) {
+      setGradioClient(null);
       setStatus('offline');
-      setStatusMessage('API unavailable · start FastAPI on port 8000');
+      setStatusMessage(err?.message
+        ? `Hugging Face Space unavailable · ${err.message}`
+        : 'Hugging Face Space unavailable · check Space status');
       setHealth(null);
       setMetadata(null);
     }
@@ -134,26 +141,25 @@ function App() {
     setError('');
     setResult(null);
     try {
-      const response = await fetch(`${API_BASE}/predict`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: ticket }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const detail = typeof payload.detail === 'string' ? payload.detail : `Prediction failed (${response.status}).`;
-        throw new Error(detail);
+      const activeClient = gradioClient || await Client.connect(SPACE_ID);
+      if (!gradioClient) setGradioClient(activeClient);
+
+      const response = await activeClient.predict('/predict', { text: ticket.trim() });
+      const payload = Array.isArray(response?.data) ? response.data[0] : response?.data;
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        throw new Error('The Space returned an unexpected prediction format.');
       }
+
       setResult(payload);
       setLastRunAt(new Date());
-      checkConnection();
+      setStatus('online');
+      setStatusMessage('Hugging Face Space connected · prediction successful');
     } catch (err) {
-      setError(`${err.message || 'Unable to reach the classifier API.'} Check that FastAPI is running and the frontend origin is allowed by CORS.`);
+      setError(`${err.message || 'Unable to reach the classifier.'} Check the Hugging Face Space status and try again.`);
     } finally {
       setLoading(false);
     }
   };
-
   const selectedIntent = result ? (INTENT_META[result.intent] || { title: result.intent, department: result.department, tone: 'blue', short: 'Predicted primary intent' }) : null;
   const selectedUrgency = result ? (URGENCY_META[result.urgency?.urgency] || { title: result.urgency?.urgency || 'Unknown', tone: 'amber', description: 'Review required' }) : null;
   const probabilities = result?.intent_probabilities || {};
@@ -179,7 +185,7 @@ function App() {
           <p>Every prediction remains a suggestion until a reviewer verifies it.</p>
           <div className="sidebar-note-tag">EXPERIMENTAL MODE</div>
         </div>
-        <div className="sidebar-footer"><span className="footer-avatar">CS</span><div><strong>Local workspace</strong><small>Development environment</small></div></div>
+        <div className="sidebar-footer"><span className="footer-avatar">CS</span><div><strong>Hosted workspace</strong><small>Hugging Face ZeroGPU</small></div></div>
       </aside>
 
       <main className="main-content">
@@ -236,7 +242,7 @@ function App() {
                   <button className="primary-button" type="submit" disabled={loading || !ticket.trim()}><span>{loading ? 'Analyzing ticket…' : 'Analyze ticket'}</span><Icon name="arrow" size={17} /></button>
                 </div>
               </form>
-              <div className="privacy-hint"><Icon name="shield" size={15} /><span>Local development · The frontend does not save ticket history.</span></div>
+              <div className="privacy-hint"><Icon name="shield" size={15} /><span>Hosted inference · this frontend does not save ticket history. Avoid sensitive customer data.</span></div>
             </section>
 
             <section className="panel result-panel">
@@ -254,7 +260,7 @@ function App() {
                 </div>
               )}
 
-              {loading && <div className="loading-state"><div className="loader-ring"/><strong>Analyzing customer message</strong><span>Running DistilBERT inference on the local API…</span></div>}
+              {loading && <div className="loading-state"><div className="loader-ring"/><strong>Analyzing customer message</strong><span>Sending ticket to Hugging Face ZeroGPU…</span></div>}
 
               {result && selectedIntent && selectedUrgency && (
                 <div className="result-content" aria-live="polite">
@@ -288,7 +294,7 @@ function App() {
                   </details>
 
                   <div className="review-callout"><div className="review-callout-head"><span className="review-alert-icon"><Icon name="alert" size={16}/></span><strong>Human review required</strong><span className="required-pill">REQUIRED</span></div><p>This result has not been approved by a human reviewer. Verify the ticket and correct the intent or urgency before taking action.</p><ul>{reviewReasons.map((reason) => <li key={reason}>{reason.replaceAll('_', ' ')}</li>)}</ul></div>
-                  {lastRunAt && <div className="run-timestamp"><Icon name="clock" size={13}/> Analyzed locally at {lastRunAt.toLocaleTimeString()}</div>}
+                  {lastRunAt && <div className="run-timestamp"><Icon name="clock" size={13}/> Analyzed via Hugging Face at {lastRunAt.toLocaleTimeString()}</div>}
                 </div>
               )}
             </section>
@@ -299,7 +305,7 @@ function App() {
             <div className="panel connection-panel"><div className="bottom-heading"><div><div className="panel-kicker">SERVICE STATUS</div><h2>API connection</h2></div><span className={`status-icon ${status}`}><span/></span></div><div className="service-row"><span>Backend URL</span><strong>{API_BASE}</strong></div><div className="service-row"><span>Connection</span><strong className={`service-status ${status}`}>{statusMessage}</strong></div><div className="service-row"><span>Model device</span><strong>{metadata?.model_metadata?.device || '—'}</strong></div><button className="refresh-link" type="button" onClick={checkConnection}><Icon name="refresh" size={14}/> Refresh connection</button></div>
           </section>
 
-          <footer className="page-footer"><span>SupportIQ · Customer Support Intent Classifier</span><span>Experimental local application <i /> Human verification required</span></footer>
+          <footer className="page-footer"><span>SupportIQ · Customer Support Intent Classifier</span><span>Experimental hosted application <i /> Human verification required</span></footer>
         </div>
       </main>
     </div>

@@ -12,6 +12,7 @@
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
+    "@gradio/client": "2.8.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
