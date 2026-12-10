@@ -1,54 +1,103 @@
-# Customer Support Ticket Intent Classifier — Phase 1
+# SupportIQ — Customer Support Intent & Urgency Classifier
 
-A production-minded portfolio project for support-ticket intent classification, urgency triage, calibrated confidence, and human-review routing.
+SupportIQ is an experimental customer-support ticket triage project. It predicts a primary ticket intent, estimates urgency, and suggests a support department. The demo is designed to assist a human reviewer; it is **not an autonomous ticket-routing or production decision system**.
 
-**Current status:** Phase 1 data audit and pipeline scaffold. No model has been trained. No test set has been evaluated. The provisional Banking77 map covers 73 of 77 source intent types (40 mapped to billing, 28 to general, 5 to technical); this is a count of source label types, not dataset rows.
+> **Project status:** Working end-to-end prototype. The React dashboard is deployed on Vercel and calls a Gradio API hosted in a Hugging Face Space. The model is an experimental multi-task DistilBERT checkpoint trained on weakly mapped and first-pass annotated data. Every prediction is marked for human review. The evaluation is exploratory, not a gold-standard benchmark.
 
-## What Phase 1 establishes
+## Live demo
 
-- Four primary intents: `billing`, `technical`, `complaint`, `general`.
-- Four ordered urgency levels: `low`, `medium`, `high`, `critical`.
-- Department is a deterministic mapping from intent for the initial routing policy.
-- Banking77 is treated as a silver-label source after transparent coarse mapping.
-- Customer Support on Twitter (TWCS) is used to build a manually annotated gold corpus.
-- Conversation-level grouping, PII masking, duplicate detection, annotation agreement, and frozen test split protection are included.
+- **Dashboard:** https://supportiq-steel.vercel.app
+- **Inference Space:** https://huggingface.co/spaces/HeyNerd04/supportiq-api
+- **Source code:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
-## Important data caveats
+The demo is intended for sample or synthetic tickets. **Do not submit real customer tickets, personal information, payment details, credentials, or confidential business data.** The inference Space is publicly accessible, and the current demo is not an authenticated multi-tenant service with production privacy and retention controls.
 
-1. Banking77 has 77 fine-grained banking intents, not our four classes. `configs/banking77_mapping.json` documents the coarsening. Four security/ATM-sensitive intents are explicitly excluded. The map is provisional and must be sample-reviewed before training. **No Banking77 labels are mapped to complaint**, because the source taxonomy does not provide complaint labels.
-2. TWCS is licensed CC BY-NC-SA 4.0 on its Kaggle page. Review its terms, attribution and commercial-use restrictions before reuse. The pipeline does not download it automatically and does not permit raw data to be committed.
-3. TWCS dates mostly from 2017 and is platform/domain biased. It should not be treated as a representative sample of modern omnichannel support tickets.
-4. PII masking is best-effort defense-in-depth, not guaranteed anonymization. Review samples manually before sharing or using them outside your machine.
+## What it predicts
+
+| Output | Current taxonomy | Notes |
+|---|---|---|
+| Intent | `billing`, `technical`, `complaint`, `general` | One primary intent is predicted. |
+| Urgency | `low`, `medium`, `high`, `critical` | `critical` was absent from the training labels and is masked from the current model's urgency output. |
+| Department | Deterministic mapping from intent | This is a routing suggestion, not a separately trained prediction. |
+| Human review | Required for every result | Confidence thresholds have not been calibrated; outputs must not be auto-approved. |
+
+The intent and urgency heads share a DistilBERT encoder. The service returns class probabilities, model version/scope metadata, review reasons, and the suggested department. The displayed probabilities are model softmax scores; they are **not calibrated probabilities** and must not be interpreted as a measure of real-world correctness.
+
+## Architecture
+
+```text
+User
+  |
+  v
+React + Vite dashboard (Vercel)
+  |
+  | @gradio/client
+  v
+Hugging Face Space (Gradio API; public demo endpoint)
+  |
+  | loads model using a Space secret
+  v
+Private Hugging Face model repository
+  |
+  v
+Multi-task DistilBERT inference
+```
+
+The browser connects directly to the Hugging Face Space through `@gradio/client`. The model weights are stored in a private Hugging Face repository and accessed by the Space using a server-side secret. Do not put Hugging Face tokens or other secrets in frontend source code.
+
+The repository also contains a local FastAPI implementation under `src/api/`. That is a separate local-serving path; **the currently deployed dashboard uses the Gradio Space**, not the local FastAPI server.
+
+## Evaluation: interpret with caution
+
+The current model is not validated for production use. The V3 experiment used a combined training corpus containing provisional Banking77-to-project-intent mappings and first-pass TWCS pilot annotations. These are not adjudicated gold labels.
+
+On the small source-specific TWCS validation subset of 28 first-pass annotated examples, the recorded V3 results were:
+
+- **Intent:** accuracy 0.61; macro-F1 0.48.
+- **Urgency:** accuracy 0.607; macro-F1 0.393 for the supported classes.
+- **Critical urgency:** no training examples; it is not learned and is masked from prediction.
+- **High urgency:** recall was 0.00 on the available validation examples.
+
+The validation subset is very small and class-imbalanced. These figures are exploratory diagnostics only; they do not establish generalization to real customer-support traffic. The current data does not provide a sufficiently reliable gold evaluation set. Do not advertise these values as production accuracy or as an independently verified benchmark.
+
+### Known data limitations
+
+- Banking77 is a banking-domain dataset with 77 fine-grained intents. Its labels are coarsened into the project's four-intent taxonomy; it does not provide a complaint label or urgency labels.
+- TWCS (Customer Support on Twitter) uses historical, platform-specific messages and first-pass pilot annotations. The pilot has unresolved context-dependent examples and limited class coverage.
+- The current annotation pilot did not produce critical-urgency examples. Critical urgency cannot be learned or evaluated from the present data.
+- Label agreement and class coverage are not yet adequate for gold-standard evaluation.
+- PII masking is best-effort and is not guaranteed anonymization.
+
+See [`docs/data_card.md`](docs/data_card.md), [`docs/annotation_guidelines.md`](docs/annotation_guidelines.md), and the experiment reports for dataset provenance and limitations.
 
 ## Repository layout
 
 ```text
-configs/
-  labels.json                 # canonical taxonomy, urgency order, routing policy
-  banking77_mapping.json     # explicit source-label mapping and exclusions
-src/data/
-  common.py                  # PII masking, duplicate keys, review hints
-  prepare_banking77.py       # loads only BANKING77 train split
-  prepare_twcs.py            # inbound-only TWCS sampling and annotation queue
-  validate_annotations.py    # label validation and inter-annotator agreement
-  split_gold.py              # conversation-group-aware frozen split
-
-data/
-  raw/                       # local source data; ignored by Git
-  interim/                   # local exports/annotation queues; ignored by Git
-  processed/                 # local finalized splits; ignored by Git
-docs/
-  annotation_guidelines.md
-  data_card.md
-  decisions.md
-experiments/
-  CHANGELOG.md
-tests/
+configs/                 # Canonical taxonomy and source-label mapping
+src/data/                # Dataset preparation, annotation validation and split tools
+src/models/              # Baselines and multi-task DistilBERT implementation
+src/serving/             # Model loading, prediction and human-review decision logic
+src/api/                 # Local FastAPI inference API
+frontend/                # React + Vite demo dashboard
+docs/                    # Data card, annotation guidance, decisions and experiment docs
+experiments/             # Experiment configuration and local training outputs (some files ignored)
+tests/                   # Automated tests
 ```
 
-## Local setup — Windows PowerShell
+Raw datasets, annotation exports, model checkpoints, tokens, and other private artifacts must remain outside Git unless their redistribution rights and privacy status have been explicitly reviewed.
 
-Python 3.10+ is required. Python 3.11 is a sensible default for ML ecosystem compatibility.
+## Run locally
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier.git
+cd Customer-Support-Ticket-Intent-and-Urgency-Classifier
+```
+
+### 2. Set up Python
+
+Python 3.11 is the recommended development version for this project.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -57,152 +106,69 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-If PowerShell blocks activation, use this for the current terminal only:
+Install the model-training dependencies separately when you intend to train or run the local DistilBERT service. Follow the instructions in `docs/MULTITASK_DISTILBERT_EXPERIMENT.md` and install a PyTorch build compatible with your system.
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
+### 3. Run automated tests
 
-Run the tests from the repository root:
+From the repository root:
 
 ```powershell
 python -m pytest
 ```
 
-## Step A — Prepare Banking77 silver labels
-
-The script uses Hugging Face `datasets` to load only `PolyAI/banking77`'s `train` split at the revision recorded in the mapping file. It does **not** request the upstream `test` split.
+### 4. Run the frontend
 
 ```powershell
-python -m src.data.prepare_banking77
+cd frontend
+npm ci
+npm run dev
 ```
 
-Outputs (local and Git-ignored):
+Vite prints the local development URL in the terminal. The dashboard's default demo configuration connects to the hosted Hugging Face Space.
 
-- `data/interim/banking77_train_silver.csv`
-- `data/interim/banking77_train_silver.audit.json`
-
-Inspect the audit for rows seen/exported/excluded and mapped class counts. Check that `complaint` is absent from this silver export. That is expected, not a bug.
-
-To use a different source revision, pass `--revision <commit-hash>` and record the reason in `experiments/CHANGELOG.md`. Do not silently update the pinned revision.
-
-## Step B — Obtain and prepare Customer Support on Twitter
-
-The dataset is not downloaded by code because access and reuse are subject to the Kaggle listing and its license. Review the Kaggle page and dataset terms yourself, download `twcs.csv`, then place it here:
-
-```text
-data/raw/twcs.csv
-```
-
-The expected columns are:
-
-- `tweet_id`
-- `author_id`
-- `inbound`
-- `created_at`
-- `text`
-- `response_tweet_id`
-- `in_response_to_tweet_id`
-
-Create the first 200-message pilot queue:
+### 5. Build the frontend
 
 ```powershell
-python -m src.data.prepare_twcs --sample-size 200 --seed 42 --out data/interim/twcs_pilot_200.csv
+npm run build
 ```
 
-When the pilot rubric and class distribution have been reviewed, prepare the larger annotation sample:
+### 6. Run the local FastAPI path (optional)
+
+After installing the model/API dependencies and making the model checkpoint available locally:
 
 ```powershell
-python -m src.data.prepare_twcs --sample-size 2000 --seed 42 --out data/interim/twcs_gold_candidate_2000.csv
+cd ..
+python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000
 ```
 
-The script:
+The API exposes `/health`, `/metadata`, and `/predict`. The local FastAPI service defaults to the V3 experiment directory; configure `CUSTOMER_SUPPORT_MODEL_DIR` and `CUSTOMER_SUPPORT_DEVICE` when using a different checkpoint. This local path is not the endpoint currently used by the deployed dashboard.
 
-- scans all rows to create an indexed SQLite parent-link table;
-- keeps only inbound customer messages for sampling;
-- deduplicates inbound text using normalized hashes;
-- uses reservoir sampling with a fixed seed;
-- derives conversation IDs by following `in_response_to_tweet_id` links;
-- masks common identifiers and adds review flags;
-- exports blank human annotation fields and does **not** assign intent or urgency automatically.
+## Data, licensing and privacy
 
-Review the `.audit.json` file after each run. It reports dataset counts, sample size and observed PII mask categories. The temporary SQLite database is deleted after the run.
+- Banking77's upstream card identifies its dataset license as CC BY 4.0; verify the current upstream terms before redistribution or reuse.
+- The TWCS Kaggle listing identifies CC BY-NC-SA 4.0 and asks users considering full-dataset/commercial use to contact the creator. The current model has been trained using TWCS-derived annotations. **Do not use or sell this model commercially until the relevant rights have been clarified or the model has been retrained on appropriately licensed data, with legal review.**
+- Never commit raw datasets, annotation exports, customer tickets, credentials, API tokens, private model weights, or logs containing sensitive text.
+- Do not treat PII masking as anonymization. Review any sample before sharing it.
 
-## Step C — Assisted human annotation
+This README is project documentation, not legal advice. Re-check upstream licenses and platform terms before each public or commercial release.
 
-Read `docs/annotation_guidelines.md` before annotating. The CSV contains separate columns for:
+## Current product-readiness gaps
 
-- Annotator 1 and Annotator 2 labels;
-- optional AI-assist candidates and rationale;
-- adjudicated gold intent and urgency;
-- secondary-intent notes for a later multi-label experiment.
+Before treating SupportIQ as a product, the project still needs:
 
-Recommended sequence:
+1. A properly adjudicated, representative, legally usable gold dataset and a frozen held-out test set.
+2. Better class balance and evidence for all four urgency classes, especially `high` and `critical`.
+3. Source-specific evaluation, calibration, threshold selection, error analysis, and coverage-versus-risk reporting.
+4. Authenticated API access, rate limiting, quotas, abuse protection, tenant isolation, and appropriate CORS configuration.
+5. Privacy/retention controls, secure logging, deletion workflows, and a reviewed privacy notice and terms.
+6. A persistent human-review workflow, audit trail, feedback capture, monitoring, and operational support.
+7. Commercially suitable data/model rights and hosting arrangements; the current free demo infrastructure is for demonstration, not a service-level commitment.
 
-1. Label the first 200 rows using the guideline.
-2. For assisted annotation, use AI suggestions only in `ai_assist_*` fields. Human annotators must independently verify or reject them. An AI suggestion is not a gold label and must never be counted as a second human annotator.
-3. Have a second human independently label at least 20% if available. If not available, leave Annotator 2 blank and report this limitation.
-4. Adjudicate disagreement into `adjudicated_intent` and `adjudicated_urgency`.
-5. Run validation:
+Until these gaps are addressed, use SupportIQ only as an experimental portfolio/demo project with synthetic or non-sensitive sample tickets. Keep human review mandatory.
 
-```powershell
-python -m src.data.validate_annotations data/interim/twcs_pilot_200.csv
-```
+## Contributing and release hygiene
 
-Once all rows are adjudicated:
-
-```powershell
-python -m src.data.validate_annotations data/interim/twcs_gold_candidate_2000.csv --require-adjudicated --out data/interim/annotation_audit.json
-```
-
-Before combining silver and gold exports, audit exact and near-duplicate cross-source examples:
-
-```powershell
-python -m src.data.audit_near_duplicates data/interim/banking77_train_silver.csv data/interim/twcs_gold_candidate_2000.csv --threshold 0.90 --out data/interim/cross_source_duplicate_audit.json
-```
-
-This flags exact normalized duplicates and character n-gram near-duplicates for manual review; it never deletes records automatically. Resolve duplicates before building any combined dataset or split.
-
-The tool reports class distributions and inter-annotator agreement where independent labels exist. Cohen's kappa is not computed when there are no paired annotations. Urgency uses quadratic-weighted kappa with the declared low-to-critical order.
-
-Export the canonical gold-only file (the AI-assist fields are excluded):
-
-```powershell
-python -m src.data.finalize_annotations data/interim/twcs_gold_candidate_2000.csv --out data/interim/twcs_gold_human.csv
-```
-
-## Step D — Create the frozen gold split (not for the pilot)
-
-Only after the gold dataset is complete, adjudicated and validated:
-
-```powershell
-python -m src.data.split_gold data/interim/twcs_gold_human.csv --out-dir data/processed/gold_split_v1 --seed 42
-```
-
-The splitter accepts only the finalized `gold_human` export. It uses `StratifiedGroupKFold` with `conversation_id` as the group, so related messages cannot cross partitions. It requires adequate distinct conversation groups per intent and all intent classes in each split. It also reports urgency distributions so any skew is visible.
-
-It writes `train.csv`, `validation.csv`, `test.csv`, and `manifest.json` with SHA-256 checksums. The output directory is write-once: the script refuses to overwrite a non-empty directory. Do not open or use `test.csv` until the final evaluation phase. Model selection, calibration, threshold tuning, error analysis, and development decisions must use training/validation only.
-
-## Data and privacy rules
-
-- Never commit `data/raw`, `data/interim`, or `data/processed` files.
-- Do not upload original source text to a public repository, issue tracker, or demo.
-- Inspect PII-masked samples manually. Names, contextual identifiers, and unusual formats may evade regex masking.
-- Do not use author IDs, brand identifiers, or timestamps as model input.
-- Keep original source text and all annotation exports private unless the license and privacy review permit sharing.
-- Preserve source, revision, license, mapping version and label quality metadata.
-
-## Phase 1 acceptance criteria
-
-- [ ] Dataset source versions/licenses recorded.
-- [ ] Banking77 mapping reviewed; security exclusions and no-complaint limitation accepted.
-- [ ] TWCS file schema validated and raw file kept local.
-- [ ] 200-message annotation pilot completed.
-- [ ] Intent and urgency guidelines reviewed using pilot disagreements.
-- [ ] PII masking and duplicate checks inspected manually.
-- [ ] Annotation audit completed; class and urgency distributions assessed.
-- [ ] Final gold set adjudicated and group-aware split frozen with hashes.
-- [ ] Data card and decision log updated.
-
-**Do not start baselines or model training until these criteria are satisfied.**
+- Run tests and build checks before committing.
+- Commit source code, tests, configuration, and documentation—not local datasets, model checkpoints, secrets, temporary deployment files, or backups.
+- Use small, descriptive commits and review `git status` before staging.
+- Record dataset revisions, experiment settings, model versions, and evaluation limitations so results can be reproduced.
