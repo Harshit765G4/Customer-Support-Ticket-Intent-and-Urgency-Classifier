@@ -1,4 +1,4 @@
-schema_version: "1.0.0"
+schema_version: "1.1.0"
 
 intent:
   - id: billing
@@ -67,3 +67,20 @@ annotation:
     - completed
     - needs_context
     - out_of_scope
+
+  adjudication:
+    scope_outcomes:
+      - id: in_scope
+        definition: >
+          The ticket belongs to the four-class intent taxonomy and
+          receives both an adjudicated intent and urgency.
+
+      - id: out_of_scope
+        definition: >
+          The ticket does not belong to the supported classification
+          taxonomy. Intent and urgency must remain blank.
+
+      - id: needs_context
+        definition: >
+          Available evidence is insufficient for a reliable decision.
+          The record must remain unresolved and excluded from gold data.

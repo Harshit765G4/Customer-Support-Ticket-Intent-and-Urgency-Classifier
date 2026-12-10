@@ -18,15 +18,38 @@ def test_weighted_kappa_respects_ordinal_order():
 
 def test_annotation_audit_reports_no_kappa_without_independent_pairs(tmp_path):
     path = tmp_path / "ann.csv"
-    fields = ["ticket_id", "conversation_id", "text", "intent_annotator_1", "urgency_annotator_1"]
+
+    fields = [
+        "ticket_id",
+        "conversation_id",
+        "text",
+        "intent_annotator_1",
+        "urgency_annotator_1",
+        "adjudicated_scope",
+        "adjudicated_intent",
+        "adjudicated_urgency",
+    ]
+
     with path.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerow({"ticket_id": "a", "conversation_id": "c1", "text": "hello", "intent_annotator_1": "general", "urgency_annotator_1": "low"})
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow({
+            "ticket_id": "a",
+            "conversation_id": "c1",
+            "text": "hello",
+            "intent_annotator_1": "general",
+            "urgency_annotator_1": "low",
+            "adjudicated_scope": "",
+            "adjudicated_intent": "",
+            "adjudicated_urgency": "",
+        })
+
     report = audit(path)
+
     assert report["valid"] is True
     assert report["intent_cohen_kappa"] is None
     assert report["urgency_quadratic_weighted_kappa"] is None
+    assert report["pending_scope_decisions"] == 1
 
 
 def test_group_split_keeps_conversations_separate_and_refuses_overwrite(tmp_path):
@@ -58,43 +81,152 @@ def test_group_split_keeps_conversations_separate_and_refuses_overwrite(tmp_path
         create_splits(source, outdir, seed=13)
 
 
+
 def test_finalize_exports_only_adjudicated_labels_and_marks_gold(tmp_path):
     from src.data.finalize_annotations import finalize
 
     source = tmp_path / "annotated.csv"
+
     fields = [
-        "ticket_id", "conversation_id", "text", "source", "intent_annotator_1",
-        "urgency_annotator_1", "intent_annotator_2", "urgency_annotator_2",
-        "adjudicated_intent", "adjudicated_urgency", "ai_assist_intent", "ai_assist_urgency"
+        "ticket_id",
+        "conversation_id",
+        "text",
+        "source",
+        "intent_annotator_1",
+        "urgency_annotator_1",
+        "intent_annotator_2",
+        "urgency_annotator_2",
+        "adjudicated_scope",
+        "adjudicated_intent",
+        "adjudicated_urgency",
+        "ai_assist_intent",
+        "ai_assist_urgency",
     ]
+
+    rows = [
+        {
+            "ticket_id": "t1",
+            "conversation_id": "c1",
+            "text": "I need a refund",
+            "source": "twcs",
+            "intent_annotator_1": "billing",
+            "urgency_annotator_1": "medium",
+            "intent_annotator_2": "billing",
+            "urgency_annotator_2": "medium",
+            "adjudicated_scope": "in_scope",
+            "adjudicated_intent": "billing",
+            "adjudicated_urgency": "medium",
+            "ai_assist_intent": "complaint",
+            "ai_assist_urgency": "critical",
+        },
+        {
+            "ticket_id": "t2",
+            "conversation_id": "c2",
+            "text": "This is outside our support taxonomy",
+            "source": "twcs",
+            "intent_annotator_1": "",
+            "urgency_annotator_1": "",
+            "intent_annotator_2": "",
+            "urgency_annotator_2": "",
+            "adjudicated_scope": "out_of_scope",
+            "adjudicated_intent": "",
+            "adjudicated_urgency": "",
+            "ai_assist_intent": "",
+            "ai_assist_urgency": "",
+        },
+        {
+            "ticket_id": "t3",
+            "conversation_id": "c3",
+            "text": "Not enough information to classify",
+            "source": "twcs",
+            "intent_annotator_1": "",
+            "urgency_annotator_1": "",
+            "intent_annotator_2": "",
+            "urgency_annotator_2": "",
+            "adjudicated_scope": "needs_context",
+            "adjudicated_intent": "",
+            "adjudicated_urgency": "",
+            "ai_assist_intent": "",
+            "ai_assist_urgency": "",
+        },
+    ]
+
     with source.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerow({
-            "ticket_id": "t1", "conversation_id": "c1", "text": "I need a refund",
-            "source": "twcs", "intent_annotator_1": "billing", "urgency_annotator_1": "medium",
-            "intent_annotator_2": "billing", "urgency_annotator_2": "medium",
-            "adjudicated_intent": "billing", "adjudicated_urgency": "medium",
-            "ai_assist_intent": "complaint", "ai_assist_urgency": "critical"
-        })
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
     out = tmp_path / "gold.csv"
     result = finalize(source, out)
+
     with out.open("r", newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
+        exported_rows = list(csv.DictReader(f))
+
+    assert result["rows_input"] == 3
     assert result["rows_exported"] == 1
-    assert rows[0]["label_quality"] == "gold_human"
-    assert rows[0]["intent"] == "billing"
-    assert "ai_assist_intent" not in rows[0]
+    assert result["excluded_out_of_scope"] == 1
+    assert result["excluded_needs_context"] == 1
+    assert result["pending_scope_decisions"] == 0
+
+    assert len(exported_rows) == 1
+    assert exported_rows[0]["ticket_id"] == "t1"
+    assert exported_rows[0]["label_quality"] == "gold_human"
+    assert exported_rows[0]["intent"] == "billing"
+    assert exported_rows[0]["urgency"] == "medium"
+    assert "ai_assist_intent" not in exported_rows[0]
+
 
 
 def test_finalize_refuses_unadjudicated_rows(tmp_path):
     from src.data.finalize_annotations import finalize
 
     source = tmp_path / "pending.csv"
-    fields = ["ticket_id", "conversation_id", "text", "intent_annotator_1", "urgency_annotator_1", "adjudicated_intent", "adjudicated_urgency"]
+
+    fields = [
+        "ticket_id",
+        "conversation_id",
+        "text",
+        "intent_annotator_1",
+        "urgency_annotator_1",
+        "adjudicated_scope",
+        "adjudicated_intent",
+        "adjudicated_urgency",
+    ]
+
     with source.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerow({"ticket_id": "t1", "conversation_id": "c1", "text": "hello", "intent_annotator_1": "general", "urgency_annotator_1": "low", "adjudicated_intent": "", "adjudicated_urgency": ""})
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow({
+            "ticket_id": "t1",
+            "conversation_id": "c1",
+            "text": "hello",
+            "intent_annotator_1": "general",
+            "urgency_annotator_1": "low",
+            "adjudicated_scope": "",
+            "adjudicated_intent": "",
+            "adjudicated_urgency": "",
+        })
+
+    output = tmp_path / "gold.csv"
+
     with pytest.raises(ValueError):
-        finalize(source, tmp_path / "gold.csv")
+        finalize(source, output)
+
+    assert not output.exists()
+
+
+def test_finalize_refuses_to_overwrite_input_file(tmp_path):
+    from src.data.finalize_annotations import finalize
+
+    source = tmp_path / "annotated.csv"
+    original_content = "ticket_id,text\nT001,Original annotation data\n"
+    source.write_text(original_content, encoding="utf-8")
+
+    with pytest.raises(
+        ValueError,
+        match="Input file cannot be the same",
+    ):
+        assert source.read_text(encoding="utf-8") == original_content
+        finalize(source, source)
+
+    assert source.read_text(encoding="utf-8") == original_content

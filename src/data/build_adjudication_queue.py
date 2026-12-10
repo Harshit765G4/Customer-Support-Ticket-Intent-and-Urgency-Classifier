@@ -46,6 +46,7 @@ ANNOTATOR_FIELDS = {
 }
 
 ADJUDICATION_FIELDS = {
+    "adjudicated_scope",
     "adjudicated_intent",
     "adjudicated_urgency",
     "adjudication_status",
@@ -84,6 +85,7 @@ OUTPUT_FIELDS = [
     "urgency_annotator_2_confidence",
     "annotator_2_notes",
 
+    "adjudicated_scope",
     "adjudicated_intent",
     "adjudicated_urgency",
     "adjudication_status",
@@ -353,7 +355,8 @@ def build_output_row(row: dict) -> dict:
             row.get("annotator_2_notes")
         ),
 
-        # Gold labels are intentionally left blank.
+        # Scope and gold labels remain pending until human adjudication.
+        "adjudicated_scope": "",
         "adjudicated_intent": "",
         "adjudicated_urgency": "",
         "adjudication_status": "pending",
@@ -497,6 +500,10 @@ def build_queue(
         "review_bucket_counts": dict(bucket_counts),
         "adjudicated_rows": 0,
         "pending_adjudication_rows": len(output_rows),
+        "pending_scope_decisions": len(output_rows),
+        "scope_outcome_counts": {
+            "pending": len(output_rows),
+        },
         "all_final_labels_blank": True,
         "ai_predictions_used_as_gold": False,
         "source_modified": False,

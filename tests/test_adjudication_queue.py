@@ -65,6 +65,8 @@ def test_build_queue_success(tmp_path):
 
     assert report["total_tickets"] == 1
     assert report["adjudicated_rows"] == 0
+    assert report["pending_scope_decisions"] == 1
+    assert report["scope_outcome_counts"] == {"pending": 1}
     assert report["all_final_labels_blank"] is True
     assert report["ai_predictions_used_as_gold"] is False
     assert report["source_modified"] is False
@@ -79,6 +81,7 @@ def test_build_queue_success(tmp_path):
 
     assert result["adjudicated_intent"] == ""
     assert result["adjudicated_urgency"] == ""
+    assert result["adjudicated_scope"] == ""
     assert result["adjudication_status"] == "pending"
 
 

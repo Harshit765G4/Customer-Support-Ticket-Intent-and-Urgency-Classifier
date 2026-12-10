@@ -35,20 +35,44 @@ def load_label_schema():
         item["id"] for item in urgency_items
     ]
 
+    annotation_config = config.get("annotation", {})
+    adjudication_config = annotation_config.get("adjudication", {})
+    scope_outcome_items = adjudication_config.get("scope_outcomes", [])
+
+    scope_outcomes = [
+        item["id"] for item in scope_outcome_items
+    ]
+
     if len(intents) != len(set(intents)):
         raise ValueError("Duplicate intent labels found")
 
     if len(urgencies) != len(set(urgencies)):
         raise ValueError("Duplicate urgency labels found")
 
+    if len(scope_outcomes) != len(set(scope_outcomes)):
+        raise ValueError("Duplicate adjudication scope outcomes found")
+
     if len(intents) != 4 or len(urgencies) != 4:
         raise ValueError(
             "Expected exactly four intent and four urgency classes"
         )
 
+    expected_scope_outcomes = {
+        "in_scope",
+        "out_of_scope",
+        "needs_context",
+    }
+
+    if set(scope_outcomes) != expected_scope_outcomes:
+        raise ValueError(
+            "Expected adjudication scope outcomes: "
+            "in_scope, out_of_scope, needs_context"
+        )
+
     return {
         "intents": frozenset(intents),
         "urgencies": tuple(urgencies),
+        "scope_outcomes": frozenset(scope_outcomes),
         "schema_version": config.get("schema_version"),
     }
 
@@ -57,4 +81,5 @@ SCHEMA = load_label_schema()
 
 INTENTS = SCHEMA["intents"]
 URGENCIES = SCHEMA["urgencies"]
+SCOPE_OUTCOMES = SCHEMA["scope_outcomes"]
 SCHEMA_VERSION = SCHEMA["schema_version"]

@@ -1,5 +1,6 @@
 
 """Validate human annotation CSV and report inter-annotator agreement."""
+
 from __future__ import annotations
 
 import argparse
@@ -9,7 +10,11 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from src.data.label_schema import INTENTS, URGENCIES
+from src.data.label_schema import (
+    INTENTS,
+    URGENCIES,
+    SCOPE_OUTCOMES,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,8 +39,7 @@ def _cohen_kappa(
     1 = maximum disagreement
 
     Returns None when kappa is mathematically undefined,
-    including when there is no variability in either rater's
-    labels and expected disagreement is zero.
+    including when expected disagreement is zero.
     """
 
     if len(a) != len(b):
@@ -105,7 +109,6 @@ def _cohen_kappa(
                 * counts_b[y] / n
             )
 
-    # Kappa is undefined when chance disagreement is zero.
     if disagreement_expected <= 0:
         return None
 
@@ -120,15 +123,23 @@ def audit(
     require_adjudicated: bool = False,
 ) -> dict:
     """
-    Validate human annotations.
+    Validate human annotations and adjudication decisions.
 
     Validates:
     - Unique ticket IDs.
     - Non-empty ticket text and conversation IDs.
     - Valid intent and urgency categories.
     - Complete annotation pairs.
-    - Complete adjudicated labels when required.
+    - Valid adjudicated scope outcomes.
+    - Scope and adjudicated-label consistency.
+    - Complete adjudication when required.
     - Independent annotator agreement.
+
+    Scope rules:
+    - in_scope: both adjudicated labels are required.
+    - out_of_scope: both adjudicated labels must be blank.
+    - needs_context: both adjudicated labels must be blank.
+    - blank scope: record is still pending.
     """
 
     with path.open(
@@ -153,6 +164,9 @@ def audit(
         "conversation_id",
         "intent_annotator_1",
         "urgency_annotator_1",
+        "adjudicated_scope",
+        "adjudicated_intent",
+        "adjudicated_urgency",
     }
 
     missing_columns = sorted(
@@ -175,8 +189,10 @@ def audit(
 
     intent_counts: Counter[str] = Counter()
     urgency_counts: Counter[str] = Counter()
+    scope_counts: Counter[str] = Counter()
 
     adjudicated_count = 0
+    pending_scope_count = 0
 
     # ========================================================
     # VALIDATE EACH ROW
@@ -213,7 +229,7 @@ def audit(
             )
 
         # ----------------------------------------------------
-        # Retrieve labels
+        # Retrieve labels and scope
         # ----------------------------------------------------
 
         intent1 = _value(row, "intent_annotator_1")
@@ -221,6 +237,11 @@ def audit(
 
         urgency1 = _value(row, "urgency_annotator_1")
         urgency2 = _value(row, "urgency_annotator_2")
+
+        adjudicated_scope = _value(
+            row,
+            "adjudicated_scope",
+        )
 
         adjudicated_intent = _value(
             row,
@@ -267,6 +288,23 @@ def audit(
                 )
 
         # ----------------------------------------------------
+        # Validate scope outcome
+        # ----------------------------------------------------
+
+        if adjudicated_scope and (
+            adjudicated_scope not in SCOPE_OUTCOMES
+        ):
+            errors.append(
+                f"line {line}: invalid adjudicated_scope="
+                f"{adjudicated_scope!r}"
+            )
+
+        if adjudicated_scope:
+            scope_counts[adjudicated_scope] += 1
+        else:
+            pending_scope_count += 1
+
+        # ----------------------------------------------------
         # Check annotation completeness
         # ----------------------------------------------------
 
@@ -290,22 +328,67 @@ def audit(
                 )
 
         # ----------------------------------------------------
-        # Check adjudication completeness
+        # Check adjudicated scope and label consistency
         # ----------------------------------------------------
 
-        if bool(adjudicated_intent) != bool(adjudicated_urgency):
+        has_intent = bool(adjudicated_intent)
+        has_urgency = bool(adjudicated_urgency)
+
+        if has_intent != has_urgency:
             errors.append(
                 f"line {line}: adjudicated intent and urgency "
                 "must both be populated or both be blank"
             )
 
+        if adjudicated_scope == "in_scope":
+
+            if not has_intent or not has_urgency:
+                errors.append(
+                    f"line {line}: in_scope records require "
+                    "both adjudicated intent and urgency"
+                )
+
+        elif adjudicated_scope in {
+            "out_of_scope",
+            "needs_context",
+        }:
+
+            if has_intent or has_urgency:
+                errors.append(
+                    f"line {line}: "
+                    f"{adjudicated_scope} records must have "
+                    "blank adjudicated intent and urgency"
+                )
+
+        elif not adjudicated_scope:
+
+            if has_intent or has_urgency:
+                errors.append(
+                    f"line {line}: adjudicated labels cannot "
+                    "be populated while adjudicated_scope "
+                    "is pending"
+                )
+
+        # ----------------------------------------------------
+        # Require completed scope adjudication when requested
+        # ----------------------------------------------------
+
+        if require_adjudicated and not adjudicated_scope:
+            errors.append(
+                f"line {line}: adjudicated_scope is required"
+            )
+
+        # Only in-scope records qualify as gold-labelled rows.
         if require_adjudicated and (
-            not adjudicated_intent
-            or not adjudicated_urgency
+            adjudicated_scope == "in_scope"
+            and (
+                not adjudicated_intent
+                or not adjudicated_urgency
+            )
         ):
             errors.append(
-                f"line {line}: adjudicated intent and urgency "
-                "are required"
+                f"line {line}: complete gold labels are required "
+                "for in_scope records"
             )
 
         # ----------------------------------------------------
@@ -334,7 +417,8 @@ def audit(
         # ----------------------------------------------------
 
         if (
-            adjudicated_intent in INTENTS
+            adjudicated_scope == "in_scope"
+            and adjudicated_intent in INTENTS
             and adjudicated_urgency in URGENCIES
         ):
 
@@ -396,6 +480,13 @@ def audit(
         ),
 
         "adjudicated_rows": adjudicated_count,
+
+        "pending_scope_decisions": pending_scope_count,
+
+        "scope_outcome_counts": {
+            outcome: scope_counts.get(outcome, 0)
+            for outcome in sorted(SCOPE_OUTCOMES)
+        },
 
         "adjudicated_intent_counts": dict(
             sorted(intent_counts.items())
