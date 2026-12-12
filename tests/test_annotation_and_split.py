@@ -234,3 +234,33 @@ def test_finalize_refuses_to_overwrite_input_file(tmp_path):
         finalize(source, source)
 
     assert source.read_text(encoding="utf-8") == original_content
+
+
+@pytest.mark.parametrize("existing_file", ["gold", "audit"])
+def test_finalize_refuses_to_overwrite_existing_exports(
+    tmp_path, existing_file
+):
+    from src.data.finalize_annotations import finalize
+
+    source = tmp_path / "input.csv"
+    source.write_text("placeholder", encoding="utf-8")
+
+    output = tmp_path / "gold.csv"
+    audit_path = tmp_path / "gold.audit.json"
+
+    target = output if existing_file == "gold" else audit_path
+    target.write_text("preserve this file", encoding="utf-8")
+
+    expected_message = (
+        "gold output" if existing_file == "gold" else "audit report"
+    )
+
+    with pytest.raises(FileExistsError, match=expected_message):
+        finalize(source, output)
+
+    assert target.read_text(encoding="utf-8") == "preserve this file"
+
+    if existing_file == "gold":
+        assert not audit_path.exists()
+    else:
+        assert not output.exists()
