@@ -75,6 +75,18 @@ def test_route_flags_low_confidence() -> None:
     assert "low_intent_confidence" in decision.review_reasons
 
 
+def test_security_signal_overrides_an_otherwise_eligible_auto_route() -> None:
+    decision = decide_route(
+        probabilities={"billing": 0.96, "technical": 0.02, "complaint": 0.01, "general": 0.01},
+        review_threshold=0.8,
+        supported_intents={"billing", "technical", "complaint", "general"},
+        security_escalation_reasons=("account_compromise",),
+    )
+    assert decision.suggested_department == "Human Review Queue"
+    assert decision.review_required is True
+    assert "security_or_fraud_escalation:account_compromise" in decision.review_reasons
+
+
 def test_invalid_threshold_is_rejected() -> None:
     with pytest.raises(ValueError, match="between 0 and 1"):
         decide_route(probabilities={"billing": 1.0}, review_threshold=1.2)
@@ -108,6 +120,29 @@ def test_end_to_end_tfidf_prediction(tmp_path: Path) -> None:
     assert result["urgency"]["urgency"] == "medium"
     assert result["review_required"] is True
     assert result["model_scope"]["four_intent_coverage"] is False
+
+
+def test_tfidf_prediction_sends_fraud_signal_to_human_queue(tmp_path: Path) -> None:
+    pipeline = Pipeline(
+        [
+            ("tfidf", TfidfVectorizer()),
+            ("classifier", LogisticRegression(max_iter=200)),
+        ]
+    ).fit(
+        ["payment charge", "refund payment", "login error", "app crash"],
+        ["billing", "billing", "technical", "technical"],
+    )
+    model_path = tmp_path / "model.joblib"
+    joblib.dump(pipeline, model_path)
+
+    result = predict_ticket(
+        "Someone accessed my account and made an unauthorized payment.",
+        model_path=model_path,
+        review_threshold=0.0,
+    )
+    assert result["department"] == "Human Review Queue"
+    assert result["review_required"] is True
+    assert any(reason.startswith("security_or_fraud_escalation:") for reason in result["review_reasons"])
 
 
 def test_empty_ticket_rejected_by_predictor(tmp_path: Path) -> None:

@@ -8,12 +8,14 @@ import json
 from pathlib import Path
 
 from src.data.validate_annotations import audit
+from src.data.label_schema import parse_secondary_intents
 
 OUTPUT_FIELDS = [
     "ticket_id",
     "conversation_id",
     "text",
     "intent",
+    "secondary_intents",
     "urgency",
     "source",
     "label_quality",
@@ -44,6 +46,7 @@ def finalize(input_path: Path, output_path: Path) -> dict:
         "text",
         "adjudicated_scope",
         "adjudicated_intent",
+        "adjudicated_secondary_intents",
         "adjudicated_urgency",
     }
 
@@ -92,12 +95,20 @@ def finalize(input_path: Path, output_path: Path) -> dict:
 
                 intent = (row.get("adjudicated_intent") or "").strip()
                 urgency = (row.get("adjudicated_urgency") or "").strip()
+                secondary_intents = (row.get("adjudicated_secondary_intents") or "").strip()
 
                 if not intent or not urgency:
                     raise ValueError(
                         f"Incomplete adjudication for ticket: "
                         f"{row.get('ticket_id')}"
                     )
+                try:
+                    parse_secondary_intents(secondary_intents, primary_intent=intent)
+                except ValueError as exc:
+                    raise ValueError(
+                        f"Invalid adjudicated secondary intents for "
+                        f"{row.get('ticket_id')}: {exc}"
+                    ) from exc
 
                 writer.writerow({
                     "ticket_id": (row.get("ticket_id") or "").strip(),
@@ -106,6 +117,7 @@ def finalize(input_path: Path, output_path: Path) -> dict:
                     ).strip(),
                     "text": (row.get("text") or "").strip(),
                     "intent": intent,
+                    "secondary_intents": secondary_intents,
                     "urgency": urgency,
                     "source": (
                         row.get("source") or

@@ -1,5 +1,7 @@
 import csv
 
+import pytest
+
 from src.data.annotation import (
     export_workbooks,
     merge_human_annotations,
@@ -92,6 +94,8 @@ def test_export_creates_blind_annotation_workbooks(tmp_path):
 
     assert "ai_assist_intent" not in a1[0]
     assert "ai_assist_urgency" not in a2[0]
+    assert "secondary_intents" in a1[0]
+    assert "secondary_intent_notes" in a2[0]
 
     assert a1[0]["annotation_status"] == "pending"
 
@@ -118,6 +122,8 @@ def test_human_annotations_merge_without_ai_labels(tmp_path):
 
     for row in a1 + a2:
         row["intent"] = "general"
+        row["secondary_intents"] = "billing|technical"
+        row["secondary_intent_notes"] = "Two additional requests are present."
         row["urgency"] = "low"
         row["annotation_status"] = "completed"
 
@@ -142,6 +148,10 @@ def test_human_annotations_merge_without_ai_labels(tmp_path):
 
     assert all(
         row["intent_annotator_1"] == "general"
+        for row in result
+    )
+    assert all(
+        row["secondary_intents_annotator_1"] == "billing|technical"
         for row in result
     )
 
@@ -206,3 +216,19 @@ def test_kappa_is_undefined_for_constant_labels():
     labels_b = ["general", "general", "general"]
 
     assert _cohen_kappa(labels_a, labels_b) is None
+
+
+def test_secondary_intent_cannot_repeat_primary_label(tmp_path):
+    master = make_master(tmp_path, count=1)
+    out_dir = tmp_path / "workbooks"
+    export_workbooks(master, out_dir, annotator2_size=0)
+    path = out_dir / "annotator_1.csv"
+    rows = read_csv(path)
+    rows[0].update({
+        "intent": "billing", "secondary_intents": "billing|technical",
+        "urgency": "medium", "annotation_status": "completed",
+    })
+    write_csv(path, list(rows[0]), rows)
+
+    with pytest.raises(ValueError, match="must not repeat the primary"):
+        merge_human_annotations(master, path, tmp_path / "merged.csv")

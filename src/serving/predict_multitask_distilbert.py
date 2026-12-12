@@ -10,6 +10,7 @@ import torch
 
 from src.serving.decision_layer import decide_route
 from src.models.multitask_distilbert import MultiTaskDistilBERT
+from src.serving.safety import security_escalation_reasons
 
 INTENT_ORDER = ["billing", "technical", "complaint", "general"]
 URGENCY_ORDER = ["low", "medium", "high", "critical"]
@@ -50,7 +51,12 @@ def predict_ticket(text: str, model_dir: str | Path, *, local_files_only: bool =
 
     intent_probability_map = {label: float(intent_probs[index]) for index, label in enumerate(INTENT_ORDER)}
     urgency_probability_map = {label: float(urgency_probs[index]) for index, label in enumerate(URGENCY_ORDER)}
-    routing = decide_route(probabilities=intent_probability_map, review_threshold=None, supported_intents=set(INTENT_ORDER))
+    routing = decide_route(
+        probabilities=intent_probability_map,
+        review_threshold=None,
+        supported_intents=set(INTENT_ORDER),
+        security_escalation_reasons=security_escalation_reasons(text),
+    )
     review_reasons = list(routing.review_reasons)
     if missing_urgencies:
         review_reasons.append("urgency_classes_missing_from_training:" + ",".join(sorted(missing_urgencies)))
