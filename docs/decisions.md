@@ -75,3 +75,129 @@
 - Decision: Do not promote the pilot to a gold evaluation set or expand immediately to 300 rows. First complete a blind 50-record self-relabel by the same annotator, review disagreement patterns, and revise the annotation guidance if the second pass reveals ambiguity. This measures self-agreement, not inter-annotator agreement.
 - Additional blocker: the workflow permits `out_of_scope` as an annotation status, but `validate_annotations.py` and `finalize_annotations.py` currently require both adjudicated intent and urgency for every exported row and have no separate adjudicated scope field. Implement and test an explicit scope outcome before including out-of-scope examples in a gold evaluation set.
 - Consequence: the existing pilot remains a labelled pilot / review dataset only. No gold export is created; unresolved rows remain unresolved. Build an evaluation-only set after the self-review, scope-schema fix, and class-coverage review.
+
+
+---
+
+# Phase 0 decision addendum — 2026-12-12
+
+The entries below preserve the original project intent and record implementation decisions and known gaps identified during the Phase 0 handover. They do not retroactively change the historical decisions D-001 through D-008.
+
+## D-009 — Preserve original scaffold decisions and success targets
+
+- Date: 2026-12-12
+- Decision: Preserve the original scaffold decisions D1-D4 as historical project requirements and carry the original success metrics forward as pending goals.
+- Original decisions:
+  - **D1 — Intent task:** multi-class intent classification first; a separate multi-label experiment is required and must be documented.
+  - **D2 — Urgency:** a cue-based urgency score was the original first approach; a learned ordinal head was described as a later upgrade.
+  - **D3 — Datasets:** Banking77 was selected as the primary dataset and CFPB complaint narratives were proposed for cross-dataset testing.
+  - **D4 — Success targets, written before training:**
+    - Intent macro-F1 >= 0.85.
+    - Critical-urgency recall >= 0.90.
+    - Auto-route at least 70% of tickets at >= 95% accuracy.
+- Status: These are starting targets, not achieved results. They may be revised only after comparable baseline evidence and a dated rationale are recorded.
+- Rationale: The original project brief and early scaffold decisions must remain traceable even where the implementation has evolved.
+- Consequence: Do not describe any target as met based on provisional Banking77 mappings, AI-assisted TWCS labels, first-pass annotations, or the 28-row exploratory V3 validation sample.
+
+## D-010 — Primary intent remains single-label; multi-label is a separate experiment
+
+- Date: 2026-12-12
+- Decision: The primary intent task remains one-of-four multiclass classification. The V3 architecture is a multi-task, multi-head model: a four-class intent head and a four-class urgency head share an encoder. It is not a multi-label classifier.
+- Decision: Preserve a separate multi-label experiment as part of the original learning outcome. The intended design is to collect additional intent information in `secondary_intents` and `secondary_intent_notes`, then compare a multi-label experiment with the primary single-label baseline on a documented subset.
+- Implementation status: This secondary-intent pathway is not currently enabled end-to-end. `docs/annotation_guidelines.md` describes the fields, but `configs/labels.yaml` currently sets `secondary_intents_enabled: false`, and the current `src/data/annotation.py` workbook field list does not export those fields.
+- Rationale: The primary routing task needs one stable actionable intent, while messages can contain secondary issues that are useful for a separate multi-label learning experiment.
+- Consequence: Do not claim that the deployed/current model performs multi-label classification. Before the multi-label experiment, version the schema, annotation exporter/importer, validators, tests, and dataset builder. Keep secondary labels separate from the primary target and primary-task metrics.
+
+## D-011 — Urgency architecture is an open, evidence-led comparison
+
+- Date: 2026-12-12
+- Decision: Preserve the original cue-based urgency approach as a required baseline. The V3 learned urgency head is an implementation deviation from the original sequencing, not proof that the cue-based approach has been superseded.
+- Evidence: The repository contains a separate linguistic urgency heuristic in the core prediction pipeline. V3 uses a learned four-class urgency head with masked cross-entropy. The current V3 head is categorical; it is not an ordinal-regression implementation despite the ordered urgency taxonomy.
+- Decision: In Phase 3, compare cue-only, learned text-only, and hybrid urgency approaches using human-reviewed/adjudicated urgency labels and identical leakage-safe splits. Record the hypothesis before each run and the verdict afterwards.
+- Rationale: The original proposal specifies linguistic cues, while the V3 learned head was developed to explore a shared-encoder multi-task architecture. A final selection requires comparable evidence.
+- Consequence: Do not call the V3 urgency head calibrated, ordinal, or validated for Critical urgency. Keep human review mandatory. Any change to the final urgency design must be recorded after the planned comparison.
+
+## D-012 — Complaint is an explicit grievance intent; unrecognised transactions default to Billing
+
+- Date: 2026-12-12
+- Decision: Use the primary requested support action and explicit text evidence to distinguish Billing, Technical, Complaint, and General.
+- Boundary rule:
+  - Use **Billing** by default when the customer is asking the provider to investigate, explain, dispute, or resolve an unrecognised payment, charge, cash withdrawal, transfer, refund, or transaction amount.
+  - Use **Complaint** when explicit dissatisfaction with service handling, a repeated/unresolved service failure presented as a grievance, a formal complaint, or an escalation request is itself a material part of the primary requested action.
+  - Use **Technical** when the primary requested action is to fix a demonstrated software, device, login, access, connectivity, or system malfunction.
+  - Use **General** for routine information or administrative help without a specific financial resolution, technical malfunction, or explicit grievance.
+- D-002 remains in force: no Banking77 source category may be automatically mapped to Complaint. A human annotator may assign Complaint to an individual message only when the message itself meets the explicit Complaint definition.
+- Rationale: A transaction not recognised by the customer is first a financial investigation request unless the message provides evidence of a separate grievance/escalation intent. Anger or negative sentiment alone is not sufficient for Complaint.
+- Consequence: The 168 `card_payment_not_recognised` workbook records currently labelled Complaint require independent re-review under this boundary rule. Do not bulk-relabel them automatically. The same rule must be applied consistently to cash-withdrawal and wallet/payment examples.
+
+## D-013 — Gold labels require recorded human adjudication and provenance
+
+- Date: 2026-12-12
+- Decision: `gold_human` is the only ground-truth label quality. Source mappings, AI-assisted candidates, model predictions, first-pass human annotations, and a workbook status of `approved` are not by themselves gold.
+- Gold promotion requires:
+  - A complete record identity and preserved source/text provenance.
+  - An explicit `adjudicated_scope` decision.
+  - `in_scope` status for inclusion in the four-class target taxonomy.
+  - A supported final adjudicated intent and urgency, with reviewer/adjudicator provenance and a documented rationale.
+  - Resolution of disagreements or doubts under the applicable versioned annotation guidance.
+  - Export through the validated gold-finalization workflow.
+- Records marked `out_of_scope` or `needs_context` are not included in the gold export. They retain their original annotations and notes for audit.
+- Implementation constraint: The current validator/finalizer requires both adjudicated intent and adjudicated urgency for an `in_scope` gold-export row. The v2 draft's allowance for urgency to remain masked is not yet supported for an otherwise in-scope gold export. Do not bypass this validator. If intent-only gold with masked urgency is required, update the schema, validator, finalizer and tests under a separately reviewed change before using that policy.
+- Rationale: Ground truth must be traceable to resolved human decisions; an approval flag or a single unchallenged annotation does not demonstrate adjudication.
+- Consequence: Preserve each annotation stage separately. Never overwrite first-pass labels with adjudicated labels or erase disagreement history.
+
+## D-014 — Domain scope and CFPB status
+
+- Date: 2026-12-12
+- Decision: The intended application domain is customer-support triage for financial-services and account/payment workflows, including cards, payments, transfers, refunds, cash withdrawals, balances, and related account support.
+- Source policy:
+  - Banking77 is the primary financial-services intent source, subject to its candidate-mapping and out-of-taxonomy restrictions.
+  - TWCS is an auxiliary customer-support conversation source, not a financial-services-only dataset. Include only records whose text passes the project's explicit scope rules; do not describe all TWCS records as financial-services examples.
+  - CFPB complaint narratives are not currently registered as an available project source in `docs/data_sources.md`. The original CFPB cross-dataset-test intention is preserved as a future option, not a completed or currently runnable experiment.
+- D-003 remains in force: `compromised_card`, `lost_or_stolen_card`, `lost_or_stolen_phone`, and `card_swallowed` must not be forced into the four current intents. They require a separately approved out-of-scope and human-escalation policy before any taxonomy change.
+- CFPB may be considered only after the actual dataset artifact and source terms are verified, data fields and privacy treatment are reviewed, and a source-specific evaluation protocol is documented. Do not assume the data is locally available or silently add it to training.
+- Rationale: The dataset register currently identifies Banking77 and TWCS; it does not register a CFPB narrative artifact. TWCS contains general customer-support messages and therefore needs record-level scope screening.
+- Consequence: Report results by source. Do not represent TWCS as a pure financial-services benchmark or claim CFPB cross-dataset evaluation has been completed.
+
+## D-015 — Limit dominance by any one fine-grained source intent
+
+- Date: 2026-12-12
+- Decision: For each canonical intent class, no single fine-grained source-intent category may contribute more than 25% of that class in a training or evaluation partition.
+- Interpretation: The cap applies to a source category such as `card_payment_not_recognised` within a canonical target class, not to the entire dataset/source name. The report must show the contributing source categories and their share of each canonical class.
+- Rationale: A model must not obtain apparently strong class performance by learning one narrow source category that dominates the canonical class.
+- Consequence: Add an explicit per-split source-category concentration audit to the versioned dataset build and fail validation when the cap is exceeded. The current V3 audit does not establish compliance with this rule; do not assume V3 satisfies it. Any exception requires a documented decision and a clear limitation in reported results.
+
+## D-016 — Retain four urgency levels; Critical requires genuine evidence
+
+- Date: 2026-12-12
+- Decision: Retain the four-level ordinal urgency taxonomy: `low`, `medium`, `high`, and `critical`. Do not collapse it to three levels to compensate for missing examples.
+- Decision: Critical labels must come from genuine, in-scope examples reviewed by humans under the versioned urgency definitions. Do not create synthetic Critical tickets, infer Critical from intent, or promote AI suggestions/predictions to Critical ground truth.
+- Current evidence: V3 has no Critical training or validation examples. The 1,017-row Banking77 review workbook has no urgency field. Critical-urgency recall is therefore not currently measurable on a valid gold test set.
+- Consequence: Keep Critical unavailable/masked in model outputs when there is no supported training class. Report Critical recall as **not measurable** until an independent, adjudicated gold test slice contains genuine Critical examples with adequate support. The original >= 0.90 target remains pending, not achieved.
+
+## D-017 — Preserve the 1,017-row Banking77 human-review workbook as a separate, immutable source
+
+- Date: 2026-12-12
+- Decision: Preserve the original workbook as immutable input. All cleanup, second review, adjudication, mapping reconciliation, and exports must operate on versioned copies. Never overwrite the original workbook or commit it to Git.
+- Recorded provenance:
+  - Local private artifact: `data/raw/human_review/harshit[complete] .xlsx`.
+  - SHA-256: `C6D15769F99125719187921F017E9A8BED53C6E60C09DC315FCD7230193E0F38`.
+  - 1,017 Banking77 records, four reviewers, and no shared overlap between reviewer assignments.
+  - No urgency-label field is present.
+  - 151 reviewer-note caution flags were observed, including 92 explicit doubts about the intent label.
+  - 168 `card_payment_not_recognised` rows are labelled Complaint in the workbook and require re-review under D-012.
+  - The workbook records mapping version `1.0.5-candidate`; the current Banking77 mapping is `1.0.6-candidate`. Preserve both values and reconcile through a documented comparison; do not rewrite the original workbook's metadata.
+- Guideline provenance limitation: The workbook does not record which annotation-guideline version each reviewer used. The repository contains `docs/annotation_guidelines.md` v1.0 and a newer `docs/annotation_guidelines_v2_draft.md`; the v2 draft still needs an explicit version/effective-date line. Do not claim that the historical workbook was annotated under v2 unless reviewer confirmation or other evidence establishes that.
+- Status: Human-reviewed intent annotations only; not an adjudicated gold dataset and not an urgency dataset.
+- Consequence: Build one consolidated, blind second-review/adjudication workflow from a derived copy. Include all flagged rows, the 168 Complaint-boundary rows, and a fixed-seed random sample of unflagged rows as specified in Phase 1. Keep reviewer identities and private source text out of public repository artifacts.
+
+## D-018 — Freeze the gold test set only after Phase 1 quality gates
+
+- Date: 2026-12-12
+- Decision: Do not designate any current V3 partition or the 1,017-row workbook as the frozen gold test set.
+- Decision: After Phase 1 produces enough adjudicated gold records, define a source-aware, conversation-grouped test set with class support documented for each source. Hash the exact exported file, record the split manifest, and maintain an access log containing date, purpose, and commit for every test-set access.
+- Protection: The frozen test set must never be used for training, feature/model selection, calibration, threshold selection, or iterative error-driven tuning. Evaluate the selected final model once under the pre-registered protocol.
+- Rationale: The current V3 validation data contains provisional Banking77 labels and first-pass TWCS labels, not independent adjudicated gold. The available gold composition and source-specific support are not yet known.
+- Consequence: The exact split sizes and per-source composition remain open until the Phase 1 gold inventory is available. Until then, all current evaluations remain exploratory.
+
+---
