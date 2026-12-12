@@ -224,9 +224,18 @@ The entries below preserve the original project intent and record implementation
 
 ## D-022 - Mapping version reconciliation
 - Date: 2026-12-12
-- Decision status: Recorded.
-- Decision: The reviewer workbook was produced under Banking77 mapping 1.0.5-candidate; the current mapping is 1.0.6-candidate (D-007). Original annotations are never rewritten. Each workbook row keeps its original version stamp, and a reconciliation table lists source labels whose candidate changed between 1.0.5 and 1.0.6.
-- Consequence: Workbook rows from affected source labels are flagged for review before integration. The global mapping activation_status stays not_approved_for_training.
+- Decision status: Recorded; source-version comparison completed.
+- Version namespace: the workbook's `mapping_version` field refers to the Banking77-specific `sources.banking77.mapping_version`. In the current `configs/source_label_mapping.yaml`, the top-level global `mapping_version` is `0.1.0-candidate`, while the nested Banking77 source mapping is `1.0.6-candidate`. These are different version scopes and must not be conflated.
+- Historical comparison: Banking77 mapping `1.0.5-candidate` is present at commit `2c89a87f8a9ca7bf689d975cdb4cef14f89f52de`. Mapping `1.0.6-candidate` is present at commit `a3cf5b53225c7fbfeb445f5607125b6f08bf3f6a` (2026-12-09), whose parent is the v1.0.5 commit. The mapping diff changes these five source categories:
+  - `direct_debit_payment_not_recognised`: Billing / `candidate_provisional` -> no canonical intent / `needs_review`.
+  - `receiving_money`: Billing / `candidate_provisional` -> General / `candidate_provisional`.
+  - `top_up_by_cash_or_cheque`: Billing / `candidate_provisional` -> General / `candidate_provisional`.
+  - `topping_up_by_card`: Billing / `candidate_provisional` -> no canonical intent / `needs_review`.
+  - `verify_top_up`: Billing / `candidate_provisional` -> General / `candidate_provisional`.
+- Workbook comparison: the immutable 1,017-row workbook has SHA-256 `C6D15769F99125719187921F017E9A8BED53C6E60C09DC315FCD7230193E0F38`; every row carries `1.0.5-candidate`. Its seven source-label groups are `card_payment_not_recognised` (168), `declined_card_payment` (153), `transfer_timing` (128), `failed_transfer` (137), `top_up_failed` (145), `cash_withdrawal_not_recognised` (160), and `apple_pay_or_google_pay` (126). None of the five source labels changed in v1.0.6 occurs in this workbook; therefore **zero of these 1,017 rows are affected by the v1.0.5-to-v1.0.6 mapping diff**.
+- Data-quality exception: in the same workbook, 267 nonblank `current_candidate_intent` values are not canonical intents. They repeat source-category names: `cash_withdrawal_not_recognised` (141 rows) and `apple_pay_or_google_pay` (126 rows). The remaining 750 values are blank. Treat the noncanonical values as invalid candidate-field content, not labels. The workbook also has no urgency or adjudicated-scope fields.
+- Decision: Preserve the workbook unchanged and preserve `1.0.5-candidate` on every original row. Do not bulk-update the version stamp, do not migrate human labels, and do not use `current_candidate_intent` as a training target. Any cleanup must be made in a versioned derived copy with a row-level audit trail; the human-reviewed intent values remain separate and are not gold until adjudication.
+- Consequence: No mapping-version-based row exclusion or remapping is needed for this workbook. Its flagged human labels, Complaint boundary cases and invalid candidate-field values still require the separate Phase 1 review queue. The global mapping activation status remains `not_approved_for_training`.
 
 ---
 
