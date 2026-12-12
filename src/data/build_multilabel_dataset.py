@@ -68,7 +68,6 @@ def build_dataset(input_path: Path, output_path: Path) -> dict:
     labels_count = Counter(label for row in output for label in row["intent_labels"].split("|"))
     manifest = {
         "input_sha256": hashlib.sha256(input_path.read_bytes()).hexdigest(),
-        "output_sha256": hashlib.sha256(output_path.read_bytes()).hexdigest(),
         "rows": len(output),
         "rows_with_secondary_intents": sum("|" in row["intent_labels"] for row in output),
         "label_counts": dict(sorted(labels_count.items())),
@@ -77,18 +76,37 @@ def build_dataset(input_path: Path, output_path: Path) -> dict:
         "pii_masking_applied": True,
         "secondary_intent_counts": dict(sorted(Counter(label for row in output for label in row["secondary_intents"].split("|") if label).items())),
     }
-    # Validate all inputs and metadata before creating either final artifact.
-    with output_path.open("x", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS)
-        writer.writeheader()
-        writer.writerows(output)
+    # Write the CSV first, then calculate its hash.
+    # Track created files so a failed run only removes files
+    # created by this invocation.
+    created_output = False
+    created_manifest = False
+
     try:
+        with output_path.open("x", newline="", encoding="utf-8") as handle:
+            created_output = True
+            writer = csv.DictWriter(handle, fieldnames=FIELDS)
+            writer.writeheader()
+            writer.writerows(output)
+
+        # The CSV now exists and its file handle is closed.
+        manifest["output_sha256"] = hashlib.sha256(
+            output_path.read_bytes()
+        ).hexdigest()
+
         with manifest_path.open("x", encoding="utf-8") as handle:
+            created_manifest = True
             json.dump(manifest, handle, indent=2)
             handle.write("\n")
+
     except Exception:
-        output_path.unlink(missing_ok=True)
+        # Never delete files that this run did not create.
+        if created_manifest:
+            manifest_path.unlink(missing_ok=True)
+        if created_output:
+            output_path.unlink(missing_ok=True)
         raise
+
     return manifest
 
 

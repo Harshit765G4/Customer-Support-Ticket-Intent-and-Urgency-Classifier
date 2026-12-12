@@ -99,6 +99,7 @@ def test_finalize_exports_only_adjudicated_labels_and_marks_gold(tmp_path):
         "urgency_annotator_2",
         "adjudicated_scope",
         "adjudicated_intent",
+        "adjudicated_secondary_intents",
         "adjudicated_urgency",
         "ai_assist_intent",
         "ai_assist_urgency",
