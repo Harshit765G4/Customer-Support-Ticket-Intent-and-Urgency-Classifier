@@ -201,3 +201,52 @@ The entries below preserve the original project intent and record implementation
 - Consequence: The exact split sizes and per-source composition remain open until the Phase 1 gold inventory is available. Until then, all current evaluations remain exploratory.
 
 ---
+
+## D-019 - Security and fraud intents, escalation, and Critical urgency (clarifies D-003)
+- Date: 2026-12-12
+- Decision status: Open; owner decision required.
+- Issue: D-003 excludes compromised_card, lost_or_stolen_card, lost_or_stolen_phone and card_swallowed from the taxonomy. These are the most likely sources of genuine High and Critical urgency, and under schema 1.1.0 out_of_scope rows carry no intent or urgency labels. The model therefore cannot learn Critical from them, and a real fraud ticket could be routed as an ordinary class.
+- Options: (A) keep D-003 and use only in-scope unrecognised-transaction intents plus TWCS as the Critical sampling frame, accepting that Critical may stay unmeasurable; (B) add an explicit out-of-scope escalation route that forces human review for security-like text; (C) add a security/fraud category (a taxonomy change needing a logged spec deviation).
+- Interim rule: Option A, plus a conservative safety net so out-of-scope-like or security-like text is never auto-routed. No option permits fabricated Critical examples.
+
+## D-020 - Rights status of Twitter-derived artifacts and the public demo (clarifies D-004)
+- Date: 2026-12-12
+- Decision status: Open; owner decision required. This is not legal advice.
+- Issue: D-004 records that TWCS is CC BY-NC-SA 4.0 and that Twitter-derived model artifacts should not be publicly deployed or commercially used without a rights review. The V3 model trained on 79 TWCS rows and is served by a public demo (Vercel frontend plus Hugging Face Space) from a private model repository.
+- Options: (A) complete and record a rights review; (B) retrain a public-facing model without TWCS and keep the TWCS-trained model internal; (C) keep the demo as a clearly labelled non-commercial research prototype with attribution and licence notes in the README and model card.
+- Consequence: Until decided, README and model card must state the TWCS licence and the non-commercial constraint.
+
+## D-021 - D-008 scope blocker resolved; pilot remains non-gold
+- Date: 2026-12-12
+- Decision status: Recorded.
+- Decision: The out_of_scope blocker named in D-008 was resolved by schema 1.1.0 (commit 1d1d603), which adds in_scope, out_of_scope and needs_context outcomes and exports only adjudicated in_scope rows as gold_human. D-008 is otherwise unchanged: the 200-row TWCS pilot is a review dataset, not gold.
+- Consequence: The 50-record self-relabel measures intra-rater repeatability only. Independent second-reviewer agreement, with a shared blind overlap set, is still required before scaling.
+
+## D-022 - Mapping version reconciliation
+- Date: 2026-12-12
+- Decision status: Recorded.
+- Decision: The reviewer workbook was produced under Banking77 mapping 1.0.5-candidate; the current mapping is 1.0.6-candidate (D-007). Original annotations are never rewritten. Each workbook row keeps its original version stamp, and a reconciliation table lists source labels whose candidate changed between 1.0.5 and 1.0.6.
+- Consequence: Workbook rows from affected source labels are flagged for review before integration. The global mapping activation_status stays not_approved_for_training.
+
+---
+
+# Appendix A - Original decisions D1-D4
+Verbatim copy from Harshit765G4/ticket-intent-classifier, docs/decisions_log.md (undated in source), copied 2026-12-12. Do not edit.
+
+## D1: Intent task
+Multi-class first; multi-label as a documented experiment.
+Reason: clean baseline; the "complaint" overlap justifies the experiment.
+
+## D2: Urgency
+Cue-based score first; learned ordinal head as an upgrade.
+Reason: closest to original spec; avoids labeling before a baseline exists.
+
+## D3: Datasets
+Primary: Banking77. Cross-dataset test: CFPB complaints.
+Reason: clean benchmark plus realistic, imbalanced, noisy text.
+
+## D4: Success metrics (written BEFORE training)
+- Intent macro-F1 >= 0.85
+- Critical-urgency recall >= 0.90
+- Auto-route >= 70% of tickets at >= 95% accuracy
+These are starting targets, to be revised only after baselines, with the reason logged.
