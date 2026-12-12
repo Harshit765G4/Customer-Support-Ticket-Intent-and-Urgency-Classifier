@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Mapping
+from typing import Iterable, Mapping
 
 
 DEPARTMENT_BY_INTENT: dict[str, str] = {
@@ -36,6 +36,7 @@ def decide_route(
     supported_intents: set[str] | None = None,
     unsupported_language: bool = False,
     needs_context: bool = False,
+    security_escalation_reasons: Iterable[str] = (),
 ) -> RoutingDecision:
     """Choose a department suggestion and decide whether to flag for review.
 
@@ -55,6 +56,7 @@ def decide_route(
         raise ValueError("intent probabilities must be between 0 and 1")
 
     reasons: list[str] = []
+    security_reasons = tuple(security_escalation_reasons)
     if review_threshold is None:
         reasons.append("confidence_threshold_not_configured")
     elif confidence < review_threshold:
@@ -68,8 +70,16 @@ def decide_route(
         reasons.append("unsupported_or_uncertain_language")
     if needs_context:
         reasons.append("missing_or_ambiguous_context")
+    if security_reasons:
+        reasons.append(
+            "security_or_fraud_escalation:" + ",".join(security_reasons)
+        )
 
-    department = DEPARTMENT_BY_INTENT.get(predicted_intent, "Human Review Queue")
+    department = (
+        "Human Review Queue"
+        if security_reasons
+        else DEPARTMENT_BY_INTENT.get(predicted_intent, "Human Review Queue")
+    )
     return RoutingDecision(
         predicted_intent=predicted_intent,
         intent_confidence=confidence,

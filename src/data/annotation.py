@@ -18,7 +18,7 @@ import random
 
 from pathlib import Path
 
-from src.data.label_schema import INTENTS, URGENCIES
+from src.data.label_schema import INTENTS, URGENCIES, parse_secondary_intents
 
 
 # ============================================================
@@ -36,6 +36,8 @@ WORKBOOK_FIELDS = [
     "conversation_id",
     "text",
     "intent",
+    "secondary_intents",
+    "secondary_intent_notes",
     "urgency",
     "intent_confidence",
     "urgency_confidence",
@@ -221,6 +223,8 @@ def export_workbooks(
             "conversation_id": row["conversation_id"],
             "text": row["text"],
             "intent": "",
+            "secondary_intents": "",
+            "secondary_intent_notes": "",
             "urgency": "",
             "intent_confidence": "",
             "urgency_confidence": "",
@@ -413,7 +417,14 @@ def load_human_workbook(
                     f"Invalid urgency for {ticket_id}: {urgency}"
                 )
 
-        elif intent or urgency:
+            try:
+                parse_secondary_intents(
+                    row.get("secondary_intents", ""), primary_intent=intent
+                )
+            except ValueError as exc:
+                raise ValueError(f"Invalid secondary intents for {ticket_id}: {exc}") from exc
+
+        elif intent or urgency or row.get("secondary_intents", "").strip():
 
             raise ValueError(
                 f"{ticket_id}: labels must be blank unless "
@@ -487,6 +498,8 @@ def merge_human_annotations(
 
     for number in (1, 2):
         extra_fields.extend([
+            f"secondary_intents_annotator_{number}",
+            f"secondary_intent_notes_annotator_{number}",
             f"intent_annotator_{number}_confidence",
             f"urgency_annotator_{number}_confidence",
             f"annotation_status_annotator_{number}",
@@ -516,6 +529,8 @@ def merge_human_annotations(
                 mappings = {
                     f"intent_annotator_{number}": annotation["intent"],
                     f"urgency_annotator_{number}": annotation["urgency"],
+                    f"secondary_intents_annotator_{number}": annotation.get("secondary_intents", "").strip(),
+                    f"secondary_intent_notes_annotator_{number}": annotation.get("secondary_intent_notes", ""),
                     f"intent_annotator_{number}_confidence":
                         annotation.get("intent_confidence", ""),
                     f"urgency_annotator_{number}_confidence":

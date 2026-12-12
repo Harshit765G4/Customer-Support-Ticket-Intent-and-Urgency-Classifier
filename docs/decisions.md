@@ -104,9 +104,9 @@ The entries below preserve the original project intent and record implementation
 - Date: 2026-12-12
 - Decision: The primary intent task remains one-of-four multiclass classification. The V3 architecture is a multi-task, multi-head model: a four-class intent head and a four-class urgency head share an encoder. It is not a multi-label classifier.
 - Decision: Preserve a separate multi-label experiment as part of the original learning outcome. The intended design is to collect additional intent information in `secondary_intents` and `secondary_intent_notes`, then compare a multi-label experiment with the primary single-label baseline on a documented subset.
-- Implementation status: This secondary-intent pathway is not currently enabled end-to-end. `docs/annotation_guidelines.md` describes the fields, but `configs/labels.yaml` currently sets `secondary_intents_enabled: false`, and the current `src/data/annotation.py` workbook field list does not export those fields.
+- Implementation status (2026-12-12): Schema 1.2.0 enables pipe-delimited secondary intents in independent annotation workbooks, merged reviewer records, adjudication queues, and validation. Gold export carries adjudicated secondary labels. A gold-only dataset builder, group-aware split, one-vs-rest TF-IDF trainer, inference CLI, and frozen-test evaluator are implemented. Runtime execution and a reviewed multi-label dataset remain pending.
 - Rationale: The primary routing task needs one stable actionable intent, while messages can contain secondary issues that are useful for a separate multi-label learning experiment.
-- Consequence: Do not claim that the deployed/current model performs multi-label classification. Before the multi-label experiment, version the schema, annotation exporter/importer, validators, tests, and dataset builder. Keep secondary labels separate from the primary target and primary-task metrics.
+- Consequence: Do not claim that the deployed/current model performs multi-label classification. Run the separate research pipeline only after secondary labels are independently reviewed and adjudicated. Keep secondary labels separate from the primary target and primary-task metrics.
 
 ## D-011 — Urgency architecture is an open, evidence-led comparison
 

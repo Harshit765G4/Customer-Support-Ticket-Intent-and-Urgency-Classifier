@@ -1,5 +1,9 @@
 # Phase 1 — Next execution steps
 
+> **Superseding update (2026-12-12):** The shared-encoder DistilBERT V3 experiment and hosted human-review demo are complete. The active Phase 1 priorities are: (1) independent second review and adjudication, (2) a sufficiently broad adjudicated gold inventory including genuine high/critical cases, (3) frozen group-aware evaluation splits, and (4) calibration and coverage-versus-risk analysis. Schema 1.2.0 now captures secondary intents for a later, separately evaluated multi-label experiment; it does not change the deployed primary-intent model.
+
+> **Multi-label implementation update (2026-12-12):** Annotation capture/merge, adjudication fields, validation, gold export, multi-label dataset generation, grouped train/validation/test split, TF-IDF one-vs-rest training, experimental inference, and frozen-test evaluation code are now present. This workstream is code-complete for an initial baseline, but data-completion and runtime verification are outstanding. See `docs/MULTILABEL_EXPERIMENT.md` for the runnable command sequence.
+
 **State (2026-12-08):** Banking77 mapping `1.0.6-candidate` is present in this work copy. The global activation remains `not_approved_for_training`. The uploaded v4 masked export was re-mapped to v5, validated, split, and used for first exploratory TF-IDF baselines. The raw Banking77 dataset was not re-downloaded in this environment; the v5 audit records its v4 input hash and source revision. Re-run the export from the pinned source on the local machine for a fully reproducible source-to-export audit.
 
 ## Completed in this work session

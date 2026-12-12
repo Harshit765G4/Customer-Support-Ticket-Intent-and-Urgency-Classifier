@@ -9,6 +9,7 @@ import torch
 
 from src.models.multitask_distilbert import MultiTaskDistilBERT
 from src.serving.decision_layer import decide_route
+from src.serving.safety import security_escalation_reasons
 
 INTENT_ORDER = ["billing", "technical", "complaint", "general"]
 URGENCY_ORDER = ["low", "medium", "high", "critical"]
@@ -162,6 +163,7 @@ class DistilBERTTicketPredictor:
             probabilities=intent_probability_map,
             review_threshold=None,
             supported_intents=set(self.intent_order),
+            security_escalation_reasons=security_escalation_reasons(text),
         )
         review_reasons = list(routing.review_reasons)
         if self.missing_urgencies:
