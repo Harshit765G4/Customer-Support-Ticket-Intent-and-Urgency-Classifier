@@ -306,3 +306,41 @@ Do not commit raw source datasets, ticket text, private annotation files, or row
 ---
 
 **Audit conclusion:** V3 is a mixed-source experimental training dataset with provisional Banking77 intent candidates and AI-assisted TWCS training candidates. Its validation partition contains provisional Banking77 intent labels and first-pass TWCS annotations. It is not a human-adjudicated gold benchmark and must not be described as production-ready.
+
+
+---
+
+## Supplementary audit — 1,017-row Banking77 human-review workbook
+
+**Artifact status:** Private, immutable reviewer input. This appendix records aggregate workbook metadata only; it does not make the workbook a gold dataset.
+
+- Artifact path in the local project: `data/raw/human_review/harshit[complete] .xlsx`.
+- SHA-256: `C6D15769F99125719187921F017E9A8BED53C6E60C09DC315FCD7230193E0F38` (verified against the uploaded workbook on 2026-12-12).
+- Sheet: `banking77_annotated_rows_1-250_`; 1,017 data rows and 12 columns.
+- `mapping_version`: `1.0.5-candidate` on all 1,017 rows.
+- `human_review_status`: `approved` on all rows. This approval flag does not establish independent adjudication.
+- `current_mapping_status`: `needs_review` on all 1,017 rows.
+- `current_candidate_intent`: 750 blank; 141 equal to the source label `cash_withdrawal_not_recognised`; 126 equal to `apple_pay_or_google_pay`. Those 267 nonblank values are not members of the canonical four-intent set and must not be used as intent targets.
+- Human canonical intent counts after capitalization normalization: Billing 474, Complaint 287, General 161, Technical 95.
+- The workbook contains no urgency or adjudicated-scope column. Its labels are human-reviewed intent annotations only; they are not `gold_human` records.
+
+### Source-label inventory
+
+| Source label | Rows |
+|---|---:|
+| `card_payment_not_recognised` | 168 |
+| `declined_card_payment` | 153 |
+| `transfer_timing` | 128 |
+| `failed_transfer` | 137 |
+| `top_up_failed` | 145 |
+| `cash_withdrawal_not_recognised` | 160 |
+| `apple_pay_or_google_pay` | 126 |
+| **Total** | **1,017** |
+
+### Mapping-version reconciliation result
+
+The v1.0.5-to-v1.0.6 Banking77 mapping diff changed only five categories: `direct_debit_payment_not_recognised`, `receiving_money`, `top_up_by_cash_or_cheque`, `topping_up_by_card`, and `verify_top_up`. None is present in this workbook. Thus the version mismatch is a provenance difference, not a reason to transform any of its current rows. Preserve the original version stamp and label history.
+
+The separate `current_candidate_intent` anomaly still needs to be resolved in a derived copy before any integration. Keep the original workbook untouched and out of Git.
+
+See `docs/mapping_version_reconciliation.md` for the source-commit comparison and operational handling rules.
