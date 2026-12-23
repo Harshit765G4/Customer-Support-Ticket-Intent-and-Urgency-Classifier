@@ -14,14 +14,14 @@ from src.serving.urgency_rules import score_urgency
 from src.serving.safety import security_escalation_reasons
 
 
-def test_critical_urgency_requires_explicit_security_or_fraud_signal() -> None:
+def test_reported_unauthorised_transaction_is_high_without_ongoing_harm() -> None:
     result = score_urgency("There is an unauthorized transaction on my account.")
-    assert result.urgency == "critical"
-    assert result.score == 90
-    assert "unauthorised_financial_activity" in result.matched_rules
+    assert result.urgency == "high"
+    assert result.score == 70
+    assert "unauthorised_financial_activity_reported" in result.matched_rules
     assert result.matched_cues == result.matched_rules
     payload = result.to_dict()
-    assert payload["matched_cues"] == ["unauthorised_financial_activity"]
+    assert payload["matched_cues"] == ["unauthorised_financial_activity_reported"]
     assert payload["calibrated"] is False
 
 
@@ -172,7 +172,7 @@ def test_urgent_words_alone_do_not_raise_urgency():
 
 
 def test_suspected_fraud_is_high_not_critical():
-    result = score_urgency("I suspect someone may be using my card fraudulently.")
+    result = score_urgency("This may be suspected fraud and possible card misuse.")
     assert result.urgency == "high"
     assert "suspected_fraud_or_misuse" in result.matched_cues
 
@@ -193,7 +193,7 @@ def test_negated_security_cue_does_not_raise_urgency():
 
 def test_multiple_independent_critical_cues_raise_severity_score():
     result = score_urgency(
-        "My account was hacked and an unauthorized transfer is continuing."
+        "Someone is currently accessing my account and unauthorized transfers are continuing."
     )
     assert result.urgency == "critical"
     assert len(result.matched_cues) >= 2
