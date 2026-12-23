@@ -96,6 +96,8 @@ def test_export_creates_blind_annotation_workbooks(tmp_path):
     assert "ai_assist_urgency" not in a2[0]
     assert "secondary_intents" in a1[0]
     assert "secondary_intent_notes" in a2[0]
+    assert a1[0]["annotation_guideline_version"] == "2.0.0"
+    assert report["annotation_guideline_version"] == "2.0.0"
 
     assert a1[0]["annotation_status"] == "pending"
 
@@ -124,6 +126,7 @@ def test_human_annotations_merge_without_ai_labels(tmp_path):
         row["intent"] = "general"
         row["secondary_intents"] = "billing|technical"
         row["secondary_intent_notes"] = "Two additional requests are present."
+        row["annotation_notes"] = "Customer asks for account help and two separate issues are evidenced."
         row["urgency"] = "low"
         row["annotation_status"] = "completed"
 
@@ -153,6 +156,14 @@ def test_human_annotations_merge_without_ai_labels(tmp_path):
     assert all(
         row["secondary_intents_annotator_1"] == "billing|technical"
         for row in result
+    )
+    assert all(
+        row["annotation_guideline_version_annotator_1"] == "2.0.0"
+        for row in result
+    )
+    assert all(
+        row["annotation_guideline_version_annotator_2"] == "2.0.0"
+        for row in result if row["annotation_status_annotator_2"] == "completed"
     )
 
     assert all(
@@ -231,4 +242,43 @@ def test_secondary_intent_cannot_repeat_primary_label(tmp_path):
     write_csv(path, list(rows[0]), rows)
 
     with pytest.raises(ValueError, match="must not repeat the primary"):
+        merge_human_annotations(master, path, tmp_path / "merged.csv")
+
+
+
+def test_v2_completed_annotation_requires_primary_rationale(tmp_path):
+    master = make_master(tmp_path, count=1)
+    out_dir = tmp_path / "workbooks"
+    export_workbooks(master, out_dir, annotator2_size=0)
+    path = out_dir / "annotator_1.csv"
+    rows = read_csv(path)
+    rows[0].update({
+        "intent": "general",
+        "urgency": "low",
+        "annotation_status": "completed",
+        "annotation_notes": "",
+    })
+    write_csv(path, list(rows[0]), rows)
+
+    with pytest.raises(ValueError, match="annotation_notes rationale is required"):
+        merge_human_annotations(master, path, tmp_path / "merged.csv")
+
+
+def test_v2_secondary_intents_require_a_rationale(tmp_path):
+    master = make_master(tmp_path, count=1)
+    out_dir = tmp_path / "workbooks"
+    export_workbooks(master, out_dir, annotator2_size=0)
+    path = out_dir / "annotator_1.csv"
+    rows = read_csv(path)
+    rows[0].update({
+        "intent": "billing",
+        "secondary_intents": "technical",
+        "secondary_intent_notes": "",
+        "urgency": "medium",
+        "annotation_status": "completed",
+        "annotation_notes": "The customer reports a payment issue and a separate app malfunction.",
+    })
+    write_csv(path, list(rows[0]), rows)
+
+    with pytest.raises(ValueError, match="secondary_intent_notes are required"):
         merge_human_annotations(master, path, tmp_path / "merged.csv")
