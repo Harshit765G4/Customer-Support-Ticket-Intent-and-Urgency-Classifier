@@ -21,6 +21,8 @@ The demo is intended for sample or synthetic tickets. **Do not submit real custo
 | Department | Deterministic mapping from intent | This is a routing suggestion, not a separately trained prediction. |
 | Human review | Required for every result | Confidence thresholds have not been calibrated; outputs must not be auto-approved. |
 
+Explicit security, fraud, theft, or account-compromise cues are also routed to the human-review queue rather than a department suggestion. This safety guard is not a security classifier and does not make `critical` a learned urgency class.
+
 The intent and urgency heads share a DistilBERT encoder. The service returns class probabilities, model version/scope metadata, review reasons, and the suggested department. The displayed probabilities are model softmax scores; they are **not calibrated probabilities** and must not be interpreted as a measure of real-world correctness.
 
 ## Architecture

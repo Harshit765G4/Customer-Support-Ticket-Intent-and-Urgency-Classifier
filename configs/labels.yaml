@@ -1,4 +1,4 @@
-schema_version: "1.1.0"
+schema_version: "1.2.0"
 
 intent:
   - id: billing
@@ -57,7 +57,9 @@ urgency:
 
 annotation:
   primary_intent_only: true
-  secondary_intents_enabled: false
+  secondary_intents_enabled: true
+  secondary_intents_format: pipe_delimited
+  secondary_intents_may_include_primary: false
   urgency_is_ordinal: true
   allow_ai_suggestions: true
   ai_suggestions_are_ground_truth: false

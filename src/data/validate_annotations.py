@@ -14,6 +14,7 @@ from src.data.label_schema import (
     INTENTS,
     URGENCIES,
     SCOPE_OUTCOMES,
+    parse_secondary_intents,
 )
 
 
@@ -270,6 +271,16 @@ def audit(
                     f"line {line}: invalid {column}={value!r}"
                 )
 
+        for column, primary_intent in {
+            "secondary_intents_annotator_1": intent1,
+            "secondary_intents_annotator_2": intent2,
+            "adjudicated_secondary_intents": adjudicated_intent,
+        }.items():
+            try:
+                parse_secondary_intents(_value(row, column), primary_intent=primary_intent)
+            except ValueError as exc:
+                errors.append(f"line {line}: invalid {column}: {exc}")
+
         # ----------------------------------------------------
         # Validate urgency categories
         # ----------------------------------------------------
@@ -359,10 +370,15 @@ def audit(
                     f"{adjudicated_scope} records must have "
                     "blank adjudicated intent and urgency"
                 )
+            if _value(row, "adjudicated_secondary_intents"):
+                errors.append(
+                    f"line {line}: {adjudicated_scope} records must have "
+                    "blank adjudicated secondary intents"
+                )
 
         elif not adjudicated_scope:
 
-            if has_intent or has_urgency:
+            if has_intent or has_urgency or _value(row, "adjudicated_secondary_intents"):
                 errors.append(
                     f"line {line}: adjudicated labels cannot "
                     "be populated while adjudicated_scope "
@@ -389,6 +405,13 @@ def audit(
             errors.append(
                 f"line {line}: complete gold labels are required "
                 "for in_scope records"
+            )
+
+        if adjudicated_scope == "in_scope" and not adjudicated_intent and _value(
+            row, "adjudicated_secondary_intents"
+        ):
+            errors.append(
+                f"line {line}: secondary intents require an adjudicated primary intent"
             )
 
         # ----------------------------------------------------

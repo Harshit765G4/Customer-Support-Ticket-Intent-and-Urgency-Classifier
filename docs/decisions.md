@@ -104,9 +104,9 @@ The entries below preserve the original project intent and record implementation
 - Date: 2026-12-12
 - Decision: The primary intent task remains one-of-four multiclass classification. The V3 architecture is a multi-task, multi-head model: a four-class intent head and a four-class urgency head share an encoder. It is not a multi-label classifier.
 - Decision: Preserve a separate multi-label experiment as part of the original learning outcome. The intended design is to collect additional intent information in `secondary_intents` and `secondary_intent_notes`, then compare a multi-label experiment with the primary single-label baseline on a documented subset.
-- Implementation status: This secondary-intent pathway is not currently enabled end-to-end. `docs/annotation_guidelines.md` describes the fields, but `configs/labels.yaml` currently sets `secondary_intents_enabled: false`, and the current `src/data/annotation.py` workbook field list does not export those fields.
+- Implementation status (2026-12-12): Schema 1.2.0 enables pipe-delimited secondary intents in independent annotation workbooks, merged reviewer records, adjudication queues, and validation. Gold export carries adjudicated secondary labels. A gold-only dataset builder, group-aware split, one-vs-rest TF-IDF trainer, inference CLI, and frozen-test evaluator are implemented. Runtime execution and a reviewed multi-label dataset remain pending.
 - Rationale: The primary routing task needs one stable actionable intent, while messages can contain secondary issues that are useful for a separate multi-label learning experiment.
-- Consequence: Do not claim that the deployed/current model performs multi-label classification. Before the multi-label experiment, version the schema, annotation exporter/importer, validators, tests, and dataset builder. Keep secondary labels separate from the primary target and primary-task metrics.
+- Consequence: Do not claim that the deployed/current model performs multi-label classification. Run the separate research pipeline only after secondary labels are independently reviewed and adjudicated. Keep secondary labels separate from the primary target and primary-task metrics.
 
 ## D-011 — Urgency architecture is an open, evidence-led comparison
 
@@ -283,3 +283,27 @@ Reason: clean benchmark plus realistic, imbalanced, noisy text.
 - Critical-urgency recall >= 0.90
 - Auto-route >= 70% of tickets at >= 95% accuracy
 These are starting targets, to be revised only after baselines, with the reason logged.
+
+## D-023 — 24 December master build prompt is the authoritative project scope
+
+- Date: 2026-12-24
+- Decision status: Recorded from the project owner's SupportIQ master build prompt.
+- Source of truth: The original requirement table in the 24 December 2026 master build prompt takes precedence over the temporary SRS v1.1 draft and any older document wording that conflicts with it.
+- Task formulation:
+  - One primary intent is a four-class multi-class task and remains the routing target.
+  - Secondary intents are a separate multi-label task. The annotation/export/validation/dataset path and a comparison against multi-class intent are required; both experiments must use the same leakage-safe data splits for a fair comparison.
+  - Existing work on the `review/safety-multilabel` branch is retained and must be audited against this acceptance criterion; do not assume that a baseline implementation alone satisfies the requested DistilBERT comparison.
+- Urgency:
+  - Linguistic-cue scoring is the primary urgency approach and must return the level, score, and matched cues.
+  - Learned urgency is a comparison, not a replacement. A change of primary method requires comparable evidence on adjudicated labels and explicit project-owner approval.
+  - Retain low, medium, high, and critical. Never create synthetic Critical tickets or promote AI suggestions/model predictions to gold labels.
+- Security and fraud:
+  - Security/fraud-like tickets must always reach a human.
+  - Do not force out-of-taxonomy security/fraud cases into billing, technical, complaint, or general merely to obtain a model label.
+  - Implement a human-review escalation path independent of the predicted primary intent. This clarifies the open safety-policy choice in D-019; it does not create a fifth intent class.
+- Consequences:
+  - D-010 remains compatible and is made mandatory end-to-end by the master prompt.
+  - D-011 is clarified: cue-based urgency remains primary; learned and hybrid methods may be compared but may not silently replace it.
+  - D-019's interim no-auto-route safety rule remains in force and must be represented explicitly in serving/API tests.
+  - Critical recall and confidence-based auto-routing goals remain unachieved until supported by genuine adjudicated gold data.
+  - Existing dataset licensing, privacy, provenance, and frozen-test restrictions remain in force.

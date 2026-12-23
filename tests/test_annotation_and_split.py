@@ -27,6 +27,7 @@ def test_annotation_audit_reports_no_kappa_without_independent_pairs(tmp_path):
         "urgency_annotator_1",
         "adjudicated_scope",
         "adjudicated_intent",
+        "adjudicated_secondary_intents",
         "adjudicated_urgency",
     ]
 
@@ -98,6 +99,7 @@ def test_finalize_exports_only_adjudicated_labels_and_marks_gold(tmp_path):
         "urgency_annotator_2",
         "adjudicated_scope",
         "adjudicated_intent",
+        "adjudicated_secondary_intents",
         "adjudicated_urgency",
         "ai_assist_intent",
         "ai_assist_urgency",
@@ -115,6 +117,7 @@ def test_finalize_exports_only_adjudicated_labels_and_marks_gold(tmp_path):
             "urgency_annotator_2": "medium",
             "adjudicated_scope": "in_scope",
             "adjudicated_intent": "billing",
+            "adjudicated_secondary_intents": "technical",
             "adjudicated_urgency": "medium",
             "ai_assist_intent": "complaint",
             "ai_assist_urgency": "critical",
@@ -172,6 +175,7 @@ def test_finalize_exports_only_adjudicated_labels_and_marks_gold(tmp_path):
     assert exported_rows[0]["ticket_id"] == "t1"
     assert exported_rows[0]["label_quality"] == "gold_human"
     assert exported_rows[0]["intent"] == "billing"
+    assert exported_rows[0]["secondary_intents"] == "technical"
     assert exported_rows[0]["urgency"] == "medium"
     assert "ai_assist_intent" not in exported_rows[0]
 
@@ -230,3 +234,33 @@ def test_finalize_refuses_to_overwrite_input_file(tmp_path):
         finalize(source, source)
 
     assert source.read_text(encoding="utf-8") == original_content
+
+
+@pytest.mark.parametrize("existing_file", ["gold", "audit"])
+def test_finalize_refuses_to_overwrite_existing_exports(
+    tmp_path, existing_file
+):
+    from src.data.finalize_annotations import finalize
+
+    source = tmp_path / "input.csv"
+    source.write_text("placeholder", encoding="utf-8")
+
+    output = tmp_path / "gold.csv"
+    audit_path = tmp_path / "gold.audit.json"
+
+    target = output if existing_file == "gold" else audit_path
+    target.write_text("preserve this file", encoding="utf-8")
+
+    expected_message = (
+        "gold output" if existing_file == "gold" else "audit report"
+    )
+
+    with pytest.raises(FileExistsError, match=expected_message):
+        finalize(source, output)
+
+    assert target.read_text(encoding="utf-8") == "preserve this file"
+
+    if existing_file == "gold":
+        assert not audit_path.exists()
+    else:
+        assert not output.exists()

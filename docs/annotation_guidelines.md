@@ -1,4 +1,4 @@
-# Human Annotation Guidelines — Version 1.0
+# Human Annotation Guidelines — Version 1.1
 
 ## Purpose
 
@@ -25,6 +25,8 @@ Annotate one inbound customer message (one row). The annotation context is the m
 4. Otherwise `general`.
 
 If two distinct tasks remain necessary, record one primary intent and describe the second in `secondary_intents` / `secondary_intent_notes`. Do not use a secondary label to avoid making the primary decision.
+
+For the separate multi-label study, enter zero or more additional taxonomy labels in `secondary_intents`, separated with `|` (for example, `billing|technical`). Do not repeat the primary intent, use empty entries, or infer a secondary issue that is not supported by the text. These fields are research metadata only: they do not alter the primary label, routing, or current model.
 
 ## Urgency — choose one ordered level
 

@@ -24,7 +24,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from src.data.label_schema import INTENTS, URGENCIES
+from src.data.label_schema import INTENTS, URGENCIES, parse_secondary_intents
 
 
 ALLOWED_STATUSES = {
@@ -48,6 +48,8 @@ ANNOTATOR_FIELDS = {
 ADJUDICATION_FIELDS = {
     "adjudicated_scope",
     "adjudicated_intent",
+    "adjudicated_secondary_intents",
+    "adjudicated_secondary_intent_notes",
     "adjudicated_urgency",
     "adjudication_status",
     "adjudication_notes",
@@ -72,6 +74,8 @@ OUTPUT_FIELDS = [
     "review_bucket",
 
     "intent_annotator_1",
+    "secondary_intents_annotator_1",
+    "secondary_intent_notes_annotator_1",
     "urgency_annotator_1",
     "annotation_status_annotator_1",
     "intent_annotator_1_confidence",
@@ -79,6 +83,8 @@ OUTPUT_FIELDS = [
     "annotator_1_notes",
 
     "intent_annotator_2",
+    "secondary_intents_annotator_2",
+    "secondary_intent_notes_annotator_2",
     "urgency_annotator_2",
     "annotation_status_annotator_2",
     "intent_annotator_2_confidence",
@@ -87,6 +93,8 @@ OUTPUT_FIELDS = [
 
     "adjudicated_scope",
     "adjudicated_intent",
+    "adjudicated_secondary_intents",
+    "adjudicated_secondary_intent_notes",
     "adjudicated_urgency",
     "adjudication_status",
     "adjudication_notes",
@@ -275,6 +283,16 @@ def validate_record(
                 f"Invalid {intent_field} for {ticket_id}: {intent}"
             )
 
+        try:
+            parse_secondary_intents(
+                normalize(row.get(f"secondary_intents_annotator_{annotator}")),
+                primary_intent=intent,
+            )
+        except ValueError as exc:
+            raise ValueError(
+                f"Invalid secondary intents for {ticket_id}, annotator {annotator}: {exc}"
+            ) from exc
+
         if urgency and urgency not in URGENCIES:
             raise ValueError(
                 f"Invalid {urgency_field} for {ticket_id}: {urgency}"
@@ -320,6 +338,8 @@ def build_output_row(row: dict) -> dict:
         "intent_annotator_1": normalize(
             row.get("intent_annotator_1")
         ),
+        "secondary_intents_annotator_1": normalize(row.get("secondary_intents_annotator_1")),
+        "secondary_intent_notes_annotator_1": normalize(row.get("secondary_intent_notes_annotator_1")),
         "urgency_annotator_1": normalize(
             row.get("urgency_annotator_1")
         ),
@@ -339,6 +359,8 @@ def build_output_row(row: dict) -> dict:
         "intent_annotator_2": normalize(
             row.get("intent_annotator_2")
         ),
+        "secondary_intents_annotator_2": normalize(row.get("secondary_intents_annotator_2")),
+        "secondary_intent_notes_annotator_2": normalize(row.get("secondary_intent_notes_annotator_2")),
         "urgency_annotator_2": normalize(
             row.get("urgency_annotator_2")
         ),
@@ -358,6 +380,8 @@ def build_output_row(row: dict) -> dict:
         # Scope and gold labels remain pending until human adjudication.
         "adjudicated_scope": "",
         "adjudicated_intent": "",
+        "adjudicated_secondary_intents": "",
+        "adjudicated_secondary_intent_notes": "",
         "adjudicated_urgency": "",
         "adjudication_status": "pending",
         "adjudication_notes": "",

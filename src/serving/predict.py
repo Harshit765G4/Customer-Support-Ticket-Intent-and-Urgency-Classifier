@@ -10,6 +10,7 @@ from typing import Any
 import joblib
 
 from src.serving.decision_layer import decide_route
+from src.serving.safety import security_escalation_reasons
 from src.serving.urgency_rules import score_urgency
 
 
@@ -36,6 +37,7 @@ def predict_ticket(
         probabilities=probabilities,
         review_threshold=review_threshold,
         supported_intents=supported_intents,
+        security_escalation_reasons=security_escalation_reasons(text),
     )
     urgency = score_urgency(text)
 
