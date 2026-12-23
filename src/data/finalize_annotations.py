@@ -21,6 +21,12 @@ OUTPUT_FIELDS = [
     "urgency",
     "source",
     "label_quality",
+    "annotation_guideline_version_annotator_1",
+    "annotation_guideline_version_annotator_2",
+    "annotator_1_notes",
+    "annotator_2_notes",
+    "secondary_intent_notes_annotator_1",
+    "secondary_intent_notes_annotator_2",
 ]
 
 
@@ -173,6 +179,26 @@ def finalize(input_path: Path, output_path: Path) -> dict[str, Any]:
                     or "Customer Support on Twitter (Kaggle thoughtvector)"
                 ).strip(),
                 "label_quality": "gold_human",
+                "annotation_guideline_version_annotator_1": (
+                    row.get("annotation_guideline_version_annotator_1")
+                    or "not_recorded_legacy"
+                ).strip(),
+                "annotation_guideline_version_annotator_2": (
+                    row.get("annotation_guideline_version_annotator_2")
+                    or "not_recorded_legacy"
+                ).strip(),
+                "annotator_1_notes": (
+                    row.get("annotator_1_notes") or ""
+                ).strip(),
+                "annotator_2_notes": (
+                    row.get("annotator_2_notes") or ""
+                ).strip(),
+                "secondary_intent_notes_annotator_1": (
+                    row.get("secondary_intent_notes_annotator_1") or ""
+                ).strip(),
+                "secondary_intent_notes_annotator_2": (
+                    row.get("secondary_intent_notes_annotator_2") or ""
+                ).strip(),
             })
 
     if not exported_rows:
