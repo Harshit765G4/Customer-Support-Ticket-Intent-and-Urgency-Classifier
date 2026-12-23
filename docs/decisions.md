@@ -239,6 +239,30 @@ The entries below preserve the original project intent and record implementation
 
 ---
 
+
+## D-023 — 24 December master build prompt is the authoritative project scope
+
+- Date: 2026-12-24
+- Decision status: Recorded from the project owner's SupportIQ master build prompt.
+- Source of truth: The original requirement table in the 24 December 2026 master build prompt takes precedence over the temporary SRS v1.1 draft and any older document wording that conflicts with it.
+- Task formulation:
+  - One primary intent is a four-class multi-class task and remains the routing target.
+  - Secondary intents are a separate multi-label task. The end-to-end annotation/export/validation/dataset path and a comparison against multi-class intent are required; both experiments must use the same leakage-safe data splits for a fair comparison.
+- Urgency:
+  - Linguistic-cue scoring is the primary urgency approach and must return the level, score, and matched cues.
+  - Learned urgency is a comparison, not a replacement. A change of primary method requires comparable evidence on adjudicated labels and explicit project-owner approval.
+  - Retain low, medium, high, and critical. Never create synthetic Critical tickets or promote AI suggestions/model predictions to gold labels.
+- Security and fraud:
+  - Security/fraud-like tickets must always reach a human.
+  - Do not force out-of-taxonomy security/fraud cases into billing, technical, complaint, or general merely to obtain a model label.
+  - Implement a human-review escalation path independent of the predicted primary intent. This resolves the open safety-policy choice in D-019 in favour of a mandatory human route; it does not create a fifth intent class.
+- Consequences:
+  - D-010 remains compatible and is made mandatory end-to-end by the master prompt.
+  - D-011 is clarified: cue-based urgency remains primary; learned and hybrid methods may be compared but may not silently replace it.
+  - D-019's interim no-auto-route safety rule remains in force and must be represented explicitly in serving/API tests.
+  - Critical recall and confidence-based auto-routing goals remain unachieved until supported by genuine adjudicated gold data.
+  - Existing dataset licensing, privacy, provenance, and frozen-test restrictions remain in force.
+
 # Appendix A - Original decisions D1-D4
 Verbatim copy from Harshit765G4/ticket-intent-classifier, docs/decisions_log.md (undated in source), copied 2026-12-12. Do not edit.
 
