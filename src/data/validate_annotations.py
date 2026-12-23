@@ -415,6 +415,34 @@ def audit(
             )
 
         # ----------------------------------------------------
+        # Enforce v2 annotation rationale and secondary-label notes.
+        # Legacy rows without a guideline-version field remain auditable
+        # and are not retroactively treated as v2 annotations.
+        # ----------------------------------------------------
+
+        for annotator in (1, 2):
+            guideline_version = _value(
+                row, f"annotation_guideline_version_annotator_{annotator}"
+            )
+            annotator_intent = _value(row, f"intent_annotator_{annotator}")
+            annotator_notes = _value(row, f"annotator_{annotator}_notes")
+            secondary_value = _value(row, f"secondary_intents_annotator_{annotator}")
+            secondary_notes = _value(
+                row, f"secondary_intent_notes_annotator_{annotator}"
+            )
+            if guideline_version == "2.0.0" and annotator_intent:
+                if not annotator_notes:
+                    errors.append(
+                        f"line {line}: annotator {annotator} rationale is required "
+                        "under guideline 2.0.0"
+                    )
+                if secondary_value and not secondary_notes:
+                    errors.append(
+                        f"line {line}: annotator {annotator} secondary-intent "
+                        "rationale is required under guideline 2.0.0"
+                    )
+
+        # ----------------------------------------------------
         # Collect independent intent agreement pairs
         # ----------------------------------------------------
 
