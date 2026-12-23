@@ -122,7 +122,7 @@ _NEGATION_BEFORE_CUE = re.compile(
     r"not(?:\s+been)?|never(?:\s+been)?|no|"
     r"is not|isn't|was not|wasn't|were not|weren't|"
     r"has not|hasn't|have not|haven't|had not|hadn't|without)"
-    r"\s+(?:ever\s+|actually\s+|currently\s+)?$",
+    r"\s+(?:\w+\s+){0,2}$",
     re.IGNORECASE,
 )
 
