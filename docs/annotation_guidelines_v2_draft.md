@@ -1,3 +1,5 @@
+> **Superseded on 2026-12-24.** This historical reviewer-calibration draft is retained for provenance only. The authoritative policy is [Human Annotation Guidelines v2.0.0](annotation_guidelines.md). Do not use this draft to annotate or adjudicate records.
+
 # SupportIQ — Human Annotation Guidelines
 **Draft for reviewer calibration**
 
