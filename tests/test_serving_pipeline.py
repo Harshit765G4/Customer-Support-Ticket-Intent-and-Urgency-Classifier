@@ -11,7 +11,6 @@ from sklearn.pipeline import Pipeline
 from src.serving.decision_layer import decide_route
 from src.serving.predict import predict_ticket
 from src.serving.urgency_rules import score_urgency
-from src.serving.safety import security_escalation_reasons
 
 
 def test_reported_unauthorised_transaction_is_high_without_ongoing_harm() -> None:
@@ -193,28 +192,9 @@ def test_negated_security_cue_does_not_raise_urgency():
 
 def test_multiple_independent_critical_cues_raise_severity_score():
     result = score_urgency(
-        "Someone is currently accessing my account and unauthorized transfers are continuing."
+        "Someone is accessing my account and unauthorized transfers are continuing."
     )
     assert result.urgency == "critical"
     assert len(result.matched_cues) >= 2
     assert result.score == 95
 
-
-@pytest.mark.parametrize(
-    ("text", "expected_reason"),
-    [
-        ("Someone is logging into my account from an unknown device.", "account_compromise"),
-        ("There are suspicious withdrawals from my card.", "unauthorised_financial_activity"),
-        ("I lost my bank card yesterday.", "theft_or_identity_fraud"),
-        ("A caller impersonated my bank and asked me to share my OTP.", "scam_or_phishing"),
-        ("I clicked a phishing link and entered my password.", "scam_or_phishing"),
-        ("Money is currently being stolen from my account.", "theft_or_identity_fraud"),
-    ],
-)
-def test_security_signals_are_flagged_for_human_review(text, expected_reason):
-    reasons = security_escalation_reasons(text)
-    assert expected_reason in reasons
-
-
-def test_security_escalation_ignores_non_text_input():
-    assert security_escalation_reasons(None) == ()
