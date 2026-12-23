@@ -64,7 +64,7 @@ _RULES: dict[str, tuple[tuple[str, str], ...]] = {
             "unauthorised_financial_activity_reported",
             r"\b(?:unauthori[sz]ed|fraudulent|unrecognised|unrecognized|"
             r"unknown|suspicious) (?:card )?"
-            r"(?:transaction|payment|withdrawal|transfer|charge|debit)\b",
+            r"(?:transactions?|payments?|withdrawals?|transfers?|charges?|debits?)\b",
         ),
         (
             "suspected_fraud_or_misuse",
