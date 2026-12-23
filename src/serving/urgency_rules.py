@@ -78,8 +78,10 @@ _RULES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
         (
             "lost_or_stolen_card_or_device",
-            r"\b(?:lost my|my) (?:bank )?(?:card|phone|device)\b|"
-            r"\b(?:card|phone|device) (?:was |has been )?(?:lost|stolen|missing)\b",
+            r"\blost my (?:bank )?(?:card|phone|device)\b|"
+            r"\bmy (?:bank )?(?:card|phone|device) (?:was|has been|is) "
+            r"(?:lost|stolen|missing)\b|"
+            r"\b(?:card|phone|device) (?:was|has been) (?:lost|stolen|missing)\b",
         ),
         (
             "complete_service_blockage",
