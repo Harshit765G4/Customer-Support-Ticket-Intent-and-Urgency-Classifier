@@ -30,7 +30,7 @@ _SECURITY_ESCALATION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(?:unauthori[sz]ed|fraudulent|unknown|suspicious|"
             r"unrecognised|unrecognized) (?:card )?"
-            r"(?:transaction|payment|withdrawal|transfer|charge|debit)\b",
+            r"(?:transactions?|payments?|withdrawals?|transfers?|charges?|debits?)\b",
             re.IGNORECASE,
         ),
     ),
