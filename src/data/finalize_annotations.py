@@ -27,6 +27,7 @@ OUTPUT_FIELDS = [
     "annotator_2_notes",
     "secondary_intent_notes_annotator_1",
     "secondary_intent_notes_annotator_2",
+    "adjudicated_secondary_intent_notes",
 ]
 
 
@@ -144,6 +145,9 @@ def finalize(input_path: Path, output_path: Path) -> dict[str, Any]:
             secondary_intents = (
                 row.get("adjudicated_secondary_intents") or ""
             ).strip()
+            adjudicated_secondary_notes = (
+                row.get("adjudicated_secondary_intent_notes") or ""
+            ).strip()
 
             # Every in-scope record requires adjudicated labels.
             if not intent or not urgency:
@@ -162,6 +166,10 @@ def finalize(input_path: Path, output_path: Path) -> dict[str, Any]:
                     f"Invalid adjudicated secondary intents for "
                     f"{ticket_id}: {exc}"
                 ) from exc
+            if secondary_intents and not adjudicated_secondary_notes:
+                raise ValueError(
+                    f"Missing adjudicated_secondary_intent_notes for {ticket_id}"
+                )
 
             exported_rows.append({
                 "ticket_id": ticket_id,
@@ -199,6 +207,7 @@ def finalize(input_path: Path, output_path: Path) -> dict[str, Any]:
                 "secondary_intent_notes_annotator_2": (
                     row.get("secondary_intent_notes_annotator_2") or ""
                 ).strip(),
+                "adjudicated_secondary_intent_notes": adjudicated_secondary_notes,
             })
 
     if not exported_rows:
