@@ -37,7 +37,7 @@ _SECURITY_ESCALATION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "theft_or_identity_fraud",
         re.compile(
-            r"\b(?:my )?(?:bank )?(?:card|phone|device) "
+            r"\b(?:(?:my )?(?:bank )?(?:card|phone|device) "
             r"(?:(?:was|has been) )?(?:lost|stolen|missing)|"
             r"lost my (?:bank )?(?:card|phone|device)|"
             r"identity theft|(?:ongoing|active) fraud|"
