@@ -176,6 +176,8 @@ def test_finalize_exports_only_adjudicated_labels_and_marks_gold(tmp_path):
     assert len(exported_rows) == 1
     assert exported_rows[0]["ticket_id"] == "t1"
     assert exported_rows[0]["label_quality"] == "gold_human"
+    assert exported_rows[0]["annotation_guideline_version_annotator_1"] == "not_recorded_legacy"
+    assert exported_rows[0]["annotation_guideline_version_annotator_2"] == "not_recorded_legacy"
     assert exported_rows[0]["intent"] == "billing"
     assert exported_rows[0]["secondary_intents"] == "technical"
     assert exported_rows[0]["adjudicated_secondary_intent_notes"] == (
