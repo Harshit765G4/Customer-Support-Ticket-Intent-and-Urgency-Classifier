@@ -100,6 +100,7 @@ def test_finalize_exports_only_adjudicated_labels_and_marks_gold(tmp_path):
         "adjudicated_scope",
         "adjudicated_intent",
         "adjudicated_secondary_intents",
+        "adjudicated_secondary_intent_notes",
         "adjudicated_urgency",
         "ai_assist_intent",
         "ai_assist_urgency",
@@ -118,6 +119,7 @@ def test_finalize_exports_only_adjudicated_labels_and_marks_gold(tmp_path):
             "adjudicated_scope": "in_scope",
             "adjudicated_intent": "billing",
             "adjudicated_secondary_intents": "technical",
+            "adjudicated_secondary_intent_notes": "The customer also reports an independent sign-in malfunction.",
             "adjudicated_urgency": "medium",
             "ai_assist_intent": "complaint",
             "ai_assist_urgency": "critical",
@@ -176,6 +178,9 @@ def test_finalize_exports_only_adjudicated_labels_and_marks_gold(tmp_path):
     assert exported_rows[0]["label_quality"] == "gold_human"
     assert exported_rows[0]["intent"] == "billing"
     assert exported_rows[0]["secondary_intents"] == "technical"
+    assert exported_rows[0]["adjudicated_secondary_intent_notes"] == (
+        "The customer also reports an independent sign-in malfunction."
+    )
     assert exported_rows[0]["urgency"] == "medium"
     assert "ai_assist_intent" not in exported_rows[0]
 
