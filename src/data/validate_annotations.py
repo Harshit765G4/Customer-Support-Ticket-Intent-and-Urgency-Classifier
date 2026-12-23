@@ -253,6 +253,12 @@ def audit(
             row,
             "adjudicated_urgency",
         )
+        adjudicated_secondary_intents = _value(
+            row, "adjudicated_secondary_intents"
+        )
+        adjudicated_secondary_notes = _value(
+            row, "adjudicated_secondary_intent_notes"
+        )
 
         # ----------------------------------------------------
         # Validate intent categories
@@ -407,11 +413,14 @@ def audit(
                 "for in_scope records"
             )
 
-        if adjudicated_scope == "in_scope" and not adjudicated_intent and _value(
-            row, "adjudicated_secondary_intents"
-        ):
+        if adjudicated_scope == "in_scope" and not adjudicated_intent and adjudicated_secondary_intents:
             errors.append(
                 f"line {line}: secondary intents require an adjudicated primary intent"
+            )
+        if adjudicated_secondary_intents and not adjudicated_secondary_notes:
+            errors.append(
+                f"line {line}: adjudicated_secondary_intent_notes are required "
+                "when adjudicated secondary intents are assigned"
             )
 
         # ----------------------------------------------------
