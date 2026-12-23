@@ -170,6 +170,12 @@ def test_urgent_words_alone_do_not_raise_urgency():
         assert result.matched_rules == ("no_explicit_impact_cue",)
 
 
+def test_plural_suspicious_withdrawals_raise_high_urgency():
+    result = score_urgency("There are suspicious withdrawals from my card.")
+    assert result.urgency == "high"
+    assert "unauthorised_financial_activity_reported" in result.matched_cues
+
+
 def test_suspected_fraud_is_high_not_critical():
     result = score_urgency("This may be suspected fraud and possible card misuse.")
     assert result.urgency == "high"
