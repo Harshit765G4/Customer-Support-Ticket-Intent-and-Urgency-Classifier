@@ -37,32 +37,44 @@ class UrgencyResult:
 _RULES: dict[str, tuple[tuple[str, str], ...]] = {
     "critical": (
         (
-            "account_compromise",
-            r"\b(account (?:has been )?(?:hacked|compromised)|"
-            r"someone (?:hacked|accessed|logged into) my account|"
-            r"account takeover|unauthori[sz]ed access to (?:my )?account|"
-            r"unknown device (?:accessed|logged into) (?:my )?account)\b",
+            "active_account_compromise",
+            r"\b(someone (?:is accessing|is logging into) (?:my )?account|"
+            r"account (?:is )?(?:currently )?(?:being accessed|under attack)|"
+            r"account takeover (?:is )?(?:in progress|ongoing))\b",
         ),
         (
-            "unauthorised_financial_activity",
+            "ongoing_unauthorised_financial_activity",
+            r"\b(unauthori[sz]ed transactions? (?:are )?(?:continuing|still happening|being made)|"
+            r"unauthori[sz]ed transfers? (?:are )?(?:continuing|still happening|being made)|"
+            r"fraudulent transactions? (?:are )?(?:continuing|still happening)|"
+            r"money (?:is )?(?:currently )?(?:being stolen|taken)|"
+            r"someone is draining my account|active fraud is continuing)\b",
+        ),
+    ),
+    "high": (
+        (
+            "account_compromise_reported",
+            r"\b(account (?:has been |was |is )?(?:hacked|compromised)|"
+            r"someone (?:hacked|accessed|logged into) (?:my )?account|"
+            r"account takeover|unauthori[sz]ed access to (?:my )?account|"
+            r"(?:unknown|unrecognised|unrecognized) device "
+            r"(?:accessed|logged into) (?:my )?account)\b",
+        ),
+        (
+            "unauthorised_financial_activity_reported",
             r"\b(?:unauthori[sz]ed|fraudulent|unrecognised|unrecognized|"
             r"unknown|suspicious) (?:card )?"
             r"(?:transaction|payment|withdrawal|transfer|charge|debit)\b",
         ),
         (
-            "active_fraud_or_theft",
-            r"\b((?:ongoing|active) fraud|identity theft|"
-            r"money (?:is )?(?:currently )?(?:being stolen|taken)|"
-            r"unauthori[sz]ed transactions? (?:are )?continuing|"
-            r"someone is draining my account)\b",
-        ),
-    ),
-    "high": (
-        (
             "suspected_fraud_or_misuse",
-            r"\b(?:suspected|possible|potential) "
+            r"\b(?:suspect(?:ed)?|possible|potential) "
             r"(?:fraud|unauthori[sz]ed (?:transaction|payment|activity)|"
             r"card misuse)\b",
+        ),
+        (
+            "identity_theft_reported",
+            r"\b(identity theft|my identity was stolen|someone stole my identity)\b",
         ),
         (
             "lost_or_stolen_card_or_device",
