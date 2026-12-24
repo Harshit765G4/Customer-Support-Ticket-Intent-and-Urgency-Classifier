@@ -176,3 +176,13 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Plan: docs/architecture/stage-1.3-plan.md.
 - Decision register: docs/architecture/decision-log.md.
 - Exit gate: explicit owner approval of the Stage 1.3 design package before any implementation stage begins.
+
+
+## Stage 1.3.1 conceptual domain model — 2026-12-25
+
+- Drafted docs/architecture/domain-model.md (SIQ-DOM-001).
+- Defines global identity/security, tenant workspace, ticket/support, classification/review, platform catalog and audit ownership domains.
+- Defines conceptual relationships and cross-tenant invariants without freezing physical table definitions.
+- Explicitly carries OD-001, OD-002, OD-004 through OD-010 and OD-012 as unresolved modeling inputs; OD-003 and OD-011 remain resolved per SIQ-DEC-001.
+- Status: Draft for owner review. No schema, DDL, migrations, ORM models or API endpoints created.
+- Next: owner review of the conceptual model, then PostgreSQL logical schema/RLS design.
