@@ -257,24 +257,24 @@ Confidence fields remain null until a calibration strategy and score semantics a
 
 The owner must approve the intake method and routing behavior before Stage 1.2 locks API and database contracts.
 
-## 13. Acceptance criteria for PRD approval
+## 13. PRD approval checklist
 
-The owner approved the PRD baseline on 2026-12-25. The checklist below records the requirements covered by that approval. The detailed choices in Section 14 remain open until individually resolved or deferred.
+The owner approved the PRD baseline on 2026-12-25. All items below are accepted as product requirements or scope boundaries. Checking an item means the requirement is captured and approved; it does **not** mean that its implementation choice is finalized. The unresolved implementation/product choices remain in Section 14.
 
-- [ ] Product goals, non-goals, and target users.
-- [ ] Company registration and first-Owner workflow.
-- [ ] Member provisioning fields and first-login password-change requirement.
-- [ ] Login identity and tenant-resolution approach.
-- [ ] Role presets and permission customization approach.
-- [ ] Ticket intake method for the first MVP.
-- [ ] Intent, urgency, department taxonomy, and routing behavior.
-- [ ] Human-review, correction, and audit expectations.
-- [ ] Privacy, tenant-isolation, and model-readiness constraints.
-- [ ] MVP versus later-phase scope.
+- [x] Product goals, non-goals, and target users.
+- [x] Company registration and first-Owner workflow requirements (registration policy remains OD-001).
+- [x] Member provisioning fields and first-login password-change requirement.
+- [x] Login identity and tenant-resolution requirements (mechanism remains OD-002 and OD-003).
+- [x] Role presets and permission principles (detailed grants/customization remain OD-004 and OD-005).
+- [x] Ticket-intake requirement for the first MVP (method remains OD-007).
+- [x] Intent and urgency taxonomy baseline plus department-routing requirement (mapping and routing behavior remain OD-008 and OD-009).
+- [x] Human-review, correction, and audit expectations.
+- [x] Privacy, tenant-isolation, and model-readiness constraints.
+- [x] MVP versus later-phase scope.
 
 Approval of this PRD does not approve the detailed architecture, database schema, threat model, model release, or production deployment. Those remain separate Stage 1 deliverables.
 
-## 14. Open decisions for Stage 1.1 review
+## 14. Open decisions for Stage 1.2 review
 
 | ID | Decision | Why it matters | Current safe default |
 |---|---|---|---|
