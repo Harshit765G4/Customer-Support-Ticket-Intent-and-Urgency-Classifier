@@ -1,7 +1,7 @@
 # SupportIQ — Physical PostgreSQL Schema Specification
 
 **Document ID:** SIQ-PHYS-001  
-**Version:** 0.1.1  
+**Version:** 0.1.2  
 **Status:** Draft for owner review — integrity-reviewed specification only; not executable DDL  
 **Stage:** 1.3.4 — Physical schema specification  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-API-001  
@@ -36,7 +36,7 @@
 - Use lowercase `snake_case` table and column names.
 - Use `id` as the surrogate UUID primary key unless a pure association table is more appropriate.
 - Explicitly declare `NOT NULL` for required ownership and relationship fields.
-- Every tenant-owned row carries a non-null `tenant_id`, except the Tenant root table.
+- Every tenant-owned row carries a non-null `tenant_id` and an explicit FK `tenant_id -> tenants(id)`; the Tenant root table is excluded. This direct root FK supplements, and does not replace, tenant-aware composite foreign keys between tenant-owned parents and children.
 - Tenant-owned child references use composite foreign keys containing `tenant_id`.
 - Prefer text codes with CHECK constraints for small, evolving workflow vocabularies over PostgreSQL ENUM types in the initial release. Reference tables are appropriate for versioned catalogues.
 - Prediction snapshots, human review decisions and audit events are append-only from the normal application runtime perspective. Retention/deletion is a separately privileged governance operation.
@@ -151,7 +151,7 @@ A workspace slug/handle is intentionally omitted until OD-002 chooses a workspac
 - Index (tenant_id, status), and (user_id, status).
 - RLS enabled. Tenant-scoped reads/writes require the active tenant context; a separate, SELECT-only membership-discovery policy may expose only the authenticated User's own membership-directory rows before a tenant is selected. See Section 8.3.
 
-The requirement that every tenant retain at least one active Owner is cross-row and cannot be safely expressed as a normal CHECK constraint. Ownership changes must use a serialized, audited application operation and database locking or another reviewed concurrency-safe enforcement design. Concurrent demotion/removal tests are mandatory.
+The requirement that every tenant retain at least one active Owner is cross-row and cannot be safely expressed as a normal CHECK constraint. Every operation that could demote, suspend, remove or transfer an Owner must lock the Tenant root row (for example, with a transaction-scoped row lock), re-check the active-Owner invariant while holding that lock, apply the change and commit within the same transaction. All code paths must use the same lock order. Ownership changes must be audited, and concurrent demotion/removal/transfer tests are mandatory. OD-005 still governs Owner cardinality and transfer policy.
 
 ### 3.3 `invitations` — conditional on OD-001/OD-006
 
@@ -251,7 +251,7 @@ A separate status event table is optional if tenant audit events do not provide 
 
 - `model_versions`: id uuid PK; version text UNIQUE; artifact_digest text; runtime_metadata jsonb; release_status text; created_at timestamptz. Metadata only; model binaries are stored outside Git/database under controlled artifact storage.
 - `taxonomy_versions`: id uuid PK; version text UNIQUE; status text; effective_at timestamptz NULL; created_at timestamptz.
-- `taxonomy_labels`: id uuid PK; taxonomy_version_id uuid; label_family text; stable_code text; display_name text; enabled boolean. UNIQUE(taxonomy_version_id, label_family, stable_code), plus UNIQUE(taxonomy_version_id, id, label_family) to support family-safe composite references.
+- `taxonomy_labels`: id uuid PK; taxonomy_version_id uuid NOT NULL; label_family text; stable_code text; display_name text; enabled boolean. FK taxonomy_version_id -> taxonomy_versions(id); UNIQUE(taxonomy_version_id, label_family, stable_code), plus UNIQUE(taxonomy_version_id, id, label_family) to support family-safe composite references.
 
 Label family values: intent, urgency, department. Actual canonical labels, mappings, version ownership and tenant override behavior remain OD-009.
 
@@ -275,7 +275,7 @@ Constraints/indexes:
 Constraints:
 - Composite FK (tenant_id, ticket_id) -> tickets(tenant_id, id).
 - Composite FK (tenant_id, ticket_id, classification_attempt_id, model_version_id, taxonomy_version_id) -> classification_attempts(tenant_id, ticket_id, id, model_version_id, taxonomy_version_id).
-- UNIQUE(tenant_id, id), UNIQUE(tenant_id, id, taxonomy_version_id), and UNIQUE(tenant_id, ticket_id, id).
+- UNIQUE(tenant_id, id), UNIQUE(tenant_id, id, taxonomy_version_id), UNIQUE(tenant_id, ticket_id, id), and UNIQUE(tenant_id, classification_attempt_id) to enforce at most one PredictionSnapshot per ClassificationAttempt.
 - RLS enabled. Normal app runtime receives SELECT/INSERT only; UPDATE/DELETE withheld, subject to future approved retention controls.
 
 `prediction_output_labels`: tenant_id uuid NOT NULL; prediction_snapshot_id uuid NOT NULL; taxonomy_version_id uuid NOT NULL; label_family text NOT NULL; taxonomy_label_id uuid NOT NULL; raw_score double precision NULL.
@@ -284,6 +284,7 @@ Constraints:
 - Composite FK (tenant_id, prediction_snapshot_id, taxonomy_version_id) -> prediction_snapshots(tenant_id, id, taxonomy_version_id).
 - Composite FK (taxonomy_version_id, taxonomy_label_id, label_family) -> taxonomy_labels(taxonomy_version_id, id, label_family).
 - UNIQUE(tenant_id, prediction_snapshot_id, label_family) for initial single-label-per-family behavior.
+- A successful ClassificationAttempt must commit exactly one PredictionSnapshot with one intent and one urgency output; department may remain absent/null pending OD-009. The unique index above enforces at most one label per family, while the required child-row existence must be enforced in the same transaction by reviewed service validation or a deferred database constraint mechanism.
 - CHECK raw_score is NULL or finite; exact allowed range depends on score semantics. Do not assume calibrated probabilities.
 - RLS enabled; append-only runtime privileges.
 
@@ -392,7 +393,7 @@ Candidate indexes must be justified against the approved API route/query invento
 - Audit: (tenant_id, occurred_at DESC, id).
 
 Concurrency-sensitive invariants:
-- Last active Owner protection requires serialized transfer/demotion logic and concurrent tests.
+- Last active Owner protection uses a Tenant-root row lock and an in-transaction active-Owner re-check on every demotion/suspension/removal/transfer path.
 - One active role per membership uses a partial unique constraint/index.
 - One current ticket assignment is conditional on OD-008.
 - Ticket edits/state transitions should use version or updated_at-based optimistic concurrency where required by API.
@@ -419,7 +420,7 @@ OD-003 is resolved by ADR-0007. OD-011 is resolved for MVP with cross-tenant mod
 
 ## 11. Stage 1.3.4 review checklist
 
-**Integrity-review amendments in version 0.1.1 (still pending owner approval):**
+**Integrity-review amendments in version 0.1.2 (still pending owner approval):**
 - Composite foreign-key target columns are specified in the same order as their referenced candidate keys; in particular, HumanReview references PredictionSnapshot by (tenant_id, ticket_id, id).
 - HumanReview stores the PredictionSnapshot taxonomy_version_id and exposes a matching candidate key for HumanReviewLabel.
 - AuthSession rotation references are same-User constrained; platform security events have explicit restrictive references to their User and Session where present.
@@ -427,10 +428,10 @@ OD-003 is resolved by ADR-0007. OD-011 is resolved for MVP with cross-tenant mod
 
 - [ ] Owner accepts or revises common PostgreSQL types and timestamp conventions.
 - [ ] Owner accepts global identity/session column and key proposals.
-- [ ] Owner accepts tenant/membership composite keys and Owner invariant strategy.
+- [ ] Owner accepts tenant-root and tenant-aware composite keys, and the serialized Tenant-root lock strategy for the active-Owner invariant.
 - [ ] Owner accepts authorization table design and one-active-preset-role constraint.
 - [ ] Owner accepts ticket and assignment table proposals, including conditional fields/indexes.
-- [ ] Owner accepts classification attempt/prediction/review relationships and immutability privileges.
+- [ ] Owner accepts classification-attempt uniqueness, required intent/urgency outputs, prediction/review relationships, taxonomy-version continuity and immutability privileges.
 - [ ] Owner accepts audit table split and structured safe metadata approach.
 - [ ] Owner accepts RLS table scope, policy invariant and runtime/migration roles.
 - [ ] Owner accepts index/concurrency strategy.
