@@ -13,11 +13,15 @@ from src.serving.predict import predict_ticket
 from src.serving.urgency_rules import score_urgency
 
 
-def test_critical_urgency_requires_explicit_security_or_fraud_signal() -> None:
+def test_reported_unauthorised_transaction_is_high_without_ongoing_harm() -> None:
     result = score_urgency("There is an unauthorized transaction on my account.")
-    assert result.urgency == "critical"
-    assert "unauthorised_financial_activity" in result.matched_rules
-    assert result.calibrated is False
+    assert result.urgency == "high"
+    assert result.score == 70
+    assert "unauthorised_financial_activity_reported" in result.matched_rules
+    assert result.matched_cues == result.matched_rules
+    payload = result.to_dict()
+    assert payload["matched_cues"] == ["unauthorised_financial_activity_reported"]
+    assert payload["calibrated"] is False
 
 
 def test_anger_alone_does_not_make_ticket_critical() -> None:
@@ -29,18 +33,21 @@ def test_anger_alone_does_not_make_ticket_critical() -> None:
 def test_high_urgency_deadline_rule() -> None:
     result = score_urgency("My payment deadline is today and this must be fixed today.")
     assert result.urgency == "high"
+    assert result.score == 70
     assert "time_critical_deadline" in result.matched_rules
 
 
 def test_low_is_provisional_default() -> None:
     result = score_urgency("Please tell me how to update my profile details.")
     assert result.urgency == "low"
+    assert result.score == 15
     assert result.requires_validation is True
 
 
 def test_empty_ticket_is_flagged_with_context_reason() -> None:
     result = score_urgency("   ")
     assert result.urgency == "medium"
+    assert result.score == 50
     assert result.matched_rules == ("empty_or_missing_text",)
 
 
@@ -149,3 +156,51 @@ def test_empty_ticket_rejected_by_predictor(tmp_path: Path) -> None:
     model_path = tmp_path / "missing.joblib"
     with pytest.raises(ValueError, match="non-empty"):
         predict_ticket("", model_path=model_path)
+
+
+
+def test_urgent_words_alone_do_not_raise_urgency():
+    for text in (
+        "Please help ASAP.",
+        "This is urgent.",
+        "I need this immediately.",
+    ):
+        result = score_urgency(text)
+        assert result.urgency == "low"
+        assert result.matched_rules == ("no_explicit_impact_cue",)
+
+
+def test_plural_suspicious_withdrawals_raise_high_urgency():
+    result = score_urgency("There are suspicious withdrawals from my card.")
+    assert result.urgency == "high"
+    assert "unauthorised_financial_activity_reported" in result.matched_cues
+
+
+def test_suspected_fraud_is_high_not_critical():
+    result = score_urgency("This may be suspected fraud and possible card misuse.")
+    assert result.urgency == "high"
+    assert "suspected_fraud_or_misuse" in result.matched_cues
+
+
+def test_lost_card_is_high_without_evidence_of_active_financial_harm():
+    result = score_urgency("I lost my bank card and I am worried it could be misused.")
+    assert result.urgency == "high"
+    assert "lost_or_stolen_card_or_device" in result.matched_cues
+
+
+def test_negated_security_cue_does_not_raise_urgency():
+    result = score_urgency(
+        "My account was not hacked and this is not an unauthorized transaction."
+    )
+    assert result.urgency == "low"
+    assert result.matched_rules == ("no_explicit_impact_cue",)
+
+
+def test_multiple_independent_critical_cues_raise_severity_score():
+    result = score_urgency(
+        "Someone is accessing my account and unauthorized transfers are continuing."
+    )
+    assert result.urgency == "critical"
+    assert len(result.matched_cues) >= 2
+    assert result.score == 95
+

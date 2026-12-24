@@ -213,3 +213,58 @@ def test_existing_audit_rejected(tmp_path):
     assert json.loads(audit.read_text(encoding="utf-8")) == {
         "preserve": True
     }
+
+
+
+def test_queue_preserves_v2_guideline_provenance(tmp_path):
+    source = tmp_path / "input.csv"
+    output = tmp_path / "queue.csv"
+    fields = FIELDS + [
+        "annotation_guideline_version_annotator_1",
+        "annotation_guideline_version_annotator_2",
+        "annotator_1_notes",
+        "annotator_2_notes",
+    ]
+    row = make_row()
+    row.update({
+        "annotation_guideline_version_annotator_1": "2.0.0",
+        "annotation_guideline_version_annotator_2": "2.0.0",
+        "annotator_1_notes": "The primary financial resolution is explicit.",
+        "annotator_2_notes": "The primary financial resolution is explicit.",
+    })
+    with source.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow(row)
+
+    build_queue(source, output)
+
+    with output.open("r", newline="", encoding="utf-8") as handle:
+        result = next(csv.DictReader(handle))
+    assert result["annotation_guideline_version_annotator_1"] == "2.0.0"
+    assert result["annotation_guideline_version_annotator_2"] == "2.0.0"
+
+
+def test_queue_rejects_v2_annotation_without_primary_rationale(tmp_path):
+    source = tmp_path / "input.csv"
+    output = tmp_path / "queue.csv"
+    fields = FIELDS + [
+        "annotation_guideline_version_annotator_1",
+        "annotation_guideline_version_annotator_2",
+        "annotator_1_notes",
+        "annotator_2_notes",
+    ]
+    row = make_row()
+    row.update({
+        "annotation_guideline_version_annotator_1": "2.0.0",
+        "annotation_guideline_version_annotator_2": "not_recorded_legacy",
+        "annotator_1_notes": "",
+        "annotator_2_notes": "",
+    })
+    with source.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow(row)
+
+    with pytest.raises(ValueError, match="Missing annotation rationale"):
+        build_queue(source, output)

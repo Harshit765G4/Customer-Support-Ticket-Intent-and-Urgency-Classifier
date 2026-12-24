@@ -21,6 +21,13 @@ OUTPUT_FIELDS = [
     "urgency",
     "source",
     "label_quality",
+    "annotation_guideline_version_annotator_1",
+    "annotation_guideline_version_annotator_2",
+    "annotator_1_notes",
+    "annotator_2_notes",
+    "secondary_intent_notes_annotator_1",
+    "secondary_intent_notes_annotator_2",
+    "adjudicated_secondary_intent_notes",
 ]
 
 
@@ -138,6 +145,9 @@ def finalize(input_path: Path, output_path: Path) -> dict[str, Any]:
             secondary_intents = (
                 row.get("adjudicated_secondary_intents") or ""
             ).strip()
+            adjudicated_secondary_notes = (
+                row.get("adjudicated_secondary_intent_notes") or ""
+            ).strip()
 
             # Every in-scope record requires adjudicated labels.
             if not intent or not urgency:
@@ -156,6 +166,10 @@ def finalize(input_path: Path, output_path: Path) -> dict[str, Any]:
                     f"Invalid adjudicated secondary intents for "
                     f"{ticket_id}: {exc}"
                 ) from exc
+            if secondary_intents and not adjudicated_secondary_notes:
+                raise ValueError(
+                    f"Missing adjudicated_secondary_intent_notes for {ticket_id}"
+                )
 
             exported_rows.append({
                 "ticket_id": ticket_id,
@@ -173,6 +187,27 @@ def finalize(input_path: Path, output_path: Path) -> dict[str, Any]:
                     or "Customer Support on Twitter (Kaggle thoughtvector)"
                 ).strip(),
                 "label_quality": "gold_human",
+                "annotation_guideline_version_annotator_1": (
+                    row.get("annotation_guideline_version_annotator_1")
+                    or "not_recorded_legacy"
+                ).strip(),
+                "annotation_guideline_version_annotator_2": (
+                    row.get("annotation_guideline_version_annotator_2")
+                    or "not_recorded_legacy"
+                ).strip(),
+                "annotator_1_notes": (
+                    row.get("annotator_1_notes") or ""
+                ).strip(),
+                "annotator_2_notes": (
+                    row.get("annotator_2_notes") or ""
+                ).strip(),
+                "secondary_intent_notes_annotator_1": (
+                    row.get("secondary_intent_notes_annotator_1") or ""
+                ).strip(),
+                "secondary_intent_notes_annotator_2": (
+                    row.get("secondary_intent_notes_annotator_2") or ""
+                ).strip(),
+                "adjudicated_secondary_intent_notes": adjudicated_secondary_notes,
             })
 
     if not exported_rows:

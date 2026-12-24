@@ -263,6 +263,19 @@ The entries below preserve the original project intent and record implementation
   - Critical recall and confidence-based auto-routing goals remain unachieved until supported by genuine adjudicated gold data.
   - Existing dataset licensing, privacy, provenance, and frozen-test restrictions remain in force.
 
+## D-024 — Adopt annotation guidelines v2.0.0 as the authoritative policy
+
+- Date: 2026-12-24
+- Decision status: Adopted for the Stage 1 implementation.
+- Decision: `docs/annotation_guidelines.md` version 2.0.0 is the sole authoritative policy for primary intent, secondary-intent annotation, urgency, scope, safety escalation, reviewer independence and gold eligibility.
+- Supersession: Version 1.1 is replaced. The former `annotation_guidelines_v2_draft.md` is retained only as a historical draft and clearly marked superseded.
+- Primary task: One four-class primary intent remains the routing target. Secondary intents are zero-or-more additional labels in the separate multi-label experiment; they cannot repeat the primary label.
+- Rationale: The previous canonical guideline and v2 draft differed on examples, scope and Critical urgency. One effective version is needed for blind annotation and reliable provenance.
+- Urgency: Categorical labels remain low, medium, high and critical. Urgent language alone does not raise urgency. The cue-based serving baseline must return a 0-100 heuristic severity score and matched cue IDs; this score is not a calibrated probability and does not replace human adjudication.
+- Safety: Security/fraud escalation remains independent of primary intent and must route to a human review queue.
+- Consequence: New annotation exports identify guideline version 2.0.0. Legacy workbooks without version metadata remain identifiable as legacy and must not be retroactively represented as v2.0.0 annotations. Historical labels are not rewritten.
+
+
 # Appendix A - Original decisions D1-D4
 Verbatim copy from Harshit765G4/ticket-intent-classifier, docs/decisions_log.md (undated in source), copied 2026-12-12. Do not edit.
 
@@ -283,27 +296,3 @@ Reason: clean benchmark plus realistic, imbalanced, noisy text.
 - Critical-urgency recall >= 0.90
 - Auto-route >= 70% of tickets at >= 95% accuracy
 These are starting targets, to be revised only after baselines, with the reason logged.
-
-## D-023 — 24 December master build prompt is the authoritative project scope
-
-- Date: 2026-12-24
-- Decision status: Recorded from the project owner's SupportIQ master build prompt.
-- Source of truth: The original requirement table in the 24 December 2026 master build prompt takes precedence over the temporary SRS v1.1 draft and any older document wording that conflicts with it.
-- Task formulation:
-  - One primary intent is a four-class multi-class task and remains the routing target.
-  - Secondary intents are a separate multi-label task. The annotation/export/validation/dataset path and a comparison against multi-class intent are required; both experiments must use the same leakage-safe data splits for a fair comparison.
-  - Existing work on the `review/safety-multilabel` branch is retained and must be audited against this acceptance criterion; do not assume that a baseline implementation alone satisfies the requested DistilBERT comparison.
-- Urgency:
-  - Linguistic-cue scoring is the primary urgency approach and must return the level, score, and matched cues.
-  - Learned urgency is a comparison, not a replacement. A change of primary method requires comparable evidence on adjudicated labels and explicit project-owner approval.
-  - Retain low, medium, high, and critical. Never create synthetic Critical tickets or promote AI suggestions/model predictions to gold labels.
-- Security and fraud:
-  - Security/fraud-like tickets must always reach a human.
-  - Do not force out-of-taxonomy security/fraud cases into billing, technical, complaint, or general merely to obtain a model label.
-  - Implement a human-review escalation path independent of the predicted primary intent. This clarifies the open safety-policy choice in D-019; it does not create a fifth intent class.
-- Consequences:
-  - D-010 remains compatible and is made mandatory end-to-end by the master prompt.
-  - D-011 is clarified: cue-based urgency remains primary; learned and hybrid methods may be compared but may not silently replace it.
-  - D-019's interim no-auto-route safety rule remains in force and must be represented explicitly in serving/API tests.
-  - Critical recall and confidence-based auto-routing goals remain unachieved until supported by genuine adjudicated gold data.
-  - Existing dataset licensing, privacy, provenance, and frozen-test restrictions remain in force.

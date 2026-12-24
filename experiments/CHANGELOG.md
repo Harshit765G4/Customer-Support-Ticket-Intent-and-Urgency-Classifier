@@ -60,3 +60,25 @@ for annotation queue construction.
 ### Status
 Initial pilot structural validation passed.
 Full annotation and privacy validation pending.
+
+## 2026-12-24 — Annotation Guidelines v2.0.0 and Stage 1 implementation
+
+### Policy
+- Published `docs/annotation_guidelines.md` v2.0.0 as the authoritative policy for primary intent, secondary intents, urgency, scope, safety escalation, blind review and gold eligibility.
+- Marked the older v2 draft as superseded and retained it for provenance.
+- Clarified that urgency words such as "urgent" and "ASAP" alone do not increase urgency.
+- Clarified that Critical requires explicit active/ongoing compromise or financial harm; a reported unrecognised transaction or lost card alone is not automatically Critical.
+- Retained the four-class primary taxonomy; secondary intents remain a separate multi-label task.
+- Consolidated the duplicate D-023 entry and recorded D-024.
+
+### Implementation
+- New annotation workbooks record guideline version 2.0.0.
+- Merge, adjudication-queue and gold-finalization workflows preserve per-annotator guideline provenance. Legacy records remain marked `not_recorded_legacy`; historical annotations are not retroactively assigned v2.0.0.
+- v2 completed annotations require a primary rationale; secondary labels require their own rationale.
+- Cue-based urgency now returns a 0–100 heuristic severity index and matched cue identifiers. The score is not a probability or calibrated confidence.
+- Expanded security/fraud human-escalation cue coverage and added urgency/negation and provenance regression tests.
+
+### Verification
+- GitHub Actions run: 154 tests passed; frontend production build passed.
+- CI run: https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51427574433
+- The 50-record blind human calibration exercise has not yet been performed. Model/data quality thresholds remain unverified until genuine records are independently double-labelled and agreement is measured.

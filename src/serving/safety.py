@@ -1,9 +1,9 @@
-"""Conservative safety checks for high-risk support tickets.
+"""High-recall human-escalation checks for security and fraud signals.
 
-These checks do not classify intent or create urgency labels.  They only
-prevent an automated department route when text includes an explicit
-security, fraud, theft, or account-compromise signal outside the current
-four-intent taxonomy.
+These rules do not classify intent or create urgency labels. They prevent
+automatic department routing when a message contains a possible security,
+fraud, theft, phishing or account-compromise signal. Human review resolves
+ambiguous matches; false-positive escalation is preferred to unsafe routing.
 """
 
 from __future__ import annotations
@@ -16,24 +16,47 @@ _SECURITY_ESCALATION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         "account_compromise",
         re.compile(
             r"\b(account (?:has been )?(?:hacked|compromised)|"
-            r"someone (?:hacked|accessed) my account|account takeover)\b",
+            r"someone (?:hacked|accessed|logged into|is accessing|is logging into) "
+            r"(?:my )?account|account takeover|"
+            r"unauthori[sz]ed access to (?:my )?account|"
+            r"(?:unknown|unrecognised|unrecognized) device "
+            r"(?:accessed|logged into) (?:my )?account|"
+            r"login from an? (?:unknown|unrecognised|unrecognized) device)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "unauthorised_financial_activity",
         re.compile(
-            r"\b(unauthori[sz]ed|fraudulent|unknown) "
-            r"(?:transaction|payment|withdrawal|transfer)\b",
+            r"\b(?:unauthori[sz]ed|fraudulent|unknown|suspicious|"
+            r"unrecognised|unrecognized) (?:card )?"
+            r"(?:transactions?|payments?|withdrawals?|transfers?|charges?|debits?)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "theft_or_identity_fraud",
         re.compile(
-            r"\b(?:card (?:was )?(?:lost|stolen)|identity theft|"
-            r"(?:ongoing|active) fraud|money (?:is )?(?:being )?stolen|"
-            r"security breach)\b",
+            r"\b(?:(?:my )?(?:bank )?(?:card|phone|device) "
+            r"(?:(?:was|has been) )?(?:lost|stolen|missing)|"
+            r"lost my (?:bank )?(?:card|phone|device)|"
+            r"identity theft|(?:ongoing|active) fraud|"
+            r"money (?:is )?(?:currently )?(?:being stolen|taken)|"
+            r"someone is draining my account|"
+            r"unauthori[sz]ed transactions? (?:are )?continuing)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "scam_or_phishing",
+        re.compile(
+            r"\b(phishing|phishing link|"
+            r"(?:someone|a person|a caller) impersonat(?:ing|ed) "
+            r"(?:my )?(?:bank|support|the bank)|"
+            r"(?:bank|support) impersonation|"
+            r"tricked me into sharing (?:my )?(?:otp|one[- ]time password|pin)|"
+            r"asked me to share (?:my )?(?:otp|one[- ]time password|pin)|"
+            r"scam(?:med)? (?:call|message|text|link))\b",
             re.IGNORECASE,
         ),
     ),
@@ -41,14 +64,16 @@ _SECURITY_ESCALATION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 
 def security_escalation_reasons(text: str) -> tuple[str, ...]:
-    """Return matched high-risk cues that require human triage.
+    """Return matched cue IDs that require human triage.
 
-    The function intentionally favors recall over autonomous routing.  A
-    non-empty result must never be treated as a model-derived urgency label.
+    This is intentionally a high-recall guard, not a fraud determination.
+    A non-empty result must always block autonomous department routing and
+    must never be interpreted as a model-derived urgency label.
     """
-    if not isinstance(text, str):
+    if not isinstance(text, str) or not text.strip():
         return ()
     return tuple(
-        rule_id for rule_id, pattern in _SECURITY_ESCALATION_RULES
+        rule_id
+        for rule_id, pattern in _SECURITY_ESCALATION_RULES
         if pattern.search(text)
     )

@@ -81,6 +81,7 @@ OUTPUT_FIELDS = [
     "intent_annotator_1_confidence",
     "urgency_annotator_1_confidence",
     "annotator_1_notes",
+    "annotation_guideline_version_annotator_1",
 
     "intent_annotator_2",
     "secondary_intents_annotator_2",
@@ -90,6 +91,7 @@ OUTPUT_FIELDS = [
     "intent_annotator_2_confidence",
     "urgency_annotator_2_confidence",
     "annotator_2_notes",
+    "annotation_guideline_version_annotator_2",
 
     "adjudicated_scope",
     "adjudicated_intent",
@@ -298,6 +300,28 @@ def validate_record(
                 f"Invalid {urgency_field} for {ticket_id}: {urgency}"
             )
 
+        guideline_version = normalize(
+            row.get(f"annotation_guideline_version_annotator_{annotator}")
+        )
+        secondary = normalize(
+            row.get(f"secondary_intents_annotator_{annotator}")
+        )
+        secondary_notes = normalize(
+            row.get(f"secondary_intent_notes_annotator_{annotator}")
+        )
+        annotator_notes = normalize(row.get(f"annotator_{annotator}_notes"))
+        if guideline_version == "2.0.0" and intent:
+            if not annotator_notes:
+                raise ValueError(
+                    f"Missing annotation rationale for {ticket_id}, "
+                    f"annotator {annotator}, guideline 2.0.0"
+                )
+            if secondary and not secondary_notes:
+                raise ValueError(
+                    f"Missing secondary-intent rationale for {ticket_id}, "
+                    f"annotator {annotator}, guideline 2.0.0"
+                )
+
 
 def validate_unique_ticket_ids(rows: list[dict]) -> None:
     """Reject empty and duplicate ticket IDs."""
@@ -355,6 +379,10 @@ def build_output_row(row: dict) -> dict:
         "annotator_1_notes": normalize(
             row.get("annotator_1_notes")
         ),
+        "annotation_guideline_version_annotator_1": (
+            normalize(row.get("annotation_guideline_version_annotator_1"))
+            or "not_recorded_legacy"
+        ),
 
         "intent_annotator_2": normalize(
             row.get("intent_annotator_2")
@@ -375,6 +403,10 @@ def build_output_row(row: dict) -> dict:
         ),
         "annotator_2_notes": normalize(
             row.get("annotator_2_notes")
+        ),
+        "annotation_guideline_version_annotator_2": (
+            normalize(row.get("annotation_guideline_version_annotator_2"))
+            or "not_recorded_legacy"
         ),
 
         # Scope and gold labels remain pending until human adjudication.

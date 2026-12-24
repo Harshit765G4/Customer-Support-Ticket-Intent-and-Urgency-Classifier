@@ -31,8 +31,11 @@ MASTER_REQUIRED = {
     "text",
 }
 
+ANNOTATION_GUIDELINE_VERSION = "2.0.0"
+
 WORKBOOK_FIELDS = [
     "ticket_id",
+    "annotation_guideline_version",
     "conversation_id",
     "text",
     "intent",
@@ -220,6 +223,7 @@ def export_workbooks(
 
         return {
             "ticket_id": row["ticket_id"],
+            "annotation_guideline_version": ANNOTATION_GUIDELINE_VERSION,
             "conversation_id": row["conversation_id"],
             "text": row["text"],
             "intent": "",
@@ -277,40 +281,63 @@ def export_workbooks(
     )
 
     protocol = """
-ANNOTATION PROTOCOL
-===================
+SUPPORTIQ ANNOTATION PROTOCOL — GUIDELINES 2.0.0
+=================================================
 
-Intent classes:
+Primary intent — choose exactly one:
 - billing
 - technical
 - complaint
 - general
 
-Urgency classes:
+Secondary intents — choose zero or more additional labels:
+- Separate from the primary intent; do not repeat it.
+- Use only for distinct issues independently supported by the message.
+- Separate labels with | (example: billing|technical).
+- Do not repeat labels or include empty entries.
+- Provide a short evidence-based secondary_intent_notes explanation when used.
+- Leave secondary_intents and secondary_intent_notes blank when there is no
+  distinct additional support need.
+
+Urgency — choose one independently of intent:
 - low
 - medium
 - high
 - critical
+- Anger, capitals, "urgent", "ASAP" or "immediately" alone do not raise urgency.
+- Critical requires evidence of active/ongoing compromise or financial harm.
+- If evidence is insufficient, record uncertainty and use needs_context when
+  the urgency decision cannot be made reliably.
+
+Scope:
+- in_scope: supported customer-support request covered by the four intents.
+- out_of_scope: outside the supported taxonomy; do not force a fifth intent.
+- needs_context: evidence is incomplete or ambiguous.
+
+Safety:
+- Security/fraud concerns (account compromise, lost/stolen card or device,
+  phishing, suspected fraud, identity theft, unauthorised financial activity)
+  must be sent to human review independently of the primary intent.
+- Do not force an out-of-taxonomy security/fraud case into the four intents.
+- Preserve the safety concern in annotation_notes/review flags.
 
 Workflow:
-
-1. Annotate the primary intent.
-2. Annotate urgency independently.
-3. Enter confidence values between 0 and 1 if useful.
-4. Enter notes for ambiguous cases.
-5. Use completed only when BOTH intent and urgency are assigned.
+1. Annotate independently before seeing another reviewer's labels or AI output.
+2. Assign the primary intent and urgency from message evidence.
+3. Add secondary intents only for distinct additional support needs.
+4. Use annotation_notes for the primary decision rationale and uncertainty.
+5. Use completed only when BOTH primary intent and urgency are assigned.
 6. Use needs_context when available text is insufficient.
-7. Use out_of_scope when the ticket does not belong to the taxonomy.
-8. Do not invent labels for ambiguous tickets.
+7. Use out_of_scope when the request does not fit the supported taxonomy.
+8. Do not invent labels or consequences.
 
 IMPORTANT:
-
-- Do not see another annotator's decisions.
+- This workbook was exported under annotation guideline version 2.0.0.
+- Do not change the guideline version or source identifiers.
 - Do not use the AI suggestion file during independent annotation.
-- Do not force a label to complete a row.
-- Do not enter customer names, account numbers or other PII in notes.
-- Preserve the original ticket_id and conversation_id.
-- Do not edit ticket text or identifiers.
+- Do not enter customer names, account numbers, passwords, OTPs or other PII
+  in notes.
+- Preserve ticket_id, conversation_id and original text exactly.
 """
 
     (output_dir / "ANNOTATION_PROTOCOL.md").write_text(
@@ -325,6 +352,7 @@ IMPORTANT:
         "annotator_1_tickets": len(annotator1_rows),
         "annotator_2_tickets": len(annotator2_rows),
         "random_seed": seed,
+        "annotation_guideline_version": ANNOTATION_GUIDELINE_VERSION,
         "taxonomy_intents": sorted(INTENTS),
         "taxonomy_urgencies": list(URGENCIES),
         "ai_suggestions_generated": False,
@@ -418,11 +446,24 @@ def load_human_workbook(
                 )
 
             try:
-                parse_secondary_intents(
+                secondary = parse_secondary_intents(
                     row.get("secondary_intents", ""), primary_intent=intent
                 )
             except ValueError as exc:
                 raise ValueError(f"Invalid secondary intents for {ticket_id}: {exc}") from exc
+
+            guideline_version = row.get("annotation_guideline_version", "").strip()
+            if guideline_version == ANNOTATION_GUIDELINE_VERSION:
+                if not row.get("annotation_notes", "").strip():
+                    raise ValueError(
+                        f"{ticket_id}: annotation_notes rationale is required "
+                        f"under guideline {ANNOTATION_GUIDELINE_VERSION}"
+                    )
+                if secondary and not row.get("secondary_intent_notes", "").strip():
+                    raise ValueError(
+                        f"{ticket_id}: secondary_intent_notes are required "
+                        "when secondary intents are assigned"
+                    )
 
         elif intent or urgency or row.get("secondary_intents", "").strip():
 
@@ -500,6 +541,7 @@ def merge_human_annotations(
         extra_fields.extend([
             f"secondary_intents_annotator_{number}",
             f"secondary_intent_notes_annotator_{number}",
+            f"annotation_guideline_version_annotator_{number}",
             f"intent_annotator_{number}_confidence",
             f"urgency_annotator_{number}_confidence",
             f"annotation_status_annotator_{number}",
@@ -523,6 +565,18 @@ def merge_human_annotations(
         for ticket_id, annotation in workbook.items():
 
             master_row = by_id[ticket_id]
+            version_field = f"annotation_guideline_version_annotator_{number}"
+            version_value = (
+                annotation.get("annotation_guideline_version", "").strip()
+                or "not_recorded_legacy"
+            )
+            previous_version = master_row.get(version_field, "").strip()
+            if previous_version and previous_version != version_value:
+                raise ValueError(
+                    f"Refusing to overwrite conflicting {version_field} "
+                    f"for {ticket_id}"
+                )
+            master_row[version_field] = version_value
 
             if annotation["annotation_status"] == "completed":
 
@@ -627,6 +681,7 @@ def merge_human_annotations(
         ),
         "annotator_2_coverage": len(workbook2),
         "ai_suggestions_used_as_labels": False,
+        "annotation_guideline_version": ANNOTATION_GUIDELINE_VERSION,
         "status_counts": {},
     }
 
