@@ -2,12 +2,12 @@
 
 **Document ID:** SIQ-PRD-001  
 **Version:** 0.1.0  
-**Status:** Draft for owner review — not approved for implementation  
+**Status:** Approved product baseline — architecture and implementation remain separately gated  
 **Stage:** 1.1 — Product Requirements  
-**Last updated:** 2026-12-24  
+**Last updated:** 2026-12-25  
 **Repository branch:** `stage1/product-architecture-2026-12-24`
 
-> This is the first product-requirements draft for the SupportIQ rebuild. It records established product goals, proposes an MVP boundary, and makes unresolved decisions explicit. It is not an architecture approval or authorization to begin feature implementation.
+> Owner approval recorded on 2026-12-25. This PRD is the approved product baseline for architecture work. Approval does not silently close the open decisions in Section 14, approve architecture/implementation, or authorize feature coding.
 
 ## 1. Product summary
 
@@ -65,7 +65,7 @@ The following roles are proposed defaults and need approval as part of the permi
 - A UI control being hidden is not authorization.
 - Permission changes must be audited.
 - The Owner must not be accidentally locked out by ordinary member-management operations.
-- The exact permission catalog, role defaults, user-level overrides, and whether custom roles are allowed remain design decisions for Stage 1.2.
+- The exact permission catalog, role defaults, user-level overrides, and whether custom roles are allowed remain architecture decisions for review in Stage 1.2.
 
 ## 6. Core user journeys
 
@@ -259,7 +259,7 @@ The owner must approve the intake method and routing behavior before Stage 1.2 l
 
 ## 13. Acceptance criteria for PRD approval
 
-The PRD is ready for approval when the owner confirms:
+The owner approved the PRD baseline on 2026-12-25. The checklist below records the requirements covered by that approval. The detailed choices in Section 14 remain open until individually resolved or deferred.
 
 - [ ] Product goals, non-goals, and target users.
 - [ ] Company registration and first-Owner workflow.
@@ -291,6 +291,23 @@ Approval of this PRD does not approve the detailed architecture, database schema
 | OD-011 | Can customers opt in to using their data for model improvement? | Cross-tenant data governance | No cross-tenant training by default |
 | OD-012 | Is there a need for SSO, MFA, or enterprise identity providers in the first release? | Auth architecture and customer expectations | Secure password login first; MFA/SSO scope decided before auth implementation |
 
-## 15. Stage 1.1 exit gate
+## 15. Stage 1.1 approval outcome
 
-Stage 1.1 ends when the owner reviews this draft, resolves or accepts the listed open decisions, and approves the PRD. Only then should Stage 1.2 freeze system architecture and API boundaries. Database design follows with explicit tenant-isolation controls. Implementation begins only after the relevant design gates are approved.
+The owner approved this PRD on **2026-12-25**. Stage 1.1 is complete and this document is the approved product baseline.
+
+The open decisions in Section 14 remain explicitly unresolved. They are not implicitly accepted by approval of the overall PRD. Stage 1.2 must present recommended technical/product resolutions for owner review. Decisions affecting identity, login, intake, permissions, and routing must be closed or explicitly deferred before Stage 1.3 freezes database and API contracts.
+
+Feature implementation remains gated by architecture and database/API design approval.
+
+## 16. Approval record
+
+| Field | Value |
+|---|---|
+| Document | SIQ-PRD-001 |
+| Approved version | 0.1.0 |
+| Approval status | Approved product baseline |
+| Owner approval date | 2026-12-25 |
+| Next stage | Stage 1.2 — System Architecture and ADR review |
+| Implementation authorization | Not granted by this PRD approval |
+
+The approved PRD defines what SupportIQ should achieve. It does not by itself approve the architecture, detailed database schema, threat model, model release, or production deployment.

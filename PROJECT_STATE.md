@@ -1,7 +1,7 @@
 # SupportIQ — Project State
 
-**Current stage:** Stage 1 — Product Requirements, Architecture and Database Design
-**Status:** Stage 0 completed and released as annotated tag `v0.1.0`; Stage 1 not yet started
+**Current stage:** Stage 1.2 — System Architecture and Architecture Decision Records
+**Status:** PRD approved on 2026-12-25; architecture package drafted for owner review; implementation not started
 **Project owner:** Harshit Garg
 **Canonical repository:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
@@ -12,6 +12,7 @@
 - Prototype preservation tag: `prototype-final` (already exists locally and remotely; annotated tag resolves to the audited main commit)
 - Rebuild branch: `rebuild/stage0-audit-2026-12-24`
 - Stage 0 release tag: `v0.1.0` (annotated; tag object `07d93404c415c7974ad71469d8e1b43b8b4cb16e`; target commit `063f283fcef5601577bd5129ec23c27085add6ba`).
+- Active development branch: `stage1/product-architecture-2026-12-24`.
 - Previous local working branch at audit time: `stage1/label-guidelines-2026-12-24`
 - Previous local working tree: clean
 - Local Stage 1 branch was four commits behind the refreshed remote branch; local `main` was previously 31 commits behind before fetch.
@@ -74,9 +75,16 @@
 - [x] Stage 0 explicitly approved by the owner.
 - [x] Annotated `v0.1.0` created and pushed.
 
+## Current Stage 1 status
+
+- [x] Stage 1.1 PRD reviewed and approved by the owner on 2026-12-25.
+- [ ] Stage 1.2 system architecture and ADRs reviewed and approved.
+- [ ] Stage 1.3 database model, tenant isolation design, and API contracts reviewed and approved.
+- [ ] Implementation plan and test strategy approved.
+
 ## Next action
 
-Begin Stage 1 — Product Requirements, Architecture and Database Design. Stage 1 has not started yet. Keep `main` untouched until a reviewed pull request is ready.
+Review `docs/architecture/system-architecture.md` and the proposed ADRs. Resolve the open decisions inherited from the PRD before freezing the database/API contracts. Do not start feature implementation or merge into `main` until the relevant design gates are approved.
 
 ## Stage 0 validation update — 2026-12-24
 
@@ -137,3 +145,16 @@ The rebuild branch remains separate from `main`. No existing prototype history o
 - **GitHub Release page:** Not created; this closeout publishes the annotated Git tag only.
 
 Stage 0 is closed. Stage 1 is the next milestone and has not started.
+
+
+## Stage 1.1 approval record — 2026-12-25
+
+The owner approved `docs/product/PRD.md` (SIQ-PRD-001, version 0.1.0) as the product baseline. The PRD status has been updated accordingly.
+
+This approval does not close the twelve open decisions in Section 14. Those remain visible for Stage 1.2 review and must be resolved or explicitly deferred before the database/API contract is frozen.
+
+## Stage 1.2 design package — 2026-12-25
+
+- Created a proposed system architecture and eight draft Architecture Decision Records under `docs/architecture/`.
+- ADRs are proposals for review, not accepted decisions.
+- No application feature code, database schema, migrations, or deployment infrastructure has been implemented.

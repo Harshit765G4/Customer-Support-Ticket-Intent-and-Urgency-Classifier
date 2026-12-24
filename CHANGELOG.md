@@ -9,8 +9,13 @@ All notable project changes are documented here. This file tracks product/reposi
 - Added the root project-state checkpoint for safe hand-offs between sessions.
 - Added pinned development tooling for formatting, linting, pre-commit validation and secret detection.
 
+### Added
+- Owner-approved SupportIQ Product Requirements Document (SIQ-PRD-001).
+- Draft system architecture and eight proposed Architecture Decision Records for Stage 1.2.
+
 ### Notes
-- Next development milestone: Stage 1 — Product Requirements, Architecture and Database Design. Stage 1 has not started.
+- Stage 1.1 is approved. Stage 1.2 architecture and ADRs are under review; feature implementation has not started.
+- PRD open decisions remain explicit until individually resolved or deferred.
 
 ## [0.1.0] - 2026-12-24
 

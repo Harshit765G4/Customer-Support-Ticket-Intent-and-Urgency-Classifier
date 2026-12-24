@@ -1,0 +1,407 @@
+# SupportIQ — System Architecture
+
+**Document ID:** SIQ-ARCH-001  
+**Version:** 0.1.0  
+**Status:** Draft for owner review — proposed architecture, not approved for implementation  
+**Related PRD:** [SIQ-PRD-001](../product/PRD.md)  
+**Stage:** 1.2 — System Architecture  
+**Last updated:** 2026-12-25  
+**Branch:** `stage1/product-architecture-2026-12-24`
+
+> The owner approved the PRD baseline on 2026-12-25. This document turns those product requirements into a proposed system design. Every ADR linked below is proposed until the owner explicitly accepts or changes it. This document does not authorize feature implementation.
+
+## 1. Architecture goals
+
+The architecture must:
+
+1. Enforce tenant isolation as a backend and database invariant.
+2. Keep authentication, authorization, and audit behavior centralized and testable.
+3. Separate support-ticket business workflows from ML model execution.
+4. Preserve human review and the distinction between model output and a human decision.
+5. Start with a small operational footprint suitable for a first SaaS release.
+6. Permit later scaling of inference and background work without redesigning core domain boundaries.
+7. Keep the existing prototype isolated as a reference until its data and model governance gates are passed.
+
+## 2. Proposed high-level design
+
+**Recommended starting pattern:** a modular monolith for the core application API, with a separately deployable internal inference service. This keeps business transactions and tenant authorization simple while allowing ML dependencies and resource consumption to be isolated.
+
+### 2.1 Logical components
+
+| Component | Responsibility | Proposed runtime |
+|---|---|---|
+| Web client | Workspace UI, ticket queues, user admin, review screens | React + TypeScript SPA |
+| Edge/reverse proxy | TLS termination, same-origin routing, request size/rate limits | Managed ingress in production; lightweight proxy locally |
+| Application API | Authentication, memberships, RBAC, tenant scope, ticket domain, audit, dashboard queries | FastAPI modular monolith |
+| Inference service | Model loading, preprocessing, prediction, model/version metadata | Separate internal Python service/container |
+| Primary database | Tenants, identities, memberships, roles, tickets, predictions, reviews, audit records | PostgreSQL |
+| Background execution | Long-running imports, bulk processing, report generation, retryable operations | Deferred; add worker/queue only when a concrete MVP use case requires it |
+| Object storage | Attachments and larger exports | Deferred; private object storage when attachments/export are approved |
+
+### 2.2 System context
+
+```mermaid
+flowchart LR
+    Owner[Company Owner]
+    Admin[Admin / Supervisor]
+    Agent[Support Agent]
+    Viewer[Viewer]
+    Browser[SupportIQ Web App]
+    API[SupportIQ Application API]
+    DB[(PostgreSQL)]
+    ML[Internal ML Inference Service]
+    Owner --> Browser
+    Admin --> Browser
+    Agent --> Browser
+    Viewer --> Browser
+    Browser -->|HTTPS / same origin| API
+    API -->|Tenant-scoped transactions| DB
+    API -->|Internal authenticated request| ML
+    ML -->|Model result and version| API
+```
+
+### 2.3 Container architecture
+
+```mermaid
+flowchart TB
+    subgraph Client
+      SPA[React + TypeScript SPA]
+    end
+    subgraph Edge
+      Proxy[Reverse Proxy / TLS / Rate Limits]
+    end
+    subgraph Application
+      Auth[Identity and Session Module]
+      Tenant[Tenant Context and RBAC]
+      Ticket[Ticket and Triage Module]
+      Review[Human Review Module]
+      Audit[Audit Module]
+      Reporting[Dashboard / Reporting Module]
+    end
+    subgraph ML
+      Infer[Internal Inference API]
+      Model[Versioned Model Runtime]
+    end
+    DB[(PostgreSQL)]
+    SPA --> Proxy
+    Proxy --> SPA
+    Proxy --> Auth
+    Auth --> Tenant
+    Tenant --> Ticket
+    Tenant --> Review
+    Tenant --> Audit
+    Tenant --> Reporting
+    Ticket --> Infer
+    Infer --> Model
+    Auth --> DB
+    Tenant --> DB
+    Ticket --> DB
+    Review --> DB
+    Audit --> DB
+    Reporting --> DB
+```
+
+The diagram is logical. The modules can initially run in one API process and one database. They are not separate microservices.
+
+## 3. Core application boundaries
+
+The FastAPI application is proposed as a modular monolith with explicit internal module boundaries:
+
+- **identity:** credentials, identity verification, sessions, password lifecycle.
+- **tenancy:** workspace lifecycle, tenant context, memberships and workspace status.
+- **authorization:** permission catalog, role presets, role grants and policy evaluation.
+- **tickets:** ticket creation, status, assignment, queues and tenant-scoped retrieval.
+- **classification:** inference orchestration and immutable prediction snapshots.
+- **review:** human acceptance, correction, override and reason capture.
+- **audit:** append-only business/security activity records.
+- **reporting:** tenant-scoped aggregates and dashboards.
+- **platform:** configuration, health checks, observability, error mapping and shared infrastructure adapters.
+
+Modules should own their business rules and repositories. Cross-module access should occur through explicit application services/interfaces, not arbitrary imports of another module's database models.
+
+## 4. Identity, membership and tenant resolution
+
+### 4.1 Proposed identity model — requires ADR approval
+
+Recommended design: separate a global login identity from a tenant membership.
+
+- A **User** represents a person and their verified login identities.
+- A **Tenant** represents one company workspace.
+- A **Membership** links a User to a Tenant and stores that member's tenant-specific status and role.
+- One person may have memberships in more than one tenant.
+- Roles and permissions are evaluated in the active membership context, not globally.
+
+This model makes cross-company membership possible without duplicating credentials. It is a proposal; PRD decisions OD-002 and OD-003 remain open until approved.
+
+### 4.2 Proposed login flow
+
+1. User submits a workspace slug/code or follows a tenant-specific login URL.
+2. API resolves the active tenant and normalizes the supplied email or phone identifier.
+3. API authenticates the user's credential.
+4. API confirms an active membership in that tenant.
+5. API creates a server-side session and sets a secure browser cookie.
+6. If a password-change or account-activation step is outstanding, the session is restricted to the required account-security routes.
+7. Every subsequent request resolves the active tenant and membership from the authenticated session; the client cannot select arbitrary tenant IDs.
+
+If the product later supports a global account chooser, it must reveal only workspaces for which the user has active memberships.
+
+## 5. Authorization and RBAC
+
+### 5.1 Proposed model
+
+Authorization is a policy evaluation over:
+
+- authenticated user;
+- active tenant membership;
+- role assigned to that membership;
+- permissions attached to the role;
+- optional explicit membership overrides, if approved;
+- resource tenant/team/ownership scope.
+
+Suggested core concepts:
+
+- `Permission`: stable code such as `tickets.read`, `tickets.assign`, `tickets.review`, `members.manage`, `roles.manage`, `audit.read`.
+- `Role`: tenant-scoped preset or approved custom role.
+- `RolePermission`: many-to-many permission grant.
+- `MembershipRole`: role assigned to a membership.
+- `MembershipPermissionOverride`: optional explicit allow/deny override only if the policy is made unambiguous and auditable.
+
+Default is deny. The API checks permission and resource scope for every operation. UI visibility is only a convenience, never the security boundary.
+
+### 5.2 Owner invariants
+
+- A tenant must always have at least one active Owner.
+- An Owner cannot remove or demote their own final Owner membership.
+- Ownership transfer is a distinct, verified, audited operation.
+- Admin cannot grant privileges they do not hold.
+- SupportIQ platform operators (if introduced) are not tenant Owners and require a separately audited support-access model.
+
+The exact role/permission matrix is a Stage 1.3/authorization design deliverable, not frozen here.
+
+## 6. Tenant isolation and data access
+
+### 6.1 Proposed shared-database model
+
+For the initial SaaS footprint, use one PostgreSQL database and shared tables with a non-null `tenant_id` on tenant-owned rows.
+
+Required controls:
+
+1. Every tenant-owned row stores a tenant identifier.
+2. Repository methods require an explicit server-derived tenant context.
+3. Foreign keys and unique constraints include tenant identity where needed to prevent cross-tenant references.
+4. Application services reject cross-tenant references before mutation.
+5. PostgreSQL Row-Level Security (RLS) is proposed as defence in depth for tenant-owned tables.
+6. Tenant context is set transaction-locally for each database transaction; pooled connections must not retain one request's tenant context for another request.
+7. Application runtime database role must not be a superuser, table owner with RLS bypass, or otherwise bypass RLS.
+8. Background tasks, scheduled jobs, exports and inference callbacks must carry an explicit tenant scope and revalidate it.
+9. Tests must attempt cross-tenant reads, writes, updates, deletes, joins, exports and identifier substitution.
+
+RLS does not replace application authorization; both layers are required. The exact policies and migration approach will be specified in Stage 1.3.
+
+### 6.2 Data classes
+
+| Data | Scope | Notes |
+|---|---|---|
+| User identity and login credentials | Global identity/security domain | Minimize PII; never store raw credentials |
+| Membership, roles and workspace settings | Tenant | Tenant-specific authorization |
+| Tickets and attachments | Tenant | Strict tenant scoping and retention policy |
+| Predictions and reviews | Tenant | Preserve model output and human decision separately |
+| Audit events | Tenant plus platform-security context where required | Restrict access and avoid secrets/ticket-body leakage |
+| Taxonomy/model metadata | Platform-managed versioned configuration | Tenant overrides require explicit design |
+
+## 7. Authentication and browser security
+
+**Proposed approach:** opaque, server-side sessions delivered in secure cookies for the first-party web app.
+
+- Store only a cryptographic hash of the session token server-side.
+- Use `HttpOnly`, `Secure`, and an appropriate `SameSite` cookie policy.
+- Use CSRF protection for state-changing cookie-authenticated requests.
+- Prefer same-origin web/API routing so browser credential policy remains straightforward.
+- Rotate session tokens on login and privilege changes.
+- Revoke sessions on logout, password change, account suspension and security-sensitive credential reset.
+- Rate-limit login, password reset and account activation.
+- Use a modern password hashing scheme (Argon2id is the proposal, subject to implementation review).
+- Do not store session tokens or passwords in browser localStorage/sessionStorage.
+- Audit authentication and administrative security events without recording credentials.
+
+SSO and MFA are not assumed for the first MVP; their scope remains an explicit PRD decision.
+
+## 8. Ticket and ML inference flow
+
+### 8.1 Proposed synchronous single-ticket flow
+
+```mermaid
+sequenceDiagram
+    actor Agent
+    participant Web as Web Client
+    participant API as Application API
+    participant DB as PostgreSQL
+    participant ML as Inference Service
+
+    Agent->>Web: Submit ticket
+    Web->>API: POST /api/v1/tickets
+    API->>API: Authenticate and authorize
+    API->>DB: Create tenant-scoped ticket
+    DB-->>API: Ticket ID
+    API->>ML: Classify text + taxonomy version
+    ML->>ML: Validate input and run model
+    ML-->>API: Intent, urgency, routing, model version
+    API->>DB: Store immutable prediction snapshot
+    API->>DB: Set review-required state as applicable
+    API-->>Web: Ticket + prediction + review state
+    Web-->>Agent: Display result and review action
+```
+
+### 8.2 Inference safety
+
+- Inference service is internal-only; it is not exposed directly to browsers.
+- API sends only the minimum required ticket text and versioned taxonomy context.
+- Requests carry a tenant-scoped correlation ID; the model service does not make tenant authorization decisions.
+- Model response is validated against known taxonomy values and schema before persistence.
+- API persists a prediction snapshot linked to ticket, model version and taxonomy version.
+- A human review/override is stored separately; never overwrite the original model output.
+- Timeout, unavailable model, invalid response, or unsupported class must result in a recoverable `needs_review` or `unclassified` state, not ticket loss.
+- Confidence is not shown as calibrated probability unless calibration has been tested and approved.
+- No feedback is automatically promoted to training data.
+
+### 8.3 Why separate inference from the API?
+
+The inference runtime has different dependencies, memory behavior and scaling needs from account/ticket CRUD. A separate container boundary protects the API from model initialization and resource spikes and permits later CPU/GPU-specific deployment. It remains in the same repository and can share typed internal contracts.
+
+For the first local development setup, inference may run on CPU. Hardware-specific optimizations and GPU deployment are operational decisions, not assumptions for correctness.
+
+## 9. API design principles
+
+- Prefix public application endpoints with `/api/v1`.
+- Use REST resources and consistent HTTP semantics.
+- Publish OpenAPI from FastAPI and keep request/response schemas typed.
+- Use a consistent error envelope with stable error codes and correlation IDs.
+- Validate input at the API boundary and again at trust boundaries between services.
+- Derive user, tenant and permissions from authenticated server context.
+- Do not accept a client-supplied `tenant_id` as proof of access.
+- Enforce pagination limits, request body limits, rate limits and explicit filtering.
+- Use idempotency keys for future retry-prone creation/import operations where needed.
+- Keep ML inference contracts internal and versioned separately from public CRUD endpoints.
+
+Candidate route families (not frozen contracts):
+
+| Route family | Purpose |
+|---|---|
+| `/auth/*` | Login, logout, current session, password change/reset |
+| `/workspaces/*` | Workspace registration, profile and settings |
+| `/members/*` | Tenant membership and account administration |
+| `/roles/*` and `/permissions/*` | Role presets and permission administration |
+| `/tickets/*` | Ticket intake, queues, assignment and status |
+| `/tickets/{id}/predictions/*` | Prediction history and current model result |
+| `/tickets/{id}/reviews/*` | Human acceptance/correction/override |
+| `/audit-events/*` | Authorized audit access |
+| `/dashboard/*` | Tenant-scoped summary and operational metrics |
+
+## 10. Data and infrastructure architecture
+
+### 10.1 Initial local development topology
+
+Proposed Docker Compose services:
+
+- `web`: React/Vite development container.
+- `api`: FastAPI application.
+- `inference`: internal ML inference container.
+- `db`: PostgreSQL.
+- optional `proxy`: same-origin routing for browser auth and API.
+
+Avoid adding Redis, Kafka, Celery or a separate event broker until a confirmed use case requires durable asynchronous processing. For bulk imports/reporting later, add a worker and queue through a dedicated ADR.
+
+### 10.2 Production topology (conceptual)
+
+- Static SPA delivered through CDN/managed frontend hosting or the same-origin reverse proxy.
+- FastAPI application containers behind managed HTTPS ingress.
+- Internal inference deployment with restricted network access and independent resource limits.
+- Managed PostgreSQL with automated backups, restore tests, encryption and restricted credentials.
+- Secret manager for database credentials, cookie keys and internal-service credentials.
+- Centralized metrics, logs and traces with PII redaction.
+- Private object storage for attachments if enabled.
+- CI builds immutable images and runs migrations as a controlled release step.
+
+No cloud provider is selected in this architecture draft.
+
+## 11. Reliability and failure behavior
+
+| Failure | Required behavior |
+|---|---|
+| Inference service timeout/unavailable | Save ticket; mark classification pending/needs-review; allow retry or manual triage |
+| Database unavailable | Fail closed; do not fake a successful mutation |
+| Invalid model taxonomy output | Reject prediction; keep ticket available for human review |
+| Session revoked/expired | Return unauthenticated response; require re-authentication |
+| Permission removed during active session | Re-evaluate permissions on each request or use short, invalidatable authorization cache |
+| Tenant context missing | Reject the request; never fall back to a global query |
+| Audit persistence failure for a critical security action | Fail the operation or use a transaction/outbox strategy so the action cannot silently proceed unaudited |
+
+## 12. Observability and operations
+
+- Structured logs with request/correlation ID, service, route, duration and outcome.
+- Do not log passwords, cookies, session tokens, raw secrets, or full ticket bodies by default.
+- Metrics for API latency/error rates, database pool health, inference latency/timeouts, queue depth (if later introduced), and review backlog.
+- Trace correlation across API and inference boundaries.
+- Health endpoints must distinguish liveness from readiness.
+- Model version and taxonomy version appear in prediction/audit metadata.
+- Backup/restore exercises and retention enforcement are production-readiness gates.
+
+## 13. Security test strategy
+
+Architecture-level test categories:
+
+- Tenant A cannot list, read, edit, delete, export or infer on Tenant B resources.
+- IDs supplied from another tenant do not bypass scope.
+- RLS remains effective under pooled connections and transaction rollback.
+- No cross-tenant foreign key can be created.
+- Agent cannot grant Admin/Owner permissions or invoke admin-only endpoints.
+- Last Owner cannot be removed or demoted without a verified transfer.
+- First-login restricted session cannot reach normal ticket/admin endpoints.
+- CSRF, session fixation, session revocation and brute-force/rate-limit tests.
+- Inference response schema/taxonomy validation and failure fallback.
+- Review audit preserves original prediction and human correction.
+
+## 14. Proposed architecture decision records
+
+The following ADRs are individual proposals and require owner review:
+
+| ADR | Decision topic | Proposed outcome |
+|---|---|---|
+| [ADR-0001](decisions/ADR-0001-modular-monolith.md) | Core backend shape | Modular monolith |
+| [ADR-0002](decisions/ADR-0002-frontend-spa.md) | Frontend architecture | React/TypeScript SPA |
+| [ADR-0003](decisions/ADR-0003-postgresql.md) | Primary data store | PostgreSQL + SQLAlchemy + Alembic |
+| [ADR-0004](decisions/ADR-0004-tenant-isolation.md) | Tenant isolation | Shared DB/schema, tenant keys, composite constraints and RLS |
+| [ADR-0005](decisions/ADR-0005-browser-authentication.md) | Browser authentication | Opaque server-side sessions in secure cookies |
+| [ADR-0006](decisions/ADR-0006-inference-boundary.md) | Model runtime boundary | Separate internal inference container |
+| [ADR-0007](decisions/ADR-0007-identity-membership.md) | User identity model | Global identity plus tenant memberships |
+| [ADR-0008](decisions/ADR-0008-async-processing.md) | Async infrastructure | Defer broker/worker until required |
+
+## 15. Open decisions carried from the PRD
+
+These items must be resolved in the architecture review or explicitly deferred with a rationale:
+
+- OD-001: registration policy and workspace verification.
+- OD-002 / OD-003: tenant-aware login and global-versus-tenant-scoped identities.
+- OD-004 / OD-005: who can grant admin roles, multiple Owners and ownership transfer.
+- OD-006: temporary credential issuance and delivery.
+- OD-007: first ticket intake method.
+- OD-008: recommendation versus automatic ticket assignment.
+- OD-009: canonical department list and taxonomy ownership.
+- OD-010: PII/ticket retention and deletion.
+- OD-011: customer data opt-in for model improvement (default off).
+- OD-012: MFA/SSO scope for first release.
+
+## 16. Stage 1.2 acceptance criteria
+
+- [ ] Owner approves the modular monolith and service boundaries.
+- [ ] Owner approves frontend and deployment boundaries.
+- [ ] Tenant identity and login-resolution proposal is accepted or replaced.
+- [ ] Tenant isolation approach (application scoping, database constraints, RLS) is accepted or revised.
+- [ ] Authentication/session model is accepted or revised.
+- [ ] Inference boundary and failure behavior are accepted or revised.
+- [ ] Async processing scope is accepted or explicitly deferred.
+- [ ] PRD open decisions are resolved or assigned to Stage 1.3 with explicit deferrals.
+- [ ] Threat model and security test plan are accepted.
+- [ ] Stage 1.3 database/API design scope is agreed.
+
+Approval of the architecture will not itself approve the final table schema or API contract. Those remain Stage 1.3 deliverables.
