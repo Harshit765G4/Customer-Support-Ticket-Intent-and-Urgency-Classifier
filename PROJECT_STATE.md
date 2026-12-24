@@ -1,7 +1,7 @@
 # SupportIQ — Project State
 
-**Current stage:** Stage 1.2 — System Architecture and Architecture Decision Records
-**Status:** PRD approved on 2026-12-25; architecture package drafted for owner review; implementation not started
+**Current stage:** Stage 1.3 — Database Model and API Contract Design
+**Status:** Stage 1.2 architecture and ADR-0001 through ADR-0008 approved on 2026-12-25; Stage 1.3 design in progress; feature implementation not authorized
 **Project owner:** Harshit Garg
 **Canonical repository:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
@@ -15,7 +15,7 @@
 - Active development branch: `stage1/product-architecture-2026-12-24`.
 - Previous local working branch at audit time: `stage1/label-guidelines-2026-12-24`
 - Previous local working tree: clean
-- Local Stage 1 branch was four commits behind the refreshed remote branch; local `main` was previously 31 commits behind before fetch.
+- Owner verified the local Stage 1.2 branch synchronized with origin/stage1/product-architecture-2026-12-24 at 6d17e9c with a clean working tree before the architecture-approval commits.
 
 ## Verified environment
 
@@ -78,13 +78,13 @@
 ## Current Stage 1 status
 
 - [x] Stage 1.1 PRD reviewed and approved by the owner on 2026-12-25.
-- [ ] Stage 1.2 system architecture and ADRs reviewed and approved.
+- [x] Stage 1.2 system architecture and ADR-0001 through ADR-0008 approved by the owner on 2026-12-25.
 - [ ] Stage 1.3 database model, tenant isolation design, and API contracts reviewed and approved.
 - [ ] Implementation plan and test strategy approved.
 
 ## Next action
 
-Review `docs/architecture/system-architecture.md` and the proposed ADRs. Resolve the open decisions inherited from the PRD before freezing the database/API contracts. Do not start feature implementation or merge into `main` until the relevant design gates are approved.
+Continue Stage 1.3 design using docs/architecture/stage-1.3-plan.md and docs/architecture/decision-log.md. Resolve the explicitly deferred PRD decisions before freezing the affected database/API contracts. Do not create production migrations, feature endpoints or frontend product behavior until the Stage 1.3 design package is approved.
 
 ## Stage 0 validation update — 2026-12-24
 
@@ -158,3 +158,21 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Created a proposed system architecture and eight draft Architecture Decision Records under `docs/architecture/`.
 - ADRs are proposals for review, not accepted decisions.
 - No application feature code, database schema, migrations, or deployment infrastructure has been implemented.
+
+
+## Stage 1.2 architecture approval — 2026-12-25
+
+- Owner approved SIQ-ARCH-001 and all eight architecture ADRs.
+- Architecture decision status and approval records are captured in the eight ADR files.
+- docs/architecture/decision-log.md records which PRD decisions were resolved and which are explicitly deferred to Stage 1.3.
+- Stage 1.2 acceptance checklist is complete.
+- GitHub Actions run #60 passed all three jobs on the pre-approval architecture commit 6d17e9c.
+- Approval authorizes Stage 1.3 design only; no feature code, database migrations, final API contracts or production deployment are approved.
+
+## Stage 1.3 — Database Model and API Contract Design
+
+- Stage status: In progress (design only).
+- Scope: conceptual domain model, identity/membership/auth contracts, tenant-aware PostgreSQL/RLS design, ticket and prediction lifecycle, privacy decisions, and API request/response contracts.
+- Plan: docs/architecture/stage-1.3-plan.md.
+- Decision register: docs/architecture/decision-log.md.
+- Exit gate: explicit owner approval of the Stage 1.3 design package before any implementation stage begins.
