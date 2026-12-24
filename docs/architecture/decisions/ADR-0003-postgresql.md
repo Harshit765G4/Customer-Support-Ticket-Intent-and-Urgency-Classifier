@@ -1,6 +1,6 @@
 # ADR-0003: PostgreSQL as the primary relational database
 
-**Status:** Proposed — owner review required  
+**Status:** Accepted — owner approval recorded 2026-12-25  
 **Date:** 2026-12-25  
 **Context:** SIQ-ARCH-001
 
@@ -8,7 +8,7 @@
 
 SupportIQ requires relational integrity among tenants, users, memberships, roles, tickets, model predictions, reviews and audit events. It also needs transactions, constraints and strong row-level access controls.
 
-## Decision proposal
+## Decision
 
 Use **PostgreSQL** as the primary database, **SQLAlchemy** for data access and **Alembic** for versioned schema migrations.
 
@@ -31,7 +31,8 @@ Use explicit foreign keys and unique constraints. Keep business logic in applica
 
 No SQLite production target. SQLite may be used only for isolated unit tests if it does not mask PostgreSQL-specific behavior; integration and security tests must run against PostgreSQL.
 
-## Review questions
+## Approval record
 
-- Is PostgreSQL the approved source of truth?
-- Should integration tests always use a real PostgreSQL service container?
+- **Owner approval:** 2026-12-25.
+- **Decision status:** Accepted as the Stage 1.2 architecture baseline.
+- **Implementation gate:** This ADR authorizes detailed design only. Concrete schema, API contracts, deployment configuration and implementation tests remain subject to Stage 1.3 review and approval.
