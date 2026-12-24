@@ -5,8 +5,8 @@ All notable project changes are documented here. This file tracks product/reposi
 ## [Unreleased]
 
 ### Updated
-- Revised SIQ-PHYS-001 to version 0.1.1 after a referential-integrity review: corrected HumanReview taxonomy-version continuity and composite candidate-key ordering, constrained session-rotation references to the same User, and documented restrictive platform-security references.
-- Added a narrowly scoped pre-tenant Membership discovery SELECT policy design; RLS remains enabled and the application-supplied identity-context limitation is explicit. SIQ-PHYS-001 remains a draft pending owner approval.
+- Revised SIQ-PHYS-001 to version 0.1.2 after a second integrity pass: added an explicit Tenant-root FK invariant for all tenant-owned tables, a TaxonomyLabel-to-TaxonomyVersion FK, one-snapshot-per-classification-attempt uniqueness, required intent/urgency output semantics and a serialized Tenant-root lock for last-Owner protection.
+- The version 0.1.1 review fixes remain: HumanReview taxonomy-version continuity and composite candidate-key ordering, same-User session rotation, restrictive platform-security references and SELECT-only own-Membership discovery before tenant selection. SIQ-PHYS-001 remains a draft pending owner approval.
 
 ### Added
 - Recorded the Stage 0 repository, Git, environment and data audit.
