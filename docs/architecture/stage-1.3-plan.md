@@ -106,6 +106,10 @@ Use the draft route inventory in [SIQ-API-001](api-contract.md) as the starting 
 
 For each route specify method/path, authentication requirement, permission code, tenant scope, input schema, response schema, validation/error behavior, pagination, idempotency and concurrency rules. Keep the OpenAPI contract as the source for frontend types.
 
+### 3.8 Physical PostgreSQL schema specification
+
+Use [SIQ-PHYS-001](physical-schema-spec.md) as a draft translation of the accepted logical model into column types, keys, constraints, indexes, RLS scope and runtime/migration privileges. Keep decision-dependent fields, tables and indexes conditional. Do not generate DDL or Alembic migrations until the physical specification and its blockers are approved.
+
 ### 3.7 API route inventory and review
 
 - Review `docs/architecture/api-contract.md` for public and internal route boundaries.
@@ -118,14 +122,16 @@ For each route specify method/path, authentication requirement, permission code,
 ## 4. Stage 1.3 exit criteria
 
 - [ ] PRD decisions required for schema/API are resolved or explicitly excluded with rationale.
-- [ ] Conceptual ER diagram and entity dictionary reviewed.
-- [ ] Global and tenant-owned data boundaries are explicit.
-- [ ] Tenant-aware keys, constraints and RLS design reviewed.
+- [x] Conceptual ER diagram, entity dictionary and ownership boundaries approved as the conceptual baseline.
+- [x] Global and tenant-owned data boundaries are explicit.
+- [x] Logical tenant-aware key, constraint and RLS design approved; physical DDL remains gated.
+- [ ] Physical PostgreSQL schema specification reviewed and approved.
 - [ ] Runtime/migration database-role model reviewed.
 - [ ] Authentication, workspace-discovery and session contracts reviewed.
 - [ ] Role/permission matrix and Owner invariants reviewed.
 - [ ] Ticket lifecycle, taxonomy, prediction and human-review contracts reviewed.
-- [ ] API route inventory and request/response schemas reviewed.
+- [x] Logical API route inventory and contract conventions approved; final request/response schemas remain gated.
+- [ ] Decision-dependent routes and final request/response schemas reviewed.
 - [ ] Privacy, retention and deletion decisions reviewed.
 - [ ] PostgreSQL integration and cross-tenant security-test plan reviewed.
 - [ ] Owner explicitly approves the Stage 1.3 design package.
