@@ -11,11 +11,13 @@ All notable project changes are documented here. This file tracks product/reposi
 
 ### Added
 - Owner-approved SupportIQ Product Requirements Document (SIQ-PRD-001).
-- Draft system architecture and eight proposed Architecture Decision Records for Stage 1.2.
+- Owner-approved system architecture and eight accepted Architecture Decision Records for Stage 1.2.
+- Added the Stage 1.2 product-decision disposition and Stage 1.3 database/API design plan.
 
 ### Notes
-- Stage 1.1 is approved. Stage 1.2 architecture and ADRs are under review; feature implementation has not started.
-- PRD open decisions remain explicit until individually resolved or deferred.
+- Stage 1.1 PRD and Stage 1.2 architecture/ADR package are approved.
+- Remaining PRD product decisions are explicitly resolved or deferred in docs/architecture/decision-log.md.
+- Stage 1.3 design is in progress; feature implementation has not started.
 
 ## [0.1.0] - 2026-12-24
 
@@ -36,3 +38,16 @@ All notable project changes are documented here. This file tracks product/reposi
 - Published annotated Git tag `v0.1.0` at commit `063f283fcef5601577bd5129ec23c27085add6ba`.
 - Preserved the existing `prototype-final` tag and left `main` unchanged.
 - Published a Git tag only; no GitHub Release page was created.
+
+
+## Stage 1.2 architecture approval — 2026-12-25
+
+### Approved
+- Approved SIQ-ARCH-001 as the architecture baseline.
+- Accepted ADR-0001 through ADR-0008.
+- Added an architecture-level threat baseline and security test strategy.
+- Recorded product decision resolutions/deferrals in docs/architecture/decision-log.md.
+
+### Stage 1.3
+- Began design-only work for the database model, PostgreSQL tenant isolation/RLS and API contracts.
+- No production schema, migrations, API implementation or frontend feature implementation has been created or approved.
