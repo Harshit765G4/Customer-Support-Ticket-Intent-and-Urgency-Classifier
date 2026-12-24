@@ -195,3 +195,13 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Explicitly documents that custom-setting RLS does not protect against arbitrary SQL execution as the application runtime role; it is a defense-in-depth control for accidental query-scope errors.
 - This is a provisional design derived from draft SIQ-DOM-001. The conceptual model and logical schema remain awaiting owner review.
 - No SQL DDL, Alembic migration, SQLAlchemy model, database role or API endpoint was created.
+
+
+## Stage 1.3.3 API route inventory — 2026-12-25
+
+- Drafted docs/architecture/api-contract.md (SIQ-API-001).
+- Status: Draft for owner review; route inventory and logical contract conventions only.
+- Includes global authentication, workspace discovery alternatives, members/RBAC, tickets, human review, assignment, taxonomy, audit, reporting and internal inference service route families.
+- Explicitly preserves deferred decisions (including OD-002 login discovery) and does not freeze affected routes or request/response schemas.
+- No OpenAPI implementation, Pydantic schemas, API endpoint code, database models or migrations have been created.
+- Next action: owner review SIQ-DOM-001, SIQ-DB-001 and SIQ-API-001 as a connected design package; resolve decision-dependent areas before final contract approval.
