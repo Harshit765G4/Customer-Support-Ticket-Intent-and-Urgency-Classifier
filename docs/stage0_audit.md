@@ -222,7 +222,7 @@ The only remaining Stage 0 gate is explicit owner acceptance. Do not create `v0.
 
 ### 12.1 Rebuild branch
 
-The remote ref `rebuild/stage0-audit-2026-12-24` points to `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`, the documentation commit `docs(stage-0): record final validation evidence`.
+The remote ref `rebuild/stage0-audit-2026-12-24` advanced from validation documentation commit `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982` to a follow-up governance-closeout documentation commit. The remote ref was checked after the update; the owner can see the exact live SHA with `git rev-parse HEAD` after syncing.
 
 ### 12.2 Prototype tag
 

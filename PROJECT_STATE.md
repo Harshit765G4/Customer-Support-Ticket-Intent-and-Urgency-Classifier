@@ -11,7 +11,7 @@
 - Audited `main` commit: `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`
 - Prototype preservation tag: `prototype-final` (already exists locally and remotely; annotated tag resolves to the audited main commit)
 - Rebuild branch: `rebuild/stage0-audit-2026-12-24`
-- Latest rebuild branch HEAD: `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982` (pushed; GitHub Actions run #52 passed)
+- Rebuild branch advanced beyond the validation evidence commit with a governance-closeout documentation update.
 - Previous local working branch at audit time: `stage1/label-guidelines-2026-12-24`
 - Previous local working tree: clean
 - Local Stage 1 branch was four commits behind the refreshed remote branch; local `main` was previously 31 commits behind before fetch.
@@ -63,7 +63,7 @@
 ## Open Stage 0 actions
 
 - [x] Owner checked out the rebuild branch locally.
-- [x] Rebuild branch pushed; remote HEAD verified at `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`.
+- [x] Rebuild branch pushed; remote ref verified after the governance-closeout documentation update.
 - [x] Verify `prototype-final` is an annotated tag resolving to `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`.
 - [x] Run the complete Python test suite locally: 154 passed.
 - [x] Run the frontend production build locally with locked dependencies.
@@ -82,7 +82,7 @@ The technical and governance checks are complete. The owner must explicitly appr
 
 ## Stage 0 validation update — 2026-12-24
 
-**Latest pushed commit:** `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`
+**Validation evidence commit:** `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982` (followed by a governance-closeout documentation update)
 
 ### Completed verification
 
@@ -106,13 +106,15 @@ A full repository Ruff check reported 107 existing findings. The Windows formatt
 
 ### Remaining Stage 0 exit gates
 
-- [ ] Verify current `main` branch protection in GitHub settings.
-- [ ] Verify the existing `prototype-final` tag locally.
-- [ ] Commit and push the final Stage 0 documentation.
-- [ ] Obtain owner approval of the completed Stage 0 report.
-- [ ] Create annotated `v0.1.0` only after all gates and approval.
+- [x] Verify `main` is protected; owner confirms the required pull-request and CI settings.
+- [x] Verify the existing annotated `prototype-final` tag locally and remotely.
+- [x] Commit and push the Stage 0 documentation and governance closeout.
+- [ ] Obtain explicit owner acceptance of the completed Stage 0 report.
+- [ ] Create annotated `v0.1.0` only after owner acceptance.
 
-GitHub Actions run: https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51563135615
+GitHub Actions run #51: https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51563135615
+
+GitHub Actions run #52 (all three jobs passed): https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51564102227
 
 The rebuild branch remains separate from `main`. No existing prototype history or tag has been rewritten.
 
@@ -122,5 +124,5 @@ The rebuild branch remains separate from `main`. No existing prototype history o
 - The owner confirmed the classic protection rule was configured to require pull requests and the three CI checks (`Python tests (3.11)`, `Frontend production build`, and `Repository security checks`), with force pushes and deletion disabled.
 - The connected integration cannot read detailed classic protection settings (HTTP 403); the boolean protection flag and owner confirmation are the available evidence.
 - The remote `prototype-final` annotated tag and local `git cat-file` output both resolve to `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`.
-- Final documentation commit: `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`. GitHub Actions run #52 passed all three jobs.
+- Validation documentation commit: `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`; run #52 passed all three jobs. A subsequent documentation commit records this governance closeout.
 - Stage 0 is ready for owner acceptance. The annotated `v0.1.0` release tag has not been created.
