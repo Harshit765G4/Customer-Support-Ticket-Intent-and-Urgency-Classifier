@@ -1,6 +1,6 @@
 # ADR-0004: Shared-schema tenant isolation with PostgreSQL RLS
 
-**Status:** Proposed — owner review required  
+**Status:** Accepted — owner approval recorded 2026-12-25  
 **Date:** 2026-12-25  
 **Context:** SIQ-ARCH-001
 
@@ -8,7 +8,7 @@
 
 Every company must be isolated from all other companies. The initial deployment should remain operable without one database per customer, while protecting against missing filters, identifier substitution and cross-tenant relationships.
 
-## Decision proposal
+## Decision
 
 Use a **shared PostgreSQL database and shared schema** for the initial release. Every tenant-owned table has a non-null `tenant_id`. Combine:
 
@@ -42,7 +42,8 @@ No tenant-owned table may be added without a tenant-ownership decision and corre
 - Database per tenant: stronger physical separation but greater provisioning/migration/operations overhead for the initial product.
 - Schema per tenant: still creates migration and operational complexity and is not selected for the MVP.
 
-## Review questions
+## Approval record
 
-- Accept shared-schema plus RLS for the first release?
-- Is any customer, compliance or data-residency requirement already known to require dedicated databases?
+- **Owner approval:** 2026-12-25.
+- **Decision status:** Accepted as the Stage 1.2 architecture baseline.
+- **Implementation gate:** This ADR authorizes detailed design only. Concrete schema, API contracts, deployment configuration and implementation tests remain subject to Stage 1.3 review and approval.
