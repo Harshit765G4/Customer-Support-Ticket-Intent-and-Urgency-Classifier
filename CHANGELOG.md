@@ -72,3 +72,14 @@ All notable project changes are documented here. This file tracks product/reposi
 - Added SIQ-API-001 with public route families, internal inference contract, tenant and permission enforcement rules, error semantics, pagination, idempotency and concurrency considerations.
 - The API document remains a review draft. Deferred PRD decisions continue to block finalization of affected routes and schemas.
 - No API implementation or generated OpenAPI contract has been created.
+
+
+### Stage 1.3.1–1.3.3 design review — 2026-12-25
+- Owner approved SIQ-DOM-001 conceptual domain baseline.
+- Owner approved SIQ-DB-001 logical PostgreSQL baseline, including the MVP one-active-preset-role-per-membership simplification.
+- Owner approved SIQ-API-001 logical route inventory and contract conventions.
+- Outstanding PRD decisions remain explicitly deferred; decision-dependent physical schema and API behavior remain provisional.
+
+### Stage 1.3.4 — Physical schema specification draft
+- Added SIQ-PHYS-001 covering proposed PostgreSQL column types, table fields, keys, composite foreign keys, indexes, RLS scope, database roles, immutable evidence privileges and concurrency invariants.
+- SIQ-PHYS-001 is design-only. No executable DDL, Alembic migration, SQLAlchemy model or database mutation was created.
