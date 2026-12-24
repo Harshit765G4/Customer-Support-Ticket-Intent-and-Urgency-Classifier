@@ -186,3 +186,12 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Explicitly carries OD-001, OD-002, OD-004 through OD-010 and OD-012 as unresolved modeling inputs; OD-003 and OD-011 remain resolved per SIQ-DEC-001.
 - Status: Draft for owner review. No schema, DDL, migrations, ORM models or API endpoints created.
 - Next: owner review of the conceptual model, then PostgreSQL logical schema/RLS design.
+
+
+## Stage 1.3.2 PostgreSQL logical design — 2026-12-25
+
+- Drafted docs/architecture/postgresql-logical-design.md (SIQ-DB-001).
+- Covers logical table catalogue, global/tenant/platform ownership, composite tenant-aware key conventions, session-to-membership integrity, RLS policy shape, transaction-local context, DB role separation and DB security test matrix.
+- Explicitly documents that custom-setting RLS does not protect against arbitrary SQL execution as the application runtime role; it is a defense-in-depth control for accidental query-scope errors.
+- This is a provisional design derived from draft SIQ-DOM-001. The conceptual model and logical schema remain awaiting owner review.
+- No SQL DDL, Alembic migration, SQLAlchemy model, database role or API endpoint was created.
