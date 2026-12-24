@@ -4,6 +4,10 @@ All notable project changes are documented here. This file tracks product/reposi
 
 ## [Unreleased]
 
+### Updated
+- Revised SIQ-PHYS-001 to version 0.1.1 after a referential-integrity review: corrected HumanReview taxonomy-version continuity and composite candidate-key ordering, constrained session-rotation references to the same User, and documented restrictive platform-security references.
+- Added a narrowly scoped pre-tenant Membership discovery SELECT policy design; RLS remains enabled and the application-supplied identity-context limitation is explicit. SIQ-PHYS-001 remains a draft pending owner approval.
+
 ### Added
 - Recorded the Stage 0 repository, Git, environment and data audit.
 - Added the root project-state checkpoint for safe hand-offs between sessions.
