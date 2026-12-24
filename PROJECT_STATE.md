@@ -1,7 +1,7 @@
 # SupportIQ — Project State
 
 **Current stage:** Stage 0 — Audit and setup
-**Status:** Validation passed; final governance review and owner acceptance pending
+**Status:** Technical validation complete; main branch protection enabled; awaiting owner acceptance of Stage 0 before release tagging
 **Project owner:** Harshit Garg
 **Canonical repository:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
@@ -11,6 +11,7 @@
 - Audited `main` commit: `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`
 - Prototype preservation tag: `prototype-final` (already exists locally and remotely; annotated tag resolves to the audited main commit)
 - Rebuild branch: `rebuild/stage0-audit-2026-12-24`
+- Latest rebuild branch HEAD: `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982` (pushed; GitHub Actions run #52 passed)
 - Previous local working branch at audit time: `stage1/label-guidelines-2026-12-24`
 - Previous local working tree: clean
 - Local Stage 1 branch was four commits behind the refreshed remote branch; local `main` was previously 31 commits behind before fetch.
@@ -61,25 +62,27 @@
 
 ## Open Stage 0 actions
 
-- [ ] Owner checks out the rebuild branch locally.
-- [ ] Confirm local branch points to the expected remote commit and the working tree is clean.
-- [ ] Confirm tag object type and target commit locally.
-- [ ] Run the Python test suite on Windows/Python 3.11.9 and record results.
-- [ ] Run the frontend production build locally with locked dependencies.
-- [ ] Install and validate pre-commit hooks.
-- [ ] Run a repository secret scan; review findings before establishing any baseline.
-- [ ] Confirm dataset/artifact ignore rules and inspect whether any sensitive files are tracked outside `artifacts/`.
-- [ ] Add/update Stage 0 CI quality checks after measuring the legacy baseline.
-- [ ] Document how to enable branch protection for `main`.
-- [ ] Produce final Stage 0 report and annotated `v0.1.0` tag only after all exit criteria pass.
+- [x] Owner checked out the rebuild branch locally.
+- [x] Rebuild branch pushed; remote HEAD verified at `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`.
+- [x] Verify `prototype-final` is an annotated tag resolving to `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`.
+- [x] Run the complete Python test suite locally: 154 passed.
+- [x] Run the frontend production build locally with locked dependencies.
+- [x] Install and validate pre-commit hooks.
+- [x] Review all three detect-secrets findings; establish and validate `.secrets.baseline`.
+- [x] Confirm `artifacts/` is ignored and no paths under it are tracked in the local checkout.
+- [x] Add CI enforcement for repository secret scanning; all three CI jobs pass.
+- [x] Enable protection on `main`; GitHub branch metadata reports `protected: true`. Owner confirms the rule requires PRs and the three CI checks and blocks force pushes/deletion. The detailed protection endpoint is unavailable to the connected integration.
+- [x] Commit and push the Stage 0 audit documentation.
+- [ ] Obtain explicit owner acceptance of Stage 0.
+- [ ] Create and push annotated `v0.1.0` only after owner acceptance.
 
 ## Next action
 
-Fetch and check out `rebuild/stage0-audit-2026-12-24` locally, then run the prescribed validation commands. Do not start Stage 1 until the owner approves Stage 0.
+The technical and governance checks are complete. The owner must explicitly approve Stage 0. After approval, create annotated `v0.1.0` on the verified rebuild branch head. Do not merge the branch into `main` automatically.
 
 ## Stage 0 validation update — 2026-12-24
 
-**Latest pushed commit:** `510694dbc7033f04f96b24980aa7b4e59e4f3e60`
+**Latest pushed commit:** `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`
 
 ### Completed verification
 
@@ -91,10 +94,11 @@ Fetch and check out `rebuild/stage0-audit-2026-12-24` locally, then run the pres
   - `configs/banking77_mapping.json`
   - `docs/RENDER_DEPLOYMENT.md`
   - `reports/twcs_self_relabel_blind_v2.manifest.json`
-- GitHub Actions run #51 completed successfully:
+- GitHub Actions run #51 completed successfully on commit `510694d`:
   - Python tests (3.11): 154 passed, one deprecation warning.
   - Frontend production build: passed.
   - Repository security checks: passed.
+- GitHub Actions run #52 completed successfully on the final documentation commit `cdf8fcf`; all three jobs passed.
 
 ### Ruff legacy baseline
 
@@ -111,3 +115,12 @@ A full repository Ruff check reported 107 existing findings. The Windows formatt
 GitHub Actions run: https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51563135615
 
 The rebuild branch remains separate from `main`. No existing prototype history or tag has been rewritten.
+
+## Stage 0 governance closeout — 2026-12-24
+
+- GitHub branch metadata for `main` reports `protected: true`.
+- The owner confirmed the classic protection rule was configured to require pull requests and the three CI checks (`Python tests (3.11)`, `Frontend production build`, and `Repository security checks`), with force pushes and deletion disabled.
+- The connected integration cannot read detailed classic protection settings (HTTP 403); the boolean protection flag and owner confirmation are the available evidence.
+- The remote `prototype-final` annotated tag and local `git cat-file` output both resolve to `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`.
+- Final documentation commit: `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`. GitHub Actions run #52 passed all three jobs.
+- Stage 0 is ready for owner acceptance. The annotated `v0.1.0` release tag has not been created.

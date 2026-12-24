@@ -3,7 +3,7 @@
 **Audit date:** 2026-12-24
 **Audit scope:** Remote GitHub repository, remote branch/PR/CI metadata, selected tracked files, and owner-supplied Windows/PowerShell output
 **Audited baseline:** `main` at `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`
-**Status:** Partial completion — local runtime and baseline are evidenced; final local verification remains open.
+**Status:** Technical validation complete; `main` protection enabled; awaiting explicit owner acceptance before release tagging.
 
 ## 1. Repository identity and safety
 
@@ -152,6 +152,7 @@ The rebuild branch now contains:
 | `2af95b2` | Initial Stage 0 audit and development tooling |
 | `9506be4` | Reviewed detect-secrets baseline |
 | `510694d` | GitHub Actions repository security job |
+| `cdf8fcf` | Final validation evidence and audit update |
 
 The branch was pushed successfully to `origin/rebuild/stage0-audit-2026-12-24`.
 
@@ -199,16 +200,44 @@ All three jobs completed successfully:
 Run URL:
 https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51563135615
 
+The subsequent documentation commit `cdf8fcf` triggered run #52. Python tests (3.11), Frontend production build, and Repository security checks all completed successfully:
+https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51564102227
+
 GitHub also emitted Node.js action-runtime deprecation warnings. They did not fail the workflow.
 
 ### 11.5 Current governance status
 
-The initial audit found no main branch protection. A subsequent attempt to verify the branch protection API returned HTTP 403 due to integration permissions. The current GitHub UI setting therefore remains unverified.
+The owner confirmed that a classic branch-protection rule was added for `main`, requiring pull requests and the three CI checks (`Python tests (3.11)`, `Frontend production build`, and `Repository security checks`), with force pushes and deletion disabled.
 
-The repository owner must inspect the `main` branch rules and verify pull-request requirements, all three required CI checks, and restrictions on force pushes and branch deletion.
+GitHub branch metadata now reports `protected: true`. The rulesets API returns an empty list, and the connected integration receives HTTP 403 when reading the detailed classic-protection endpoint. Therefore, the existence of protection is API-confirmed; the exact rule settings are owner-confirmed rather than independently inspected through the API.
 
 ### 11.6 Updated conclusion
 
-The rebuild branch now has a reviewed secret-scanning baseline and a successful three-job CI workflow. Local tests and frontend build also pass. Stage 0 is substantially validated but is not yet accepted: current main branch protection, local prototype tag verification, final documentation commit, and owner approval remain outstanding.
+The rebuild branch has a reviewed secret-scanning baseline, successful local validation, and a successful three-job CI workflow. The owner has confirmed main branch protection; GitHub reports the branch as protected. The existing `prototype-final` annotated tag has been verified locally and remotely. Final documentation is committed and pushed.
 
-Do not create `v0.1.0` or begin Stage 1 until these final gates are completed.
+The only remaining Stage 0 gate is explicit owner acceptance. Do not create `v0.1.0` or begin Stage 1 until that approval is given.
+
+
+## 12. Final closeout verification — 2026-12-24
+
+### 12.1 Rebuild branch
+
+The remote ref `rebuild/stage0-audit-2026-12-24` points to `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`, the documentation commit `docs(stage-0): record final validation evidence`.
+
+### 12.2 Prototype tag
+
+The owner ran `git cat-file -p prototype-final` and `git rev-parse 'prototype-final^{commit}'`. The tag is annotated and resolves to `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`. The remote tag object is `bf7265f0df3cff03ac4d498aa6c3ff62b1e9d07d`. No tag was moved or recreated.
+
+### 12.3 Main protection
+
+The owner confirmed creation of the `main` protection rule with the requested PR, CI status-check, force-push and deletion settings. GitHub branch metadata reports `protected: true`. Detailed classic protection settings remain unreadable to the connected integration (HTTP 403), so exact rule values are owner-confirmed.
+
+### 12.4 Final CI
+
+GitHub Actions run #52 on commit `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982` completed successfully. All three jobs passed: Python tests, frontend production build, and repository security checks.
+
+Run URL: https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51564102227
+
+### 12.5 Remaining approval gate
+
+All recorded technical checks and governance setup are complete. The owner must explicitly accept Stage 0 before the annotated release tag `v0.1.0` is created. The tag has not been created, and Stage 1 has not started.
