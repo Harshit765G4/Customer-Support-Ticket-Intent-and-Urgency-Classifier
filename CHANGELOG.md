@@ -51,3 +51,10 @@ All notable project changes are documented here. This file tracks product/reposi
 ### Stage 1.3
 - Began design-only work for the database model, PostgreSQL tenant isolation/RLS and API contracts.
 - No production schema, migrations, API implementation or frontend feature implementation has been created or approved.
+
+
+## Stage 1.3.1 conceptual domain model — 2026-12-25
+
+- Added draft SIQ-DOM-001 defining conceptual entities, relationships and global/tenant/platform ownership.
+- Added conceptual invariants for identity, membership, tenant isolation, prediction immutability, human review, assignment and audit.
+- Kept unresolved PRD policy choices explicit; physical schema and API contracts remain unapproved.
