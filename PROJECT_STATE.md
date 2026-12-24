@@ -1,8 +1,8 @@
 # SupportIQ — Project State
 
-**Current stage:** Stage 0 — Audit and setup  
-**Status:** In progress; remote bootstrap committed, local checkout and validation pending  
-**Project owner:** Harshit Garg  
+**Current stage:** Stage 0 — Audit and setup
+**Status:** Validation passed; final governance review and owner acceptance pending
+**Project owner:** Harshit Garg
 **Canonical repository:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
 ## Current baseline
@@ -76,3 +76,38 @@
 ## Next action
 
 Fetch and check out `rebuild/stage0-audit-2026-12-24` locally, then run the prescribed validation commands. Do not start Stage 1 until the owner approves Stage 0.
+
+## Stage 0 validation update — 2026-12-24
+
+**Latest pushed commit:** `510694dbc7033f04f96b24980aa7b4e59e4f3e60`
+
+### Completed verification
+
+- Local Python test suite: 154 passed in 18.53 seconds.
+- Local frontend: `npm ci` and `npm run build` completed successfully.
+- Pre-commit configuration validation passed.
+- Repository-wide detect-secrets scan passed using `.secrets.baseline`.
+- Three reviewed findings were classified as false positives:
+  - `configs/banking77_mapping.json`
+  - `docs/RENDER_DEPLOYMENT.md`
+  - `reports/twcs_self_relabel_blind_v2.manifest.json`
+- GitHub Actions run #51 completed successfully:
+  - Python tests (3.11): 154 passed, one deprecation warning.
+  - Frontend production build: passed.
+  - Repository security checks: passed.
+
+### Ruff legacy baseline
+
+A full repository Ruff check reported 107 existing findings. The Windows formatter also encountered a source-range error. Do not mass-apply Ruff fixes or formatting to legacy files. Continue enforcing checks on changed Python files and address existing findings incrementally.
+
+### Remaining Stage 0 exit gates
+
+- [ ] Verify current `main` branch protection in GitHub settings.
+- [ ] Verify the existing `prototype-final` tag locally.
+- [ ] Commit and push the final Stage 0 documentation.
+- [ ] Obtain owner approval of the completed Stage 0 report.
+- [ ] Create annotated `v0.1.0` only after all gates and approval.
+
+GitHub Actions run: https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51563135615
+
+The rebuild branch remains separate from `main`. No existing prototype history or tag has been rewritten.

@@ -1,8 +1,8 @@
 # SupportIQ — Stage 0 Audit Record
 
-**Audit date:** 2026-12-24  
-**Audit scope:** Remote GitHub repository, remote branch/PR/CI metadata, selected tracked files, and owner-supplied Windows/PowerShell output  
-**Audited baseline:** `main` at `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`  
+**Audit date:** 2026-12-24
+**Audit scope:** Remote GitHub repository, remote branch/PR/CI metadata, selected tracked files, and owner-supplied Windows/PowerShell output
+**Audited baseline:** `main` at `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`
 **Status:** Partial completion — local runtime and baseline are evidenced; final local verification remains open.
 
 ## 1. Repository identity and safety
@@ -140,3 +140,75 @@ The initial hook configuration includes whitespace/EOF/YAML/TOML/large-file/priv
 ## 10. Audit conclusion
 
 The existing prototype is a substantial and useful research asset, not a clean SaaS foundation. It should be preserved intact. The rebuild branch is based on the latest audited remote main commit, while the old Stage 1 and WIP branches remain available for reference. Stage 0 is **not yet complete** because local rebuild checkout, local tests/build, full secret scan, CI quality enforcement and branch protection verification are pending.
+
+## 11. Follow-up validation record — 2026-12-24
+
+### 11.1 Additional commits
+
+The rebuild branch now contains:
+
+| Commit | Purpose |
+|---|---|
+| `2af95b2` | Initial Stage 0 audit and development tooling |
+| `9506be4` | Reviewed detect-secrets baseline |
+| `510694d` | GitHub Actions repository security job |
+
+The branch was pushed successfully to `origin/rebuild/stage0-audit-2026-12-24`.
+
+### 11.2 Secret scanning
+
+The owner reviewed all three findings from the tracked repository scan. All three were classified as false positives (`is_secret: false`):
+
+- `configs/banking77_mapping.json` — Hex High Entropy String.
+- `docs/RENDER_DEPLOYMENT.md` — Secret Keyword.
+- `reports/twcs_self_relabel_blind_v2.manifest.json` — Hex High Entropy String, corresponding to a SHA-256 source-file hash.
+
+The reviewed results were saved in `.secrets.baseline`. The owner validated the baseline and ran:
+
+`pre-commit run detect-secrets --all-files`
+
+Result: passed.
+
+This records the three reviewed findings only; it does not claim that all possible credential exposure in the repository's entire Git history has been ruled out.
+
+### 11.3 Local validation
+
+Owner-supplied PowerShell output confirms:
+
+- `python -m pytest -ra`: 154 passed in 18.53 seconds.
+- Frontend `npm ci`: completed successfully.
+- Frontend `npm run build`: completed successfully.
+- Pre-commit hooks passed on the applicable files.
+- `pre-commit validate-config`: passed.
+- `git diff --check`: passed.
+
+A full-repository Ruff run reported 107 legacy findings, and the formatter encountered a Windows source-range crash. No mass auto-fix or repository-wide reformat was applied. Ruff remains useful for changed Python files while legacy findings are handled separately.
+
+### 11.4 GitHub Actions run #51
+
+Commit `510694dbc7033f04f96b24980aa7b4e59e4f3e60` triggered GitHub Actions run #51.
+
+All three jobs completed successfully:
+
+| Job | Result |
+|---|---|
+| Python tests (3.11) | 154 passed; one Starlette/httpx deprecation warning |
+| Frontend production build | Passed |
+| Repository security checks | Passed |
+
+Run URL:
+https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51563135615
+
+GitHub also emitted Node.js action-runtime deprecation warnings. They did not fail the workflow.
+
+### 11.5 Current governance status
+
+The initial audit found no main branch protection. A subsequent attempt to verify the branch protection API returned HTTP 403 due to integration permissions. The current GitHub UI setting therefore remains unverified.
+
+The repository owner must inspect the `main` branch rules and verify pull-request requirements, all three required CI checks, and restrictions on force pushes and branch deletion.
+
+### 11.6 Updated conclusion
+
+The rebuild branch now has a reviewed secret-scanning baseline and a successful three-job CI workflow. Local tests and frontend build also pass. Stage 0 is substantially validated but is not yet accepted: current main branch protection, local prototype tag verification, final documentation commit, and owner approval remain outstanding.
+
+Do not create `v0.1.0` or begin Stage 1 until these final gates are completed.
