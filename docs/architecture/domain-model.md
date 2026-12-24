@@ -2,7 +2,7 @@
 
 **Document ID:** SIQ-DOM-001  
 **Version:** 0.1.0  
-**Status:** Draft for owner review — conceptual design only  
+**Status:** Approved conceptual domain baseline — physical schema remains gated  
 **Stage:** 1.3.1 — Conceptual Domain Model  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-PLAN-001  
 **Prepared:** 2026-12-25
@@ -246,16 +246,23 @@ Some may be added later. Their omission is intentional, not a claim that the pro
 
 ## 9. Review checklist
 
-- [ ] Owner accepts the global identity / tenant membership boundary.
-- [ ] Owner accepts the tenant-owned versus platform-managed ownership map.
-- [ ] Owner accepts immutable PredictionSnapshot and separate HumanReview concepts.
-- [ ] Owner accepts the Assignment history concept and human-confirmation routing default.
-- [ ] Owner accepts separate tenant audit and platform security visibility.
-- [ ] Open PRD decisions affecting entity shape are resolved or explicitly carried forward.
-- [ ] Physical PostgreSQL schema and RLS policy design remains a separate review gate.
+- [x] Owner accepts the global identity / tenant membership boundary.
+- [x] Owner accepts the tenant-owned versus platform-managed ownership map.
+- [x] Owner accepts immutable PredictionSnapshot and separate HumanReview concepts.
+- [x] Owner accepts the Assignment history concept and human-confirmation routing default.
+- [x] Owner accepts separate tenant audit and platform security visibility.
+- [x] Open PRD decisions affecting entity shape are explicitly carried forward in SIQ-DEC-001.
+- [x] Physical PostgreSQL schema and RLS policy design remains a separate review gate.
 
 ## 10. Approval and next step
 
-This is a Stage 1.3 conceptual design proposal. It may be revised during owner review. Once approved, the next artifact will define the logical PostgreSQL model: entity keys, tenant-aware foreign keys, unique constraints, RLS policy patterns, role separation and connection/transaction context. API contracts will follow from those approved domain boundaries.
+The owner approved SIQ-DOM-001 as the conceptual domain baseline on 2026-12-25. The accepted model establishes global identity versus tenant membership, explicit entity ownership, immutable model prediction evidence, separate human review, assignment history and audit visibility boundaries.
 
-No migrations, SQL DDL, application models or endpoints are created by this document.
+Open PRD decisions remain documented and may affect optional entities or lifecycle details. They must be resolved or explicitly excluded before affected physical schema/API contracts are frozen.
+
+## Approval record
+
+- **Owner approval:** 2026-12-25.
+- **Approved scope:** Conceptual entities, ownership domains, relationships and domain invariants in this document.
+- **Not approved:** Physical SQL types/columns, final keys/indexes, RLS policies, migration scripts, ORM models or endpoint implementation.
+- **Next step:** Produce the physical schema specification from this accepted conceptual baseline and the accepted PostgreSQL logical design.
