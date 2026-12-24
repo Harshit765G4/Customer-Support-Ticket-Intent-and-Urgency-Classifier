@@ -2,7 +2,7 @@
 
 **Document ID:** SIQ-API-001  
 **Version:** 0.1.0  
-**Status:** Draft for owner review — logical API contract only  
+**Status:** Approved logical API baseline — decision-dependent routes and final schemas remain gated  
 **Stage:** 1.3.3 — API resource and contract design  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-PLAN-001  
 **Prepared:** 2026-12-25
@@ -373,20 +373,27 @@ A deferred decision may be carried forward as a clearly marked route placeholder
 
 ## 12. Stage 1.3.3 review checklist
 
-- [ ] Owner accepts or revises base path, versioning and media-type conventions.
-- [ ] Owner accepts or revises session and CSRF contract assumptions.
+- [x] Owner accepts the proposed base path, versioning and media-type conventions as the API design baseline.
+- [x] Owner accepts the session and CSRF contract assumptions at the logical design level.
 - [ ] OD-002 login flow is selected before finalizing authentication routes.
-- [ ] Workspace, member and role-management routes reflect approved OD-001/004/005/006 policies.
-- [ ] Ticket create, review, assignment and status transition contracts reflect approved OD-007/008/009 choices.
-- [ ] Error, pagination, idempotency and concurrency behavior are accepted.
-- [ ] Internal inference request/response boundary and failure semantics are accepted.
-- [ ] Tenant and permission requirements are specified for every protected route.
-- [ ] Retention/deletion and MFA/SSO implications are reflected where applicable.
-- [ ] OpenAPI schemas and examples are reconciled with the approved conceptual and logical data models.
-- [ ] Owner explicitly approves the Stage 1.3 API design package.
+- [ ] Workspace, member and role-management routes reflect the final OD-001/004/005/006 policies.
+- [ ] Ticket create, review, assignment and status transition contracts reflect final OD-007/008/009 choices.
+- [x] Error, pagination, idempotency and concurrency behavior are accepted as baseline conventions, with route-specific rules to be finalized.
+- [x] Internal inference request/response boundary and failure semantics are accepted at the logical contract level.
+- [x] Tenant and permission requirements are specified as mandatory checks for every protected route.
+- [ ] Retention/deletion and MFA/SSO implications are finalized for applicable routes.
+- [ ] OpenAPI schemas and examples are reconciled with the final approved physical schema and product decisions.
+- [ ] Owner explicitly approves the final Stage 1.3 API contract package.
 
 ## 13. Approval and next step
 
-- **Status:** Draft for owner review.
-- **Next step:** Review this route inventory together with SIQ-DOM-001 and SIQ-DB-001; resolve OD-001/002/004/005/006/007/008/009/010/012 before freezing the affected contracts.
-- **Implementation:** No endpoint code, Pydantic implementation schemas, generated clients, migrations or database models are authorized by this draft.
+The owner approved SIQ-API-001 as the logical API route-inventory baseline on 2026-12-25. The approval covers route families, public versus internal service boundaries, session/tenant authorization principles, common error and pagination conventions, and the bounded inference/failure contract.
+
+OD-001/002/004/005/006/007/008/009/010/012 remain deferred. Routes and payloads dependent on those choices are illustrative/provisional and are not final contracts.
+
+## Approval record
+
+- **Owner approval:** 2026-12-25.
+- **Approved scope:** Logical resource/route inventory, trust boundaries, common API conventions and internal inference boundary.
+- **Not approved:** Final login flow, decision-dependent route behavior, final Pydantic schemas, generated OpenAPI contract, endpoint code, database models or migrations.
+- **Next step:** Reconcile the physical database specification with the API resource schemas, resolve blockers and request approval of the final Stage 1.3 contract package.
