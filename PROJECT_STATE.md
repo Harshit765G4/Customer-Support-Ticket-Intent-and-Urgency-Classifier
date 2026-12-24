@@ -228,3 +228,12 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - The specification remains **Draft for owner review**. No executable DDL, Alembic migration, SQLAlchemy model, database role, live database change or application feature was created.
 - Baseline verification: GitHub Actions run #92 completed successfully on commit `85833f19228b1af15f4263ddc6c20271de1a6134` (Python tests, frontend build and repository security checks). The documentation revision requires its own CI run.
 - Next: review SIQ-PHYS-001 version 0.1.1, then resolve or explicitly exclude remaining PRD decision dependencies before the physical schema/API freeze.
+
+## Stage 1.3.4 physical schema second-pass review — 2026-12-25
+
+- Advanced SIQ-PHYS-001 to draft version 0.1.2 after a second referential-integrity and concurrency review.
+- Made a direct Tenant-root foreign key mandatory for every tenant-owned table, in addition to composite tenant-aware child references.
+- Added the missing TaxonomyLabel-to-TaxonomyVersion foreign key.
+- Enforced at most one PredictionSnapshot per ClassificationAttempt and documented that successful predictions require intent and urgency labels; child-row existence must be enforced transactionally or by a reviewed deferred constraint mechanism.
+- Tightened the last-active-Owner invariant: all operations capable of removing/demoting/transferring an Owner must serialize on the Tenant root row and re-check the invariant under the lock.
+- SIQ-PHYS-001 remains draft and unapproved; implementation remains blocked pending explicit owner approval and resolution/exclusion of decision-dependent fields.
