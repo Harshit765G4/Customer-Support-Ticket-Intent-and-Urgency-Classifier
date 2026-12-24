@@ -2,7 +2,7 @@
 
 **Document ID:** SIQ-DB-001  
 **Version:** 0.1.0  
-**Status:** Draft for owner review — logical design only  
+**Status:** Approved logical PostgreSQL baseline — physical schema specification remains gated  
 **Stage:** 1.3.2 — PostgreSQL logical model and RLS  
 **Related:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-PLAN-001  
 **Prepared:** 2026-12-25
@@ -316,20 +316,30 @@ OD-003 and OD-011 remain resolved as recorded in SIQ-DEC-001.
 
 ## 11. Stage 1.3.2 review checklist
 
-- [ ] Owner accepts or revises the proposed table catalogue.
-- [ ] Owner accepts or revises global versus tenant-owned table classification.
-- [ ] Owner accepts composite-key and tenant-aware foreign-key conventions.
-- [ ] Owner accepts the session-to-membership integrity proposal.
-- [ ] Owner accepts or revises the single-role-per-membership provisional simplification.
-- [ ] Owner accepts the RLS transaction-local context and its documented limitations.
-- [ ] Owner accepts the database role separation and privilege model.
-- [ ] Owner accepts the immutable prediction/review storage proposal.
-- [ ] Owner accepts the PostgreSQL security test matrix.
-- [ ] OD-001/002/004/005/006/007/008/009/010/012 are resolved or explicitly carried into the API contract stage without freezing affected schema details.
+- [x] Owner accepts the proposed logical table catalogue as a baseline, subject to the decision-dependent tables/fields called out in this document.
+- [x] Owner accepts global versus tenant-owned table classification.
+- [x] Owner accepts composite-key and tenant-aware foreign-key conventions.
+- [x] Owner accepts the session-to-membership integrity proposal as the target integrity rule; exact DDL remains gated.
+- [x] Owner accepts one active preset role per Membership as the MVP logical simplification; multi-role composition, custom tenant roles and per-user overrides remain out of scope unless separately approved.
+- [x] Owner accepts the RLS transaction-local context and its documented limitations.
+- [x] Owner accepts the database role separation and privilege model.
+- [x] Owner accepts immutable prediction/review storage as the logical baseline.
+- [x] Owner accepts the PostgreSQL security test matrix as the test-design baseline.
+- [x] OD-001/002/004/005/006/007/008/009/010/012 remain explicitly carried forward; affected schema details are not frozen.
 
 ## 12. Approval and next step
 
-This document is a provisional logical PostgreSQL design. It may change after review of SIQ-DOM-001 and the outstanding product decisions. The next design artifact should convert accepted parts into a reviewed ERD/table dictionary and then an OpenAPI resource/contract draft. No Alembic migration, SQL DDL, SQLAlchemy model, application database connection or feature endpoint is authorized by this document.
+The owner approved SIQ-DB-001 as the logical PostgreSQL baseline on 2026-12-25, subject to the explicit unresolved decisions and conditional elements listed here. It establishes the logical table catalogue, ownership scopes, tenant-aware composite-key conventions, RLS strategy, transaction-local context, database-role separation and negative test matrix.
+
+OD-001/002/004/005/006/007/008/009/010/012 remain deferred. Tables/columns directly dependent on those decisions must remain conditional and must not be frozen in the physical schema specification until the relevant decision is resolved.
+
+## Approval record
+
+- **Owner approval:** 2026-12-25.
+- **Approved scope:** Logical PostgreSQL entities/table catalogue, ownership, tenant-aware relationship conventions, RLS design principles and database test strategy.
+- **Accepted MVP simplification:** One active preset role per Membership; multi-role, custom tenant roles and per-member permission overrides are not part of this baseline.
+- **Not approved:** Executable DDL, final column SQL types, Alembic migrations, SQLAlchemy models, DB connection implementation or production rollout.
+- **Next step:** Prepare a physical schema specification with conditional sections for unresolved PRD decisions.
 
 ## 13. Technical references
 
