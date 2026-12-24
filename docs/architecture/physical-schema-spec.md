@@ -1,8 +1,8 @@
 # SupportIQ — Physical PostgreSQL Schema Specification
 
 **Document ID:** SIQ-PHYS-001  
-**Version:** 0.1.0  
-**Status:** Draft for owner review — physical specification only, not executable DDL  
+**Version:** 0.1.1  
+**Status:** Draft for owner review — integrity-reviewed specification only; not executable DDL  
 **Stage:** 1.3.4 — Physical schema specification  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-API-001  
 **Prepared:** 2026-12-25
@@ -104,11 +104,15 @@ No plaintext or recoverable temporary password is stored. Password reset/setup t
 
 **Constraints/indexes:**
 - UNIQUE(token_hash).
+- UNIQUE(id, user_id) as the candidate key for same-user session-rotation references.
 - FK user_id -> users(id).
 - Composite FK (active_tenant_id, active_membership_id, user_id) -> memberships(tenant_id, id, user_id).
+- Composite FK (rotated_from_session_id, user_id) -> auth_sessions(id, user_id), ensuring a rotated session references a prior session for the same User.
 - CHECK active_tenant_id and active_membership_id are either both NULL or both NOT NULL.
 - CHECK expires_at > created_at.
+- CHECK rotated_from_session_id IS NULL OR rotated_from_session_id <> id; application logic must additionally prevent longer rotation cycles.
 - Index (user_id, revoked_at, expires_at) for session lifecycle operations.
+- Index (rotated_from_session_id, user_id) for rotation-chain lookups.
 - The exact pre-tenant session state is only needed if OD-002 selects authenticate-then-workspace-selection. The composite nullable membership context supports that option but does not select the UX.
 
 ## 3. Tenant workspace and membership tables
@@ -145,7 +149,7 @@ A workspace slug/handle is intentionally omitted until OD-002 chooses a workspac
 - UNIQUE(tenant_id, user_id) for one membership per user per tenant.
 - FK tenant_id -> tenants(id); FK user_id -> users(id).
 - Index (tenant_id, status), and (user_id, status).
-- RLS enabled; active tenant context must match tenant_id.
+- RLS enabled. Tenant-scoped reads/writes require the active tenant context; a separate, SELECT-only membership-discovery policy may expose only the authenticated User's own membership-directory rows before a tenant is selected. See Section 8.3.
 
 The requirement that every tenant retain at least one active Owner is cross-row and cannot be safely expressed as a normal CHECK constraint. Ownership changes must use a serialized, audited application operation and database locking or another reviewed concurrency-safe enforcement design. Concurrent demotion/removal tests are mandatory.
 
@@ -271,7 +275,7 @@ Constraints/indexes:
 Constraints:
 - Composite FK (tenant_id, ticket_id) -> tickets(tenant_id, id).
 - Composite FK (tenant_id, ticket_id, classification_attempt_id, model_version_id, taxonomy_version_id) -> classification_attempts(tenant_id, ticket_id, id, model_version_id, taxonomy_version_id).
-- UNIQUE(tenant_id, id), UNIQUE(tenant_id, id, taxonomy_version_id), and UNIQUE(tenant_id, id, ticket_id).
+- UNIQUE(tenant_id, id), UNIQUE(tenant_id, id, taxonomy_version_id), and UNIQUE(tenant_id, ticket_id, id).
 - RLS enabled. Normal app runtime receives SELECT/INSERT only; UPDATE/DELETE withheld, subject to future approved retention controls.
 
 `prediction_output_labels`: tenant_id uuid NOT NULL; prediction_snapshot_id uuid NOT NULL; taxonomy_version_id uuid NOT NULL; label_family text NOT NULL; taxonomy_label_id uuid NOT NULL; raw_score double precision NULL.
@@ -287,13 +291,14 @@ Department output may be absent/null until OD-009 settles the authoritative depa
 
 ### 6.4 `human_reviews` and `human_review_labels`
 
-`human_reviews`: id uuid PK; tenant_id uuid NOT NULL; ticket_id uuid NOT NULL; prediction_snapshot_id uuid NOT NULL; reviewer_membership_id uuid NOT NULL; decision text NOT NULL; reason text NULL; created_at timestamptz NOT NULL.
+`human_reviews`: id uuid PK; tenant_id uuid NOT NULL; ticket_id uuid NOT NULL; prediction_snapshot_id uuid NOT NULL; taxonomy_version_id uuid NOT NULL; reviewer_membership_id uuid NOT NULL; decision text NOT NULL; reason text NULL; created_at timestamptz NOT NULL.
 
 Constraints:
 - Composite FK (tenant_id, ticket_id) -> tickets(tenant_id, id).
-- Composite FK (tenant_id, ticket_id, prediction_snapshot_id) -> prediction_snapshots(tenant_id, ticket_id, id), ensuring the reviewed prediction belongs to the reviewed ticket.
+- Composite FK (tenant_id, ticket_id, prediction_snapshot_id) -> prediction_snapshots(tenant_id, ticket_id, id), ensuring the reviewed prediction belongs to the reviewed ticket. The parent candidate key is UNIQUE(tenant_id, ticket_id, id), in the same column order.
+- Composite FK (tenant_id, prediction_snapshot_id, taxonomy_version_id) -> prediction_snapshots(tenant_id, id, taxonomy_version_id), ensuring the review retains the exact taxonomy version used by its prediction.
 - Composite FK (tenant_id, reviewer_membership_id) -> memberships(tenant_id, id).
-- Add UNIQUE(tenant_id, id) to support child review-label references.
+- UNIQUE(tenant_id, id) and UNIQUE(tenant_id, id, taxonomy_version_id) to support tenant-scoped and taxonomy-consistent child references.
 - CHECK decision IN ('accept','correct','override') after the review decision vocabulary is approved.
 - RLS enabled; append-only runtime privileges.
 
@@ -324,7 +329,9 @@ Constraints:
 
 Proposed fields: id uuid PK, user_id uuid NULL, session_id uuid NULL, event_code text NOT NULL, occurred_at timestamptz NOT NULL, request_id text NULL, safe_metadata jsonb NOT NULL.
 
-This is restricted platform security data, not tenant audit data. Retention and FK deletion behavior must be aligned with OD-010; no cascade that silently destroys required security evidence is assumed.
+This is restricted platform security data, not tenant audit data.
+
+**Constraints:** FK `user_id` -> `users(id)` and FK `session_id` -> `auth_sessions(id)`. Both columns are nullable. Use restrictive/no-action deletion behavior pending OD-010; do not cascade-delete security evidence. The final deletion/anonymization procedure must explicitly reconcile identity erasure with security-event retention.
 
 ## 8. Tenant isolation and RLS specification
 
@@ -336,16 +343,31 @@ RLS is required on every tenant-owned table in Sections 3–7, including conditi
 
 For every tenant-owned table:
 
-- SELECT visibility is restricted to the server-derived transaction tenant.
+- SELECT visibility is restricted to the server-derived transaction tenant, except for the narrowly scoped pre-tenant membership-discovery SELECT policy described in Section 8.3.
 - INSERT and UPDATE checks require the new row tenant to equal the active transaction tenant.
 - DELETE, if granted at all, is similarly scoped and limited by approved lifecycle policy.
-- Missing/empty tenant context returns no tenant rows and rejects writes.
-- Tenant IDs are not accepted from browser input as authority.
-- Every policy is tested against each table and each relevant SQL command.
+- Missing/empty tenant context returns no tenant rows and rejects writes; missing authenticated-user context also denies membership discovery.
+- Tenant IDs and authenticated-user context are never accepted from browser input as authority.
+- Every policy is tested against each table and each relevant SQL command, including policy-combination behavior for Membership.
 
 The policy expression may use a transaction-local PostgreSQL setting (for example, an application tenant context value), but it must not be described as independent identity proof. It does not defend against arbitrary SQL execution under a compromised runtime DB role.
 
-### 8.3 Roles and privileges
+### 8.3 Membership-context bootstrap (pre-tenant discovery)
+
+The application may need to list a User's own Memberships before an active tenant context exists, particularly if OD-002 selects authenticate-then-workspace-selection. This is not a reason to bypass RLS or to grant broad access to the global membership table.
+
+- Keep RLS enabled on `memberships`.
+- Add a dedicated `FOR SELECT` policy that permits a row only when its `user_id` matches a transaction-local authenticated-user context set by the server after validating the opaque `auth_sessions` token. This is an own-membership discovery path, not a general tenant-read policy.
+- Restrict the pre-tenant query/read model to the minimum membership-directory fields required to choose a workspace (at minimum membership id, tenant id and membership status). Do not expose invitations, role grants, ticket data or another User's membership rows through this path.
+- Keep tenant-scoped Membership policies separate. Once a Membership is selected and validated, ordinary tenant-scoped access still requires the active tenant context and applicable permissions.
+- The discovery policy applies to SELECT only. INSERT, UPDATE and DELETE must continue to require the active tenant policy and their ordinary authorization checks.
+- PostgreSQL permissive policies combine with OR semantics. The discovery policy therefore intentionally adds visibility only for the authenticated User's own Membership rows; it must not be copied to other tenant-owned tables.
+- Missing/empty authenticated-user context returns no discovery rows. The server must never accept the user id or tenant id from browser input as authority.
+- Test the discovery path with two Users and multiple Tenants, including attempts to enumerate another User's Memberships and attempts to read tickets or role assignments before tenant selection.
+
+The authenticated-user context is still application-supplied transaction context. Like the tenant GUC, it is not independent identity proof and does not protect against arbitrary SQL execution under a compromised `app_runtime` role. It is a narrowly scoped bootstrap path for correctly authenticated application requests and a defense against accidental unscoped reads. Any future SECURITY DEFINER helper or view used for this flow must have a fixed safe search path, no dynamic SQL, a minimal return shape and explicit ownership/execute privileges.
+
+### 8.4 Roles and privileges
 
 | Role | Expected use | Required properties |
 |---|---|---|
@@ -396,6 +418,12 @@ OD-003 is resolved by ADR-0007. OD-011 is resolved for MVP with cross-tenant mod
 **Freeze rule:** do not freeze the physical schema or generate migrations for a decision-dependent entity/field until its PRD decision is resolved or explicitly excluded with rationale. It is acceptable to approve stable portions and leave affected portions conditional.
 
 ## 11. Stage 1.3.4 review checklist
+
+**Integrity-review amendments in version 0.1.1 (still pending owner approval):**
+- Composite foreign-key target columns are specified in the same order as their referenced candidate keys; in particular, HumanReview references PredictionSnapshot by (tenant_id, ticket_id, id).
+- HumanReview stores the PredictionSnapshot taxonomy_version_id and exposes a matching candidate key for HumanReviewLabel.
+- AuthSession rotation references are same-User constrained; platform security events have explicit restrictive references to their User and Session where present.
+- Membership discovery before tenant selection is a SELECT-only, own-User RLS policy, not a bypass role or general cross-tenant read.
 
 - [ ] Owner accepts or revises common PostgreSQL types and timestamp conventions.
 - [ ] Owner accepts global identity/session column and key proposals.
