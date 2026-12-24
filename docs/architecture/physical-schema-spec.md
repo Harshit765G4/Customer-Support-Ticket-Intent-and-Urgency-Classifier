@@ -271,7 +271,7 @@ Constraints/indexes:
 Constraints:
 - Composite FK (tenant_id, ticket_id) -> tickets(tenant_id, id).
 - Composite FK (tenant_id, ticket_id, classification_attempt_id, model_version_id, taxonomy_version_id) -> classification_attempts(tenant_id, ticket_id, id, model_version_id, taxonomy_version_id).
-- UNIQUE(tenant_id, id) and UNIQUE(tenant_id, id, taxonomy_version_id).
+- UNIQUE(tenant_id, id), UNIQUE(tenant_id, id, taxonomy_version_id), and UNIQUE(tenant_id, id, ticket_id).
 - RLS enabled. Normal app runtime receives SELECT/INSERT only; UPDATE/DELETE withheld, subject to future approved retention controls.
 
 `prediction_output_labels`: tenant_id uuid NOT NULL; prediction_snapshot_id uuid NOT NULL; taxonomy_version_id uuid NOT NULL; label_family text NOT NULL; taxonomy_label_id uuid NOT NULL; raw_score double precision NULL.
@@ -291,16 +291,16 @@ Department output may be absent/null until OD-009 settles the authoritative depa
 
 Constraints:
 - Composite FK (tenant_id, ticket_id) -> tickets(tenant_id, id).
-- Composite FK (tenant_id, prediction_snapshot_id) -> prediction_snapshots(tenant_id, id).
+- Composite FK (tenant_id, ticket_id, prediction_snapshot_id) -> prediction_snapshots(tenant_id, ticket_id, id), ensuring the reviewed prediction belongs to the reviewed ticket.
 - Composite FK (tenant_id, reviewer_membership_id) -> memberships(tenant_id, id).
-- Candidate composite uniqueness to support child FKs and ensure prediction belongs to the same ticket.
+- Add UNIQUE(tenant_id, id) to support child review-label references.
 - CHECK decision IN ('accept','correct','override') after the review decision vocabulary is approved.
 - RLS enabled; append-only runtime privileges.
 
 `human_review_labels`: tenant_id uuid NOT NULL; human_review_id uuid NOT NULL; taxonomy_version_id uuid NOT NULL; label_family text NOT NULL; taxonomy_label_id uuid NOT NULL.
 
 Constraints:
-- Composite FK to the parent HumanReview.
+- Composite FK (tenant_id, human_review_id, taxonomy_version_id) -> human_reviews(tenant_id, id, taxonomy_version_id).
 - Composite FK (taxonomy_version_id, taxonomy_label_id, label_family) -> taxonomy_labels(taxonomy_version_id, id, label_family).
 - UNIQUE(tenant_id, human_review_id, label_family) for initial single-label-per-family behavior.
 - Initial design keeps reviewed labels on the prediction's taxonomy version; re-mapping across taxonomy versions requires explicit design.
