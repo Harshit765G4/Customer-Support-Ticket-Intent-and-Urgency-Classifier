@@ -66,3 +66,9 @@ All notable project changes are documented here. This file tracks product/reposi
 - Defined tenant-aware composite key/FK conventions, RLS and transaction-pool lifecycle proposal, database role separation and PostgreSQL security test matrix.
 - Documented the residual limitation of application-supplied transaction-local tenant context.
 - No executable schema, migrations, ORM models or endpoints added.
+
+
+### Stage 1.3.3 — API route inventory draft
+- Added SIQ-API-001 with public route families, internal inference contract, tenant and permission enforcement rules, error semantics, pagination, idempotency and concurrency considerations.
+- The API document remains a review draft. Deferred PRD decisions continue to block finalization of affected routes and schemas.
+- No API implementation or generated OpenAPI contract has been created.
