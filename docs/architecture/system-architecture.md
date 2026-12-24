@@ -375,7 +375,7 @@ No cloud provider is selected in this architecture draft.
 | Sensitive ticket data or credentials exposed through logs/telemetry | Redaction, data minimization, no credential/token logging, and an approved retention/deletion policy before production. |
 | Background work executes outside the originating tenant's authority | Any future job must carry an explicit tenant context, revalidate membership/authorization and be idempotent/audited. |
 
-This is the accepted architecture-level threat baseline, not a substitute for a detailed threat-model review of the final routes, schema, infrastructure and deployment. Stage 1.3 must convert these scenarios into concrete controls and tests before implementation approval.
+These scenarios and controls are a proposed threat baseline derived from the accepted architecture. They must be reviewed against the final routes, schema, infrastructure and deployment during Stage 1.3. Concrete control details and tests are not approved for implementation until the Stage 1.3 exit gate.
 
 ### 13.3 Security test strategy
 
@@ -433,7 +433,7 @@ OD-003 is resolved by ADR-0007: one global User identity with globally unique no
 - [x] Inference boundary and failure behavior are accepted.
 - [x] Async processing is deferred until a concrete durable-workflow need exists.
 - [x] Remaining PRD open decisions are assigned to Stage 1.3 with explicit dispositions.
-- [x] Architecture-level threat baseline and security test strategy are accepted; route/schema-specific threat validation is a Stage 1.3 deliverable.
+- [x] Architecture security test categories are accepted; detailed threat-model validation against the Stage 1.3 schema, routes and infrastructure is deferred to Stage 1.3.
 - [x] Stage 1.3 database/API design scope is agreed.
 
 Approval of the architecture does not approve the final table schema, RLS policies, migration scripts or API request/response contracts. Those remain Stage 1.3 deliverables.
