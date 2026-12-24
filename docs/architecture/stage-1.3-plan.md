@@ -92,7 +92,7 @@ Resolve OD-010. Carry the accepted OD-011 MVP default (cross-tenant training OFF
 
 ### 3.6 API contract
 
-Produce a resource/route inventory and typed request/response schema for:
+Use the draft route inventory in [SIQ-API-001](api-contract.md) as the starting point. Reconcile it against the reviewed conceptual model, logical PostgreSQL model and resolved PRD decisions before freezing request/response schemas. Produce typed request/response schemas for:
 
 - Health and service metadata.
 - Registration/workspace discovery and activation.
@@ -105,6 +105,15 @@ Produce a resource/route inventory and typed request/response schema for:
 - Audit events and dashboards only to the extent needed by the MVP.
 
 For each route specify method/path, authentication requirement, permission code, tenant scope, input schema, response schema, validation/error behavior, pagination, idempotency and concurrency rules. Keep the OpenAPI contract as the source for frontend types.
+
+### 3.7 API route inventory and review
+
+- Review `docs/architecture/api-contract.md` for public and internal route boundaries.
+- Resolve workspace discovery (OD-002) before finalizing login/session route contracts.
+- Validate that every tenant-scoped route derives tenant context from the server-side session and checks the active Membership and permission.
+- Define error, pagination, idempotency and concurrency behavior consistently.
+- Reconcile the inference contract and failure behavior with the approved inference boundary; preserve a ticket when inference fails.
+- Keep route and schema decisions affected by deferred PRD items explicitly provisional.
 
 ## 4. Stage 1.3 exit criteria
 
