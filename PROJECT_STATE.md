@@ -216,3 +216,15 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Drafted SIQ-PHYS-001 at docs/architecture/physical-schema-spec.md. It describes proposed physical PostgreSQL types, columns, keys, constraints, indexes, RLS and role boundaries without executable SQL.
 - No DDL, Alembic migrations, SQLAlchemy models, live DB changes, Pydantic endpoint schemas, or application features have been created.
 - Next action: resolve product decisions that block physical schema/API freeze; owner-review SIQ-PHYS-001; then produce final OpenAPI schemas and executable DDL only after a separate explicit approval.
+
+
+## Stage 1.3.4 physical schema integrity review — 2026-12-25
+
+- Revised `docs/architecture/physical-schema-spec.md` (SIQ-PHYS-001) from draft version 0.1.0 to draft version 0.1.1.
+- Corrected HumanReview taxonomy-version continuity: `human_reviews.taxonomy_version_id` now binds to the same PredictionSnapshot taxonomy version, and the review exposes the matching composite candidate key for `human_review_labels`.
+- Corrected the PredictionSnapshot candidate-key ordering used by the HumanReview-to-PredictionSnapshot composite foreign key.
+- Added same-User AuthSession rotation integrity and explicit restrictive references from platform security events to their User and Session.
+- Documented a pre-tenant membership-discovery SELECT policy limited to the authenticated User's own Membership rows. The policy does not bypass RLS; its application-supplied identity context retains the documented SQL-injection limitation.
+- The specification remains **Draft for owner review**. No executable DDL, Alembic migration, SQLAlchemy model, database role, live database change or application feature was created.
+- Baseline verification: GitHub Actions run #92 completed successfully on commit `85833f19228b1af15f4263ddc6c20271de1a6134` (Python tests, frontend build and repository security checks). The documentation revision requires its own CI run.
+- Next: review SIQ-PHYS-001 version 0.1.1, then resolve or explicitly exclude remaining PRD decision dependencies before the physical schema/API freeze.
