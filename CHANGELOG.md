@@ -58,3 +58,11 @@ All notable project changes are documented here. This file tracks product/reposi
 - Added draft SIQ-DOM-001 defining conceptual entities, relationships and global/tenant/platform ownership.
 - Added conceptual invariants for identity, membership, tenant isolation, prediction immutability, human review, assignment and audit.
 - Kept unresolved PRD policy choices explicit; physical schema and API contracts remain unapproved.
+
+
+## Stage 1.3.2 PostgreSQL logical design — 2026-12-25
+
+- Added draft SIQ-DB-001 with a logical table catalogue and data ownership classifications.
+- Defined tenant-aware composite key/FK conventions, RLS and transaction-pool lifecycle proposal, database role separation and PostgreSQL security test matrix.
+- Documented the residual limitation of application-supplied transaction-local tenant context.
+- No executable schema, migrations, ORM models or endpoints added.
