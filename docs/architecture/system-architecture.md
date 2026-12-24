@@ -2,13 +2,13 @@
 
 **Document ID:** SIQ-ARCH-001  
 **Version:** 0.1.0  
-**Status:** Draft for owner review — proposed architecture, not approved for implementation  
+**Status:** Approved architecture baseline — Stage 1.3 database/API contracts remain gated  
 **Related PRD:** [SIQ-PRD-001](../product/PRD.md)  
 **Stage:** 1.2 — System Architecture  
 **Last updated:** 2026-12-25  
 **Branch:** `stage1/product-architecture-2026-12-24`
 
-> The owner approved the PRD baseline on 2026-12-25. This document turns those product requirements into a proposed system design. Every ADR linked below is proposed until the owner explicitly accepts or changes it. This document does not authorize feature implementation.
+> The owner approved this architecture baseline and all eight ADRs on 2026-12-25. This approval authorizes Stage 1.3 detailed design only. It does not approve final database tables, migrations, API contracts, production deployment, model release or feature implementation.
 
 ## 1. Architecture goals
 
@@ -121,7 +121,7 @@ Modules should own their business rules and repositories. Cross-module access sh
 
 ## 4. Identity, membership and tenant resolution
 
-### 4.1 Proposed identity model — requires ADR approval
+### 4.1 Accepted identity model — ADR-0007
 
 Recommended design: separate a global login identity from a tenant membership.
 
@@ -131,9 +131,9 @@ Recommended design: separate a global login identity from a tenant membership.
 - One person may have memberships in more than one tenant.
 - Roles and permissions are evaluated in the active membership context, not globally.
 
-This model makes cross-company membership possible without duplicating credentials. It is a proposal; PRD decisions OD-002 and OD-003 remain open until approved.
+This model makes cross-company membership possible without duplicating credentials. ADR-0007 is accepted and resolves OD-003. The exact workspace-discovery interaction remains deferred under OD-002 for Stage 1.3.
 
-### 4.2 Proposed login flow
+### 4.2 Target login flow (OD-002 interaction detail deferred)
 
 1. User submits a workspace slug/code or follows a tenant-specific login URL.
 2. API resolves the active tenant and normalizes the supplied email or phone identifier.
@@ -346,7 +346,38 @@ No cloud provider is selected in this architecture draft.
 - Model version and taxonomy version appear in prediction/audit metadata.
 - Backup/restore exercises and retention enforcement are production-readiness gates.
 
-## 13. Security test strategy
+## 13. Architecture threat model and security test strategy
+
+### 13.1 Assets and trust boundaries
+
+**Primary assets:** tenant ticket content and attachments; user identities and credentials; sessions; tenant memberships, roles and permissions; immutable predictions and human reviews; audit records; model/taxonomy versions; application secrets and database credentials.
+
+**Trust boundaries:**
+
+- The browser and user-supplied request data are untrusted.
+- The public edge/reverse proxy is the boundary into the application network.
+- The application API is the policy-enforcement point for authentication, tenant context and authorization.
+- PostgreSQL is a separate trust boundary; the runtime application role is deliberately less privileged than the migration/owner role.
+- The inference service is an internal service boundary and is not directly reachable from the browser.
+- Any future worker, object storage or reporting export path is a separate boundary and must carry/revalidate tenant scope.
+
+### 13.2 Architecture-level threat scenarios and controls
+
+| Threat scenario | Required design control |
+|---|---|
+| Tenant spoofing or insecure direct object reference | Derive tenant context from the authenticated server-side session; require active membership; never trust a client-selected tenant ID as authorization. |
+| Missing tenant filter or cross-tenant relationship | Tenant-scoped repositories, tenant-aware foreign keys/uniqueness, PostgreSQL RLS, and negative cross-tenant tests. |
+| Tenant context leaks through pooled DB connections | Transaction-local tenant context, cleanup at transaction end, runtime role without RLS bypass, and pooled-connection isolation tests. |
+| Session theft, fixation, CSRF or credential guessing | Opaque server-side sessions, hashed tokens, Secure/HttpOnly/SameSite cookies, CSRF protection, rotation/revocation and rate limits. |
+| Privilege escalation or removal of the last Owner | Default-deny permission checks on the API, server-enforced role scope, Owner invariants and audited ownership changes. |
+| Malformed or adversarial ticket input / invalid model output | Request size and schema validation, bounded inference calls, response-schema validation, safe failure state and human review. |
+| Inference service exposure or unnecessary data disclosure | Private service networking, service authentication, no browser access, minimum required ticket payload, and no inference authorization decisions. |
+| Sensitive ticket data or credentials exposed through logs/telemetry | Redaction, data minimization, no credential/token logging, and an approved retention/deletion policy before production. |
+| Background work executes outside the originating tenant's authority | Any future job must carry an explicit tenant context, revalidate membership/authorization and be idempotent/audited. |
+
+This is the accepted architecture-level threat baseline, not a substitute for a detailed threat-model review of the final routes, schema, infrastructure and deployment. Stage 1.3 must convert these scenarios into concrete controls and tests before implementation approval.
+
+### 13.3 Security test strategy
 
 Architecture-level test categories:
 
@@ -361,47 +392,60 @@ Architecture-level test categories:
 - Inference response schema/taxonomy validation and failure fallback.
 - Review audit preserves original prediction and human correction.
 
-## 14. Proposed architecture decision records
+## 14. Accepted architecture decision records
 
-The following ADRs are individual proposals and require owner review:
+All eight ADRs below were approved by the owner on 2026-12-25. Detailed implementation contracts remain Stage 1.3 deliverables.
 
-| ADR | Decision topic | Proposed outcome |
+| ADR | Accepted decision |
 |---|---|---|
-| [ADR-0001](decisions/ADR-0001-modular-monolith.md) | Core backend shape | Modular monolith |
-| [ADR-0002](decisions/ADR-0002-frontend-spa.md) | Frontend architecture | React/TypeScript SPA |
-| [ADR-0003](decisions/ADR-0003-postgresql.md) | Primary data store | PostgreSQL + SQLAlchemy + Alembic |
-| [ADR-0004](decisions/ADR-0004-tenant-isolation.md) | Tenant isolation | Shared DB/schema, tenant keys, composite constraints and RLS |
-| [ADR-0005](decisions/ADR-0005-browser-authentication.md) | Browser authentication | Opaque server-side sessions in secure cookies |
-| [ADR-0006](decisions/ADR-0006-inference-boundary.md) | Model runtime boundary | Separate internal inference container |
-| [ADR-0007](decisions/ADR-0007-identity-membership.md) | User identity model | Global identity plus tenant memberships |
-| [ADR-0008](decisions/ADR-0008-async-processing.md) | Async infrastructure | Defer broker/worker until required |
+| [ADR-0001](decisions/ADR-0001-modular-monolith.md) | Modular monolith for the core API |
+| [ADR-0002](decisions/ADR-0002-frontend-spa.md) | React/TypeScript SPA |
+| [ADR-0003](decisions/ADR-0003-postgresql.md) | PostgreSQL + SQLAlchemy + Alembic |
+| [ADR-0004](decisions/ADR-0004-tenant-isolation.md) | Shared DB/schema, tenant keys, composite constraints and RLS |
+| [ADR-0005](decisions/ADR-0005-browser-authentication.md) | Opaque server-side sessions in secure cookies |
+| [ADR-0006](decisions/ADR-0006-inference-boundary.md) | Separate internal inference container |
+| [ADR-0007](decisions/ADR-0007-identity-membership.md) | Global identity plus tenant memberships; OD-002 login UX deferred |
+| [ADR-0008](decisions/ADR-0008-async-processing.md) | Defer broker/worker until a concrete need exists |
 
-## 15. Open decisions carried from the PRD
+## 15. PRD decision disposition and Stage 1.3 deferrals
 
-These items must be resolved in the architecture review or explicitly deferred with a rationale:
+The owner accepted the architecture package on 2026-12-25. The decision log at [Stage 1.2 decision disposition](decision-log.md) is authoritative for each inherited PRD decision. OD-003 and the MVP default for OD-011 are resolved. The remaining decisions are explicitly assigned to Stage 1.3; they are not silently assumed to be approved.
 
-- OD-001: registration policy and workspace verification.
-- OD-002 / OD-003: tenant-aware login and global-versus-tenant-scoped identities.
-- OD-004 / OD-005: who can grant admin roles, multiple Owners and ownership transfer.
-- OD-006: temporary credential issuance and delivery.
-- OD-007: first ticket intake method.
-- OD-008: recommendation versus automatic ticket assignment.
-- OD-009: canonical department list and taxonomy ownership.
-- OD-010: PII/ticket retention and deletion.
-- OD-011: customer data opt-in for model improvement (default off).
-- OD-012: MFA/SSO scope for first release.
+- OD-001: defer registration policy and workspace verification to Stage 1.3.
+- OD-002: defer the precise workspace-discovery/login interaction to Stage 1.3.
+- OD-004 / OD-005: defer the detailed role matrix, Admin grant boundaries, co-Owner policy and transfer workflow to Stage 1.3.
+- OD-006: defer activation-link delivery and account recovery details to Stage 1.3.
+- OD-007: defer confirmation of the first ticket-intake method to Stage 1.3.
+- OD-008: defer the detailed recommendation/assignment state transition to Stage 1.3; preserve human confirmation as the safe MVP default.
+- OD-009: defer canonical department values and taxonomy ownership/versioning details to Stage 1.3.
+- OD-010: defer retention and deletion schedule to Stage 1.3; production use remains blocked until approved.
+- OD-012: defer MFA/SSO scope to Stage 1.3; do not implement either without an explicit decision.
+
+OD-003 is resolved by ADR-0007: one global User identity with globally unique normalized and verified email/phone identifiers, linked to tenant-scoped memberships. OD-011 is resolved for the MVP with cross-tenant model-improvement training OFF by default.
 
 ## 16. Stage 1.2 acceptance criteria
 
-- [ ] Owner approves the modular monolith and service boundaries.
-- [ ] Owner approves frontend and deployment boundaries.
-- [ ] Tenant identity and login-resolution proposal is accepted or replaced.
-- [ ] Tenant isolation approach (application scoping, database constraints, RLS) is accepted or revised.
-- [ ] Authentication/session model is accepted or revised.
-- [ ] Inference boundary and failure behavior are accepted or revised.
-- [ ] Async processing scope is accepted or explicitly deferred.
-- [ ] PRD open decisions are resolved or assigned to Stage 1.3 with explicit deferrals.
-- [ ] Threat model and security test plan are accepted.
-- [ ] Stage 1.3 database/API design scope is agreed.
+- [x] Owner approves the modular monolith and service boundaries.
+- [x] Owner approves frontend and deployment boundaries.
+- [x] Tenant identity model is accepted; OD-002 login-discovery UX is explicitly deferred.
+- [x] Tenant isolation approach (application scoping, database constraints, RLS) is accepted.
+- [x] Authentication/session model is accepted; detailed identity-provider scope is deferred.
+- [x] Inference boundary and failure behavior are accepted.
+- [x] Async processing is deferred until a concrete durable-workflow need exists.
+- [x] Remaining PRD open decisions are assigned to Stage 1.3 with explicit dispositions.
+- [x] Architecture-level threat baseline and security test strategy are accepted; route/schema-specific threat validation is a Stage 1.3 deliverable.
+- [x] Stage 1.3 database/API design scope is agreed.
 
-Approval of the architecture will not itself approve the final table schema or API contract. Those remain Stage 1.3 deliverables.
+Approval of the architecture does not approve the final table schema, RLS policies, migration scripts or API request/response contracts. Those remain Stage 1.3 deliverables.
+
+## 17. Architecture approval record
+
+| Field | Value |
+|---|---|
+| Document | SIQ-ARCH-001 |
+| Approved status | Approved architecture baseline |
+| Owner approval date | 2026-12-25 |
+| ADRs accepted | ADR-0001 through ADR-0008 |
+| Next stage | Stage 1.3 — Database Model and API Contract Design |
+| Implementation authorization | Not granted; design work only |
+
