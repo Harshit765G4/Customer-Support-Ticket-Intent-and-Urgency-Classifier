@@ -1,6 +1,6 @@
 # ADR-0002: React and TypeScript single-page application
 
-**Status:** Proposed — owner review required  
+**Status:** Accepted — owner approval recorded 2026-12-25  
 **Date:** 2026-12-25  
 **Context:** SIQ-ARCH-001
 
@@ -8,7 +8,7 @@
 
 SupportIQ is an authenticated operational workspace with interactive ticket queues, role-aware navigation, review tools, dashboards and administrative forms. The PRD specifies React, TypeScript, Vite and Tailwind CSS.
 
-## Decision proposal
+## Decision
 
 Use a **React + TypeScript SPA**, built with Vite and styled with Tailwind CSS. Treat the browser as an untrusted client: all tenant and permission enforcement remains in FastAPI.
 
@@ -31,7 +31,8 @@ Use typed API contracts generated or validated from the backend OpenAPI schema. 
 
 No credentials or session tokens in localStorage. Authentication is proposed through secure HttpOnly cookies; see ADR-0005.
 
-## Review questions
+## Approval record
 
-- Is a SPA acceptable instead of server-rendered pages?
-- Is Tailwind CSS the approved styling system?
+- **Owner approval:** 2026-12-25.
+- **Decision status:** Accepted as the Stage 1.2 architecture baseline.
+- **Implementation gate:** This ADR authorizes detailed design only. Concrete schema, API contracts, deployment configuration and implementation tests remain subject to Stage 1.3 review and approval.
