@@ -1,6 +1,6 @@
 # ADR-0006: Separate internal inference service
 
-**Status:** Proposed — owner review required  
+**Status:** Accepted — owner approval recorded 2026-12-25  
 **Date:** 2026-12-25  
 **Context:** SIQ-ARCH-001
 
@@ -8,7 +8,7 @@
 
 The ML runtime has different packages, memory use, startup behavior and scaling needs from user, permission and ticket-management requests. Model failures must not corrupt or lose tickets.
 
-## Decision proposal
+## Decision
 
 Run inference in a **separate internal Python service/container** with a versioned request/response contract. The FastAPI application remains responsible for authentication, tenant authorization, ticket persistence, prediction persistence and human-review state. The inference service is not directly reachable from the browser and does not make tenant authorization decisions.
 
@@ -31,7 +31,8 @@ For one-ticket triage, begin with a bounded synchronous call. On timeout, servic
 
 Store immutable prediction snapshots with model version and taxonomy version. Never call the public prototype demo for real customer data. The existing model is not production-approved until its data, licensing, evaluation and calibration gates pass.
 
-## Review questions
+## Approval record
 
-- Accept a separate container from the first MVP?
-- Should the first local runtime use CPU-only inference?
+- **Owner approval:** 2026-12-25.
+- **Decision status:** Accepted as the Stage 1.2 architecture baseline.
+- **Implementation gate:** This ADR authorizes detailed design only. Concrete schema, API contracts, deployment configuration and implementation tests remain subject to Stage 1.3 review and approval.
