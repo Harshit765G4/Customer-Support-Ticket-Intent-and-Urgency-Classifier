@@ -1,7 +1,7 @@
 # SupportIQ — Project State
 
-**Current stage:** Stage 0 — Audit and setup
-**Status:** Technical validation complete; main branch protection enabled; awaiting owner acceptance of Stage 0 before release tagging
+**Current stage:** Stage 1 — Product Requirements, Architecture and Database Design
+**Status:** Stage 0 completed and released as annotated tag `v0.1.0`; Stage 1 not yet started
 **Project owner:** Harshit Garg
 **Canonical repository:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
@@ -11,7 +11,7 @@
 - Audited `main` commit: `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`
 - Prototype preservation tag: `prototype-final` (already exists locally and remotely; annotated tag resolves to the audited main commit)
 - Rebuild branch: `rebuild/stage0-audit-2026-12-24`
-- Rebuild branch advanced beyond the validation evidence commit with a governance-closeout documentation update.
+- Stage 0 release tag: `v0.1.0` (annotated; tag object `07d93404c415c7974ad71469d8e1b43b8b4cb16e`; target commit `063f283fcef5601577bd5129ec23c27085add6ba`).
 - Previous local working branch at audit time: `stage1/label-guidelines-2026-12-24`
 - Previous local working tree: clean
 - Local Stage 1 branch was four commits behind the refreshed remote branch; local `main` was previously 31 commits behind before fetch.
@@ -58,27 +58,25 @@
 3. Base the rebuild branch on audited remote `main`, not the stale local Stage 1 checkout.
 4. Treat all existing data/model artifacts as reference material until their provenance, licence and quality are re-approved.
 5. Do not use the public prototype deployment for real customer data.
-6. Continue to Stage 1 only after Stage 0 exit evidence is complete and the owner approves.
+6. Stage 0 is approved and closed as `v0.1.0`; begin Stage 1 as a separate, gated milestone.
 
-## Open Stage 0 actions
+## Stage 0 acceptance checklist
 
-- [x] Owner checked out the rebuild branch locally.
-- [x] Rebuild branch pushed; remote ref verified after the governance-closeout documentation update.
-- [x] Verify `prototype-final` is an annotated tag resolving to `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`.
-- [x] Run the complete Python test suite locally: 154 passed.
-- [x] Run the frontend production build locally with locked dependencies.
-- [x] Install and validate pre-commit hooks.
-- [x] Review all three detect-secrets findings; establish and validate `.secrets.baseline`.
-- [x] Confirm `artifacts/` is ignored and no paths under it are tracked in the local checkout.
-- [x] Add CI enforcement for repository secret scanning; all three CI jobs pass.
-- [x] Enable protection on `main`; GitHub branch metadata reports `protected: true`. Owner confirms the rule requires PRs and the three CI checks and blocks force pushes/deletion. The detailed protection endpoint is unavailable to the connected integration.
-- [x] Commit and push the Stage 0 audit documentation.
-- [ ] Obtain explicit owner acceptance of Stage 0.
-- [ ] Create and push annotated `v0.1.0` only after owner acceptance.
+- [x] Repository, Git history and prototype preservation audit completed.
+- [x] Local Python test suite: 154 passed.
+- [x] Local frontend dependency install and production build passed.
+- [x] Pre-commit configuration and applicable hooks passed.
+- [x] Three detect-secrets findings reviewed and recorded in `.secrets.baseline`.
+- [x] Repository-wide secret-scanning CI job added and passed.
+- [x] All three GitHub Actions jobs passed on the Stage 0 release target.
+- [x] `main` branch protection enabled; owner confirmed required pull-request and CI settings and restrictions on force pushes/deletion.
+- [x] Existing `prototype-final` annotated tag preserved and verified.
+- [x] Stage 0 explicitly approved by the owner.
+- [x] Annotated `v0.1.0` created and pushed.
 
 ## Next action
 
-The technical and governance checks are complete. The owner must explicitly approve Stage 0. After approval, create annotated `v0.1.0` on the verified rebuild branch head. Do not merge the branch into `main` automatically.
+Begin Stage 1 — Product Requirements, Architecture and Database Design. Stage 1 has not started yet. Keep `main` untouched until a reviewed pull request is ready.
 
 ## Stage 0 validation update — 2026-12-24
 
@@ -104,13 +102,9 @@ The technical and governance checks are complete. The owner must explicitly appr
 
 A full repository Ruff check reported 107 existing findings. The Windows formatter also encountered a source-range error. Do not mass-apply Ruff fixes or formatting to legacy files. Continue enforcing checks on changed Python files and address existing findings incrementally.
 
-### Remaining Stage 0 exit gates
+### Stage 0 exit-gate outcome
 
-- [x] Verify `main` is protected; owner confirms the required pull-request and CI settings.
-- [x] Verify the existing annotated `prototype-final` tag locally and remotely.
-- [x] Commit and push the Stage 0 documentation and governance closeout.
-- [ ] Obtain explicit owner acceptance of the completed Stage 0 report.
-- [ ] Create annotated `v0.1.0` only after owner acceptance.
+All Stage 0 exit gates were completed and the owner approved the stage. The annotated `v0.1.0` tag was created and pushed.
 
 GitHub Actions run #51: https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51563135615
 
@@ -126,3 +120,20 @@ The rebuild branch remains separate from `main`. No existing prototype history o
 - The remote `prototype-final` annotated tag and local `git cat-file` output both resolve to `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`.
 - Validation documentation commit: `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982`; run #52 passed all three jobs. A subsequent documentation commit records this governance closeout.
 - Stage 0 is ready for owner acceptance. The annotated `v0.1.0` release tag has not been created.
+
+
+## Stage 0 release record — 2026-12-24
+
+- **Release:** `v0.1.0`
+- **Tag type:** Annotated Git tag
+- **Tag object SHA:** `07d93404c415c7974ad71469d8e1b43b8b4cb16e`
+- **Tagged commit:** `063f283fcef5601577bd5129ec23c27085add6ba`
+- **Tag message:** SupportIQ Stage 0: repository audit and development foundation
+- **Remote ref:** `refs/tags/v0.1.0`
+- **Owner approval:** Explicitly granted.
+- **CI evidence:** Run #54 passed Python tests, frontend production build, and repository security checks on the tagged commit.
+- **Prototype preservation:** `prototype-final` remains unchanged and resolves to `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`.
+- **Main branch:** Remains unchanged at the audited baseline; branch protection is enabled.
+- **GitHub Release page:** Not created; this closeout publishes the annotated Git tag only.
+
+Stage 0 is closed. Stage 1 is the next milestone and has not started.

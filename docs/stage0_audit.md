@@ -3,7 +3,7 @@
 **Audit date:** 2026-12-24
 **Audit scope:** Remote GitHub repository, remote branch/PR/CI metadata, selected tracked files, and owner-supplied Windows/PowerShell output
 **Audited baseline:** `main` at `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`
-**Status:** Technical validation complete; `main` protection enabled; awaiting explicit owner acceptance before release tagging.
+**Status:** Stage 0 complete and released as annotated tag `v0.1.0`; Stage 1 not yet started.
 
 ## 1. Repository identity and safety
 
@@ -213,9 +213,9 @@ GitHub branch metadata now reports `protected: true`. The rulesets API returns a
 
 ### 11.6 Updated conclusion
 
-The rebuild branch has a reviewed secret-scanning baseline, successful local validation, and a successful three-job CI workflow. The owner has confirmed main branch protection; GitHub reports the branch as protected. The existing `prototype-final` annotated tag has been verified locally and remotely. Final documentation is committed and pushed.
+The rebuild branch has a reviewed secret-scanning baseline, successful local validation, and a successful three-job CI workflow. The owner confirmed main branch protection; GitHub branch metadata reports `protected: true`. The existing `prototype-final` annotated tag was preserved and verified. The owner explicitly approved Stage 0, and the annotated `v0.1.0` tag was subsequently created and pushed.
 
-The only remaining Stage 0 gate is explicit owner acceptance. Do not create `v0.1.0` or begin Stage 1 until that approval is given.
+Stage 0 is closed. Stage 1 is the next milestone and has not started.
 
 
 ## 12. Final closeout verification — 2026-12-24
@@ -238,6 +238,45 @@ GitHub Actions run #52 on commit `cdf8fcf01a5aeed02b995bf1b6f865a7e9926982` comp
 
 Run URL: https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51564102227
 
-### 12.5 Remaining approval gate
+### 12.5 Release outcome
 
-All recorded technical checks and governance setup are complete. The owner must explicitly accept Stage 0 before the annotated release tag `v0.1.0` is created. The tag has not been created, and Stage 1 has not started.
+The owner approved Stage 0. The annotated tag `v0.1.0` was created locally and pushed to `origin`. The tag object is `07d93404c415c7974ad71469d8e1b43b8b4cb16e`, and it points to commit `063f283fcef5601577bd5129ec23c27085add6ba`. The tag is verified locally and remotely.
+
+Stage 0 is closed. The GitHub Release page was not created; only the annotated Git tag was published. Stage 1 has not started.
+
+
+## 13. Stage 0 release publication — 2026-12-24
+
+### 13.1 Owner approval
+
+The owner explicitly approved closing Stage 0 and creating the annotated release tag `v0.1.0`.
+
+### 13.2 Tag verification
+
+Owner-supplied local Git output and remote GitHub reference checks confirm:
+
+| Property | Verified value |
+|---|---|
+| Tag | `v0.1.0` |
+| Type | Annotated tag (`tag`) |
+| Tag object SHA | `07d93404c415c7974ad71469d8e1b43b8b4cb16e` |
+| Tagged object type | Commit |
+| Tagged commit SHA | `063f283fcef5601577bd5129ec23c27085add6ba` |
+| Remote ref | `refs/tags/v0.1.0` |
+| Tag message | SupportIQ Stage 0: repository audit and development foundation |
+
+The remote peeled ref `refs/tags/v0.1.0^{}` resolves to `063f283fcef5601577bd5129ec23c27085add6ba`. No force update or replacement was performed.
+
+### 13.3 Preserved references and branch state
+
+- Existing `prototype-final` annotated tag remains at its original tag object and target commit.
+- `main` remains at the audited baseline commit `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`.
+- The `main` branch reports `protected: true`; detailed rule settings are owner-confirmed.
+- The Stage 0 release tag points to the rebuild branch snapshot, not `main`.
+- Only a Git tag was published; no GitHub Release page was created.
+
+### 13.4 Stage transition
+
+Stage 0 — Repository Audit and Setup — is formally closed as `v0.1.0`.
+
+Next: Stage 1 — Product Requirements, Architecture and Database Design. Stage 1 has not started.
