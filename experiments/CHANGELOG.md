@@ -82,3 +82,19 @@ Full annotation and privacy validation pending.
 - GitHub Actions run: 154 tests passed; frontend production build passed.
 - CI run: https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier/actions/runs/51427574433
 - The 50-record blind human calibration exercise has not yet been performed. Model/data quality thresholds remain unverified until genuine records are independently double-labelled and agreement is measured.
+
+## 2026-12-24 — Fresh 50-ticket blind guideline calibration tooling
+
+### Method
+- Added a builder for two independent annotator workbooks from a fresh, unlabelled TWCS candidate pool prepared by the existing inbound-only preparation pipeline.
+- Excludes ticket IDs, conversation IDs and normalized text duplicates present in the prior 200-row pilot.
+- Restricts the sample to one message per conversation and uses a reproducible random seed.
+- Applies the shared PII masker plus the documented role-linked name and vehicle-identifier patterns.
+- Exports the same 50 tickets to separately shuffled Reviewer 1 and Reviewer 2 workbooks under annotation guideline v2.0.0.
+- Keeps the canonical admin master and selection manifest separate from the reviewer folders.
+- Rejects candidate pools containing any pre-existing human labels or AI suggestions and refuses to overwrite output directories.
+
+### Important limitation
+- The repository does not contain the raw TWCS data or the prior 200-row pilot files. The builder is committed, but no actual 50-record workbooks have been generated in this repository session.
+- The user must run the workflow locally with the licensed raw file and actual previous pilot path, manually inspect residual PII, and distribute reviewer folders separately.
+- The historical 50-row overlap and same-annotator self-relabel remain historical evidence only; neither is substituted for the new two-rater v2.0.0 calibration.
