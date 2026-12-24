@@ -20,4 +20,5 @@ repos:
     rev: v1.5.0
     hooks:
       - id: detect-secrets
-        exclude: (^frontend/package-lock\.json$|^.*\.lock$)
+        args: ["--baseline", ".secrets.baseline"]
+        exclude: '(^\.secrets\.baseline$|^frontend/package-lock\.json$|^.*\.lock$)'
