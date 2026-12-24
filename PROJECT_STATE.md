@@ -205,3 +205,14 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Explicitly preserves deferred decisions (including OD-002 login discovery) and does not freeze affected routes or request/response schemas.
 - No OpenAPI implementation, Pydantic schemas, API endpoint code, database models or migrations have been created.
 - Next action: owner review SIQ-DOM-001, SIQ-DB-001 and SIQ-API-001 as a connected design package; resolve decision-dependent areas before final contract approval.
+
+
+## Stage 1.3 design approvals — 2026-12-25
+
+- Owner approved SIQ-DOM-001 as the conceptual domain baseline.
+- Owner approved SIQ-DB-001 as the logical PostgreSQL baseline, including the one-active-preset-role-per-membership MVP simplification.
+- Owner approved SIQ-API-001 as the logical API route-inventory baseline and common contract conventions.
+- Decision-dependent route behavior and schema details remain deferred as captured in SIQ-DEC-001; final Stage 1.3 API/schema package is not yet approved.
+- Drafted SIQ-PHYS-001 at docs/architecture/physical-schema-spec.md. It describes proposed physical PostgreSQL types, columns, keys, constraints, indexes, RLS and role boundaries without executable SQL.
+- No DDL, Alembic migrations, SQLAlchemy models, live DB changes, Pydantic endpoint schemas, or application features have been created.
+- Next action: resolve product decisions that block physical schema/API freeze; owner-review SIQ-PHYS-001; then produce final OpenAPI schemas and executable DDL only after a separate explicit approval.
