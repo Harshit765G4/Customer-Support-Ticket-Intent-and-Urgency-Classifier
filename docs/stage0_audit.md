@@ -1,0 +1,142 @@
+# SupportIQ — Stage 0 Audit Record
+
+**Audit date:** 2026-12-24  
+**Audit scope:** Remote GitHub repository, remote branch/PR/CI metadata, selected tracked files, and owner-supplied Windows/PowerShell output  
+**Audited baseline:** `main` at `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`  
+**Status:** Partial completion — local runtime and baseline are evidenced; final local verification remains open.
+
+## 1. Repository identity and safety
+
+| Item | Observed result |
+|---|---|
+| Repository | `Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier` |
+| Visibility | Public |
+| Default branch | `main` |
+| Archived | No |
+| Owner access | Admin, maintain, push and pull reported |
+| Main protection | Not enabled at audit time |
+| Main HEAD | `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0` |
+| Existing remote branches | 9 observed |
+| Pull requests | 8 observed; all merged |
+| Remote release tags | No prior version tags found before the prototype preservation tag |
+
+The local fetch completed successfully. The local Stage 1 branch remained clean and was four commits behind its remote tracking branch. Local `main` had previously been 31 commits behind remote main. No merge, reset, rebase or force-push was performed.
+
+## 2. Prototype preservation
+
+The owner-supplied Git output confirms that `prototype-final` already exists locally and remotely. The remote annotated tag object is `bf7265f0df3cff03ac4d498aa6c3ff62b1e9d07d`; its peeled commit is `8d9dc3b5d33517349e30ef8fd42dfabc5deb32f0`.
+
+The tag must not be recreated, moved or overwritten. The owner also has a local backup branch `backup/review-safety-multilabel-pre-rebase-245bebf` at `245bebf`; its name indicates WIP status and two failing tests. Preserve it as a reference and do not merge it without a separate review.
+
+A new remote branch, `rebuild/stage0-audit-2026-12-24`, was created from `main` at the audited baseline. No existing branch was deleted or rewritten.
+
+## 3. Local environment
+
+Verified from the owner's PowerShell output:
+
+| Component | Observed |
+|---|---|
+| OS | Windows 10 |
+| Active Python | 3.11.9 |
+| Repository Python declaration | 3.11.11 |
+| pip | 26.3.1 |
+| PyTorch | 2.14.1+cu126 |
+| CUDA available | Yes |
+| PyTorch CUDA runtime | 12.6 |
+| GPU | NVIDIA GeForce GTX 1650 |
+| GPU memory | 4 GB |
+| Node.js | 22.17.1 |
+| npm | 10.9.2 |
+| Docker | 29.8.2 |
+| Docker Compose | 5.6.0 |
+| C: free space | 101,539,254,272 bytes (about 94.5 GiB) |
+
+The GPU is available for memory-constrained experimentation. Training configuration must still be validated against actual model memory use; max sequence length 128, small per-device batches and gradient accumulation remain the initial constraints.
+
+The local Python patch version differs from the repository/CI declaration. Align to 3.11.11 or deliberately update and validate the declared baseline before calling the environment reproducible.
+
+## 4. Repository structure and current product state
+
+The audited `main` tree has 151 entries (132 files) and contains:
+
+- `configs/`: taxonomy and source-label mappings.
+- `data/`: raw/interim/processed placeholders and governance guidance.
+- `docs/`: data/model cards, annotation guidance, decisions, audits and technical notes.
+- `experiments/`: model experiment records and a separate experiment changelog.
+- `frontend/`: React + Vite application using JSX and CSS.
+- `src/data/`: preparation, annotation and evaluation utilities.
+- `src/models/`: TF-IDF, DistilBERT and multi-label experimentation.
+- `src/serving/`: prediction and decision logic.
+- `src/api/`: local FastAPI inference API.
+- `tests/`: Python test suite.
+- `.github/workflows/ci.yml`: Python test and frontend build jobs.
+
+Absent from the audited root tree: `PROJECT_STATE.md`, `CHANGELOG.md`, `.pre-commit-config.yaml`, `Dockerfile`, Docker Compose manifests, `alembic.ini`, TypeScript config and Tailwind config.
+
+The currently deployed UI talks directly to a Hugging Face Gradio Space. The README explicitly warns that the Space is public and is not an authenticated multi-tenant service. The local FastAPI path is separate. Neither path provides the requested company workspace authentication and server-side RBAC product.
+
+## 5. CI evidence
+
+The latest observed GitHub Actions run on the audited main commit was run #38:
+
+- Python 3.11.11 job: 154 tests passed in 11.17 seconds.
+- Frontend production build: completed successfully.
+- One Starlette/httpx deprecation warning was emitted by the Python test job.
+- GitHub warned that existing actions were targeting Node.js 20, which is being deprecated by the hosted runner.
+
+These results are remote CI evidence only. They do not prove that the owner's local Windows environment passes the same suite.
+
+## 6. Data, licensing and local artifacts
+
+The owner's local listing shows source and derived files under `artifacts/`: TWCS CSV, pilot/annotation files, Banking77 mapping audit exports, adjudication queues, error-analysis exports and a TF-IDF joblib file.
+
+The owner ran `git ls-files artifacts` and received no tracked paths. `git check-ignore -v artifacts/twcs.csv` confirmed that the root `.gitignore` rule `/artifacts/` excludes that path.
+
+Preserve the local artifacts. Do not copy, commit or publish them as part of the rebuild. Before any reuse, check exact file provenance, licence, privacy, annotation status, data hashes, and whether the artifact is derived from a non-commercial source.
+
+Known project data limitations from tracked documentation:
+
+- TWCS is recorded as CC BY-NC-SA 4.0; commercial reuse/derivative model rights require a specific rights review.
+- Banking77 is recorded as CC BY 4.0, but its mapping to SupportIQ's four-intent taxonomy remains provisional; it provides no urgency targets and no dedicated complaint class.
+- The existing V3 model combines provisional Banking77 candidate mappings with AI-assisted TWCS training candidates.
+- The existing validation subset is not a frozen, independently adjudicated gold test set.
+- Critical urgency has no training or validation examples in the documented V3 experiment.
+- The existing model is experimental and every prediction is marked for human review; softmax outputs are not calibrated probabilities.
+
+Do not claim production ML readiness or use the old model for commercial deployment based on the current evidence.
+
+## 7. Git and governance gaps
+
+- `main` was not protected at audit time.
+- The existing CI has tests/build checks but does not yet install/run the new pre-commit quality configuration.
+- Root project-state and release changelog tracking were missing.
+- Secret scanning and a reviewed baseline have not yet been executed locally.
+- No Docker/Compose or PostgreSQL migration system exists in the audited tree.
+
+Branch protection must require pull requests and successful CI checks once the quality job names are final. Configure this in GitHub repository settings before production development relies on it.
+
+## 8. Stage 0 work recorded in the rebuild branch
+
+- Created `rebuild/stage0-audit-2026-12-24` from audited `main`.
+- Added this audit record.
+- Added root `PROJECT_STATE.md` and `CHANGELOG.md`.
+- Added pinned development tooling and pre-commit hooks.
+
+The initial hook configuration includes whitespace/EOF/YAML/TOML/large-file/private-key checks, Ruff lint/format, and detect-secrets. A full repository scan and reviewed baseline are still required. Do not treat installation of a scanner as proof that the repository is clean.
+
+## 9. Remaining exit gates
+
+- Check out the rebuild branch locally and verify the exact commit ancestry.
+- Verify `prototype-final` is an annotated tag and resolves to the audited main commit.
+- Install `requirements-dev.txt` and install the Git hooks.
+- Run the complete Python test suite and frontend production build locally.
+- Run and review secret scanning across the repository; resolve any real findings before creating a baseline.
+- Verify no sensitive data/model artifacts are tracked outside ignored paths.
+- Add CI enforcement for the validated quality hooks.
+- Enable main branch protection and document required checks.
+- Update this report with local command evidence.
+- Create the annotated Stage 0 release tag `v0.1.0` only after the exit gates pass and the owner approves the stage.
+
+## 10. Audit conclusion
+
+The existing prototype is a substantial and useful research asset, not a clean SaaS foundation. It should be preserved intact. The rebuild branch is based on the latest audited remote main commit, while the old Stage 1 and WIP branches remain available for reference. Stage 0 is **not yet complete** because local rebuild checkout, local tests/build, full secret scan, CI quality enforcement and branch protection verification are pending.
