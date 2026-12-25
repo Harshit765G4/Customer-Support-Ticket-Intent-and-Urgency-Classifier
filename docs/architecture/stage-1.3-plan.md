@@ -1,7 +1,7 @@
 # SupportIQ — Stage 1.3 Plan: Database Model and API Contract Design
 
 **Document ID:** SIQ-PLAN-001  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Status:** Design plan — owner-approved stage scope  
 **Stage:** 1.3  
 **Architecture baseline:** SIQ-ARCH-001, approved 2026-12-25
@@ -57,7 +57,7 @@ Specify:
 
 ### 3.3 Authentication and authorization contracts
 
-Resolve OD-001, OD-002, OD-004, OD-005, OD-006 and OD-012 before freezing auth/tenancy contracts. Define:
+Carry the owner-approved OD-001/002/004/005/006/012 MVP policies into the detailed auth/tenancy contracts. Define:
 
 - Company registration and workspace verification.
 - Login workspace discovery and active-tenant selection.
@@ -65,14 +65,14 @@ Resolve OD-001, OD-002, OD-004, OD-005, OD-006 and OD-012 before freezing auth/t
 - Member invitation, activation, password setup/reset and recovery.
 - Membership lifecycle and suspension.
 - Role presets, permission codes, Owner/Admin limits and transfer invariants.
-- Whether MFA/SSO is in the first implementation scope.
+- TOTP enrollment/challenge/recovery, encrypted factor-secret storage, hash-only recovery codes and session assurance for Owner/Admin; enterprise SSO/SAML/OIDC is deferred.
 - Session creation, renewal, revocation, expiry and CSRF behavior.
 
 ### 3.4 Ticket and classification contracts
 
-Resolve OD-007, OD-008 and OD-009 before freezing ticket APIs. Define:
+Carry the approved manual-intake and human-confirmed-assignment policies into ticket/classification contracts. Define:
 
-- Single-ticket intake and any approved import/API intake.
+- Authenticated manual single-ticket creation only; no CSV/bulk/public-email/external/customer-facing intake in the MVP.
 - Ticket lifecycle and assignment state machine.
 - Intent, urgency and department taxonomy with stable identifiers and versions.
 - Prediction schema, model/taxonomy version fields, confidence/uncertainty representation and failure state.
@@ -82,7 +82,7 @@ Resolve OD-007, OD-008 and OD-009 before freezing ticket APIs. Define:
 
 ### 3.5 Privacy and governance contracts
 
-Resolve OD-010. Carry the accepted OD-011 MVP default (cross-tenant training OFF) into data-flow and model-governance designs. Define:
+Carry the approved OD-010 governance decision and the OD-011 cross-tenant-training OFF default into data-flow and model-governance designs. Define:
 
 - PII minimization and fields prohibited from logs.
 - Ticket, attachment, prediction, review and audit retention.
@@ -92,7 +92,7 @@ Resolve OD-010. Carry the accepted OD-011 MVP default (cross-tenant training OFF
 
 ### 3.6 API contract
 
-Use the draft route inventory in [SIQ-API-001](api-contract.md) as the starting point. Reconcile it against the reviewed conceptual model, logical PostgreSQL model and resolved PRD decisions before freezing request/response schemas. Produce typed request/response schemas for:
+Use the updated logical route inventory SIQ-API-001 v0.2.0 in [api-contract.md](api-contract.md) as the starting point. Reconcile it against SIQ-DOM-001 v0.2.0, SIQ-DB-001 v0.2.0 and SIQ-PHYS-001 v0.1.3 before freezing request/response schemas. Produce typed request/response schemas for:
 
 - Health and service metadata.
 - Registration/workspace discovery and activation.
@@ -106,38 +106,45 @@ Use the draft route inventory in [SIQ-API-001](api-contract.md) as the starting 
 
 For each route specify method/path, authentication requirement, permission code, tenant scope, input schema, response schema, validation/error behavior, pagination, idempotency and concurrency rules. Keep the OpenAPI contract as the source for frontend types.
 
-### 3.8 Physical PostgreSQL schema specification
-
-SIQ-PHYS-001 version 0.1.2 is approved as the physical schema specification baseline. It defines proposed column types, keys, constraints, indexes, RLS scope and runtime/migration privileges. Decision-dependent fields, tables and indexes remain conditional. Do not generate DDL or Alembic migrations until the relevant product-decision blockers are resolved or explicitly excluded and a separate implementation stage is authorized.
-
 ### 3.7 API route inventory and review
 
 - Review `docs/architecture/api-contract.md` for public and internal route boundaries.
-- Resolve workspace discovery (OD-002) before finalizing login/session route contracts.
+- Confirm that the authenticate-first-then-select flow and pre-tenant session restrictions are consistently applied in login/session route contracts.
 - Validate that every tenant-scoped route derives tenant context from the server-side session and checks the active Membership and permission.
 - Define error, pagination, idempotency and concurrency behavior consistently.
 - Reconcile the inference contract and failure behavior with the approved inference boundary; preserve a ticket when inference fails.
-- Keep route and schema decisions affected by deferred PRD items explicitly provisional.
+- Keep OD-009 catalogue-dependent label schemas and OD-010 retention/deletion-dependent lifecycle contracts explicitly provisional.
+
+### 3.8 Physical PostgreSQL schema specification
+
+SIQ-PHYS-001 v0.1.2 remains the approved physical schema specification baseline. SIQ-PHYS-001 v0.1.3 is a draft revision that incorporates the owner-approved MVP policies for workspace registration, authenticate-first workspace selection, verified-email setup links, TOTP MFA, multi-Owner enforcement and human-confirmed assignment. The revision remains under owner review; no DDL or Alembic migration is permitted without approval of the revision and a separately authorized implementation stage.
 
 ### 3.9 Product decision proposal review
 
-The owner approved SIQ-DP-001 version 0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/008/012 are recorded as resolved MVP decisions. OD-009 taxonomy governance is approved but the actual catalogue remains pending; OD-010's mandatory data-class retention schedule is approved but concrete periods and applicable privacy/legal review remain a production-use blocker. Update affected designs before final API/schema freeze.
+The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/008/012 are resolved MVP policies; OD-009 taxonomy governance and structure is approved but the actual catalogue/mappings remain pending; OD-010 requires a data-class retention schedule but concrete periods/triggers and privacy/legal review remain a production-use blocker.
 
 ## 4. Stage 1.3 exit criteria
 
-- [ ] PRD decisions required for schema/API are resolved or explicitly excluded with rationale.
-- [x] Conceptual ER diagram, entity dictionary and ownership boundaries approved as the conceptual baseline.
+- [x] Owner-approved MVP policy decisions OD-001/002/004/005/006/007/008/012 recorded in SIQ-DEC-001 v0.2.0 and PRD v0.2.0.
+- [ ] OD-009 actual canonical taxonomy labels, department catalogue/mappings and effective catalogue version approved.
+- [ ] OD-010 concrete retention periods/triggers, deletion/anonymization, legal-hold, backup/export and tenant-termination policy approved with applicable privacy/legal review.
+- [x] Conceptual ER diagram, entity dictionary and ownership boundaries approved; SIQ-DOM-001 v0.2.0 updated for owner-approved decisions.
 - [x] Global and tenant-owned data boundaries are explicit.
-- [x] Logical tenant-aware key, constraint and RLS design approved; physical DDL remains gated.
-- [x] Physical PostgreSQL schema specification SIQ-PHYS-001 v0.1.2 approved by the owner on 2026-12-25; decision-dependent schema details remain conditional.
-- [x] Runtime/migration database-role model reviewed and approved as a design baseline; executable grants remain gated.
-- [ ] Authentication, workspace-discovery and session contracts reviewed.
-- [ ] Role/permission matrix and Owner invariants reviewed.
-- [ ] Ticket lifecycle, taxonomy, prediction and human-review contracts reviewed.
-- [x] Logical API route inventory and contract conventions approved; final request/response schemas remain gated.
-- [ ] Decision-dependent routes and final request/response schemas reviewed.
-- [ ] Privacy, retention and deletion decisions reviewed.
+- [x] Logical tenant-aware key, constraint and RLS design approved; SIQ-DB-001 v0.2.0 updated for owner-approved decisions.
+- [x] SIQ-PHYS-001 v0.1.2 approved as the original physical schema specification baseline.
+- [ ] SIQ-PHYS-001 v0.1.3 reviewed and approved as the decision-aligned physical schema revision.
+- [x] Runtime/migration DB-role model approved as a design baseline; executable grants remain gated.
+- [x] Authenticate-first-then-select workspace discovery, approval-gated workspace onboarding, verified-email setup and Owner/Admin MFA direction reflected in auth/API design.
+- [ ] Final authentication/session/TOTP enrollment, recovery, revocation and session-assurance contracts and tests reviewed.
+- [ ] Granular role-to-permission matrix, Admin limits, Owner recovery authority and concurrent ownership tests reviewed.
+- [x] Manual single-ticket intake and model-recommendation-only/human-assignment policies reflected in domain, database and API design.
+- [ ] Ticket lifecycle/review/assignment state machine and final taxonomy-dependent prediction/review label schemas reviewed.
+- [x] SIQ-API-001 v0.2.0 logical route direction updated for owner-approved MVP policies.
+- [ ] Final request/response schemas, validation/error behavior, examples and generated OpenAPI reviewed.
+- [ ] Privacy, retention/deletion and production-data governance package approved.
 - [ ] PostgreSQL integration and cross-tenant security-test plan reviewed.
-- [ ] Owner explicitly approves the Stage 1.3 design package.
+- [ ] Owner explicitly approves the final Stage 1.3 design package.
+
+**Only after Stage 1.3 approval and a separate implementation-stage authorization** may the project create executable migrations, backend endpoints, frontend features or deployable product behavior.
 
 **Only after Stage 1.3 approval** may a separate implementation stage create migrations, backend endpoints, frontend features or deployable product behavior.
