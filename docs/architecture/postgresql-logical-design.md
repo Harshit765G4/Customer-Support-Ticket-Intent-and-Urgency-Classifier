@@ -2,12 +2,12 @@
 
 **Document ID:** SIQ-DB-001  
 **Version:** 0.2.0  
-**Status:** Approved logical PostgreSQL baseline updated for owner-approved MVP decisions — physical schema revision remains under review  
+**Status:** Approved logical PostgreSQL baseline v0.2.0 — physical schema revision remains under review  
 **Stage:** 1.3.2 — PostgreSQL logical model and RLS  
 **Related:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-PLAN-001  
 **Prepared:** 2026-12-25
 
-> This proposal is derived from the approved architecture and the draft conceptual domain model. SIQ-DOM-001 has not yet been approved by the owner. This document is therefore provisional and must be reconciled with the conceptual-model review. It is not executable DDL, an Alembic migration, an ORM implementation, or authorization code. No physical schema is authorized for implementation.
+> This approved logical design is derived from the owner-approved system architecture and SIQ-DOM-001 conceptual domain model. Version 0.2.0 incorporates the separately approved MVP product decisions recorded in SIQ-DEC-001. It establishes logical table groups, ownership boundaries, tenant-aware key conventions, RLS strategy and database security tests. It remains a logical design, not executable DDL, an Alembic migration, an ORM implementation or authorization code; physical details remain subject to SIQ-PHYS-001 review.
 
 ## 1. Goals and non-goals
 
