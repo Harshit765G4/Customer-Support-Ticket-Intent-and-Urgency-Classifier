@@ -108,7 +108,7 @@ For each route specify method/path, authentication requirement, permission code,
 
 ### 3.8 Physical PostgreSQL schema specification
 
-Use [SIQ-PHYS-001](physical-schema-spec.md) as a draft translation of the accepted logical model into column types, keys, constraints, indexes, RLS scope and runtime/migration privileges. Keep decision-dependent fields, tables and indexes conditional. Do not generate DDL or Alembic migrations until the physical specification and its blockers are approved.
+SIQ-PHYS-001 version 0.1.2 is approved as the physical schema specification baseline. It defines proposed column types, keys, constraints, indexes, RLS scope and runtime/migration privileges. Decision-dependent fields, tables and indexes remain conditional. Do not generate DDL or Alembic migrations until the relevant product-decision blockers are resolved or explicitly excluded and a separate implementation stage is authorized.
 
 ### 3.7 API route inventory and review
 
@@ -118,6 +118,10 @@ Use [SIQ-PHYS-001](physical-schema-spec.md) as a draft translation of the accept
 - Define error, pagination, idempotency and concurrency behavior consistently.
 - Reconcile the inference contract and failure behavior with the approved inference boundary; preserve a ticket when inference fails.
 - Keep route and schema decisions affected by deferred PRD items explicitly provisional.
+
+### 3.9 Product decision proposal review
+
+Use [SIQ-DP-001](stage-1.3-decision-proposals.md) to review the remaining deferred PRD decisions. The proposal document is advisory only; update the decision log and dependent PRD/API/schema documents only after explicit owner approval. OD-009 requires a concrete approved taxonomy catalogue, and OD-010 remains a production-use blocker until retention/deletion values and applicable privacy review are complete.
 
 ## 4. Stage 1.3 exit criteria
 
@@ -137,8 +141,3 @@ Use [SIQ-PHYS-001](physical-schema-spec.md) as a draft translation of the accept
 - [ ] Owner explicitly approves the Stage 1.3 design package.
 
 **Only after Stage 1.3 approval** may a separate implementation stage create migrations, backend endpoints, frontend features or deployable product behavior.
-
-
-### 3.9 Product decision proposal review
-
-Use [SIQ-DP-001](stage-1.3-decision-proposals.md) to review the remaining deferred PRD decisions. The proposal document is advisory only; update the decision log and dependent PRD/API/schema documents only after explicit owner approval. OD-009 requires a concrete approved taxonomy catalogue, and OD-010 remains a production-use blocker until retention/deletion values and applicable privacy review are complete.
