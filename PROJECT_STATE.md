@@ -305,3 +305,13 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - GitHub Actions run #51771039027 passed Python tests (3.11), frontend production build and repository security checks on `9447d359c67b7b6d23bd242539b38c3649744581`.
 - Stage 1.3 remains open for OD-009 catalogue values/mappings, OD-010 concrete retention/deletion/privacy review, final authentication/session/TOTP contracts, platform Owner recovery authority, ticket event/history persistence choices, final API/OpenAPI contracts and final stage acceptance.
 - No executable DDL, Alembic migration, SQLAlchemy model, API endpoint, frontend feature, database role/grant, live database change or production deployment is authorized.
+
+
+## Stage 1.3.8 — OD-009 taxonomy proposal — 2026-12-26
+
+- Added `docs/architecture/taxonomy-catalogue-proposal.md` (SIQ-TAX-001 v0.1.0) for owner review.
+- Reconciled the PRD four-intent/four-urgency baseline with current `configs/labels.yaml` and `configs/labels.json`; identified urgency ordinal mismatch, secondary-intent annotation ambiguity and the candidate four-department mapping.
+- Reviewed source-mapping limitations: candidate Banking77/Bitext mappings are not approved gold labels; the source registry records no native urgency for Bitext, Banking77 or TWCS; security-sensitive Banking77 labels are currently excluded/unmapped in the candidate mapping.
+- Recommended retaining the four-intent/four-urgency MVP, using business urgency ordinals 1–4, deriving department deterministically from intent, and keeping unsupported/security-sensitive cases unmapped/needs-review rather than defaulting to General.
+- Updated SIQ-PLAN-001 to v0.6.0 and SIQ-DEC-001 to v0.3.0. OD-009 remains partially resolved pending explicit owner approval. No label config/source mapping/model/API/schema was modified.
+- No DDL, migration, API implementation, model training, frontend feature or production data processing is authorized.
