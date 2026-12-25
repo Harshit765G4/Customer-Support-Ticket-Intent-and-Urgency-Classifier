@@ -2,7 +2,7 @@
 
 **Document ID:** SIQ-PHYS-001  
 **Version:** 0.1.3  
-**Status:** Draft revision for owner review — reflects approved MVP product decisions; not executable DDL  
+**Status:** Owner-approved physical schema specification baseline — v0.1.3; design only, not executable DDL  
 **Stage:** 1.3.4 — Physical schema specification  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-API-001  
 **Prepared:** 2026-12-25
@@ -147,7 +147,8 @@ Constraints/indexes: FK user_id -> users(id); composite FK (mfa_factor_id, user_
 | `initial_owner_email_normalized` | text | No | Verified email identity required before approval/activation. |
 | `initial_owner_mobile_normalized` | text | Yes | Optional verified mobile identity. |
 | `requester_user_id` | uuid | Yes | FK users(id) when applicant is an existing global User. |
-| `initial_owner_user_id` | uuid | Yes | FK users(id) once the initial Owner has been resolved/verified. |\n| `initial_owner_verified_identity_id` | uuid | Yes | Verified email identity used to establish the initial Owner's global account, when the User has been resolved. |
+| `initial_owner_user_id` | uuid | Yes | FK users(id) once the initial Owner has been resolved/verified. |
+| `initial_owner_verified_identity_id` | uuid | Yes | Verified email identity used to establish the initial Owner's global account, when the User has been resolved. |
 | `company_verification_status` | text | No | Proposed values: pending, verified, failed. |
 | `initial_owner_verification_status` | text | No | Proposed values: pending, verified, failed. |
 | `status` | text | No | Proposed values: submitted, under_review, approved, rejected, cancelled. |
@@ -471,12 +472,23 @@ OD-001/002/004/005/006/007/008/012 are resolved in SIQ-DEC-001. OD-003 and OD-01
 - [x] Owner accepts RLS table scope, policy invariant and runtime/migration roles.
 - [x] Owner accepts index/concurrency strategy.
 - [x] OD-001/002/004/005/006/007/008/012 MVP policies are incorporated. OD-009 catalogue values and OD-010 concrete retention schedule remain separate sub-gates.
-- [ ] Owner approves SIQ-PHYS-001 version 0.1.3 as the revised physical schema specification; this does not approve executable DDL or migrations.
+- [x] Owner approves SIQ-PHYS-001 version 0.1.3 as the revised physical schema specification; this does not approve executable DDL or migrations.
 
 ## 12. Approval and next step
 
-- **Status:** Draft revision 0.1.3 for owner review; prior v0.1.2 remains the approved baseline until this revision is separately approved.
-- **Approval scope requested:** Physical table/column/type/key/constraint/index/RLS/privilege proposals for approval-gated onboarding, post-authentication workspace selection, verified-email invitations/setup, TOTP MFA, multi-Owner enforcement, manual ticket intake and human-confirmed assignment.
-- **Remaining sub-gates:** OD-009 actual taxonomy catalogue and OD-010 concrete retention schedule/privacy review.
-- **Not included:** Executable CREATE TABLE/POLICY statements, Alembic migrations, SQLAlchemy models, DB connection code, data imports, feature endpoints or live database changes.
-- **Next step:** Review SIQ-PHYS-001 v0.1.3 together with SIQ-API-001 v0.2.0. DDL and migrations require a separate implementation-stage authorization.
+- **Status:** Approved physical schema specification baseline; owner approval recorded 2026-12-25.
+- **Approved version:** SIQ-PHYS-001 v0.1.3.
+- **Approval scope:** Physical table/column/type/key/constraint/index/RLS/privilege specification incorporating approved OD-001/002/004/005/006/007/008/012 MVP policies, subject to the explicit OD-009 and OD-010 sub-gates.
+- **Remaining sub-gates:** OD-009 actual taxonomy catalogue/department mappings and OD-010 concrete retention schedule, deletion/anonymization details and applicable privacy/legal review.
+- **Not included:** Executable CREATE TABLE/POLICY statements, Alembic migrations, SQLAlchemy models, DB connection code, data imports, feature endpoints, database roles/grants or live database changes.
+- **Next step:** Complete the role-permission matrix, ticket lifecycle/assignment state machine and PostgreSQL security/integration-test design. DDL and migrations require a separately authorized implementation stage.
+
+
+## Owner approval record — 2026-12-25
+
+- **Owner response:** “approved”.
+- **Approved document:** SIQ-PHYS-001, version 0.1.3.
+- **Approval scope:** Physical PostgreSQL schema specification, including workspace registration, global identity/session references, verified-email invitations, password-reset tokens, TOTP factors and recovery codes, MFA session assurance, multi-Owner concurrency, manual ticket intake, human-confirmed assignment, tenant-aware composite keys, RLS and database-role boundaries.
+- **Explicitly not authorized:** Executable DDL, Alembic migrations, SQLAlchemy models, permission grants, live database changes, API/frontend implementation or production deployment.
+- **Open sub-gates:** OD-009 actual taxonomy catalogue and department mappings; OD-010 concrete retention/deletion schedule and applicable privacy/legal review.
+- **Prior baseline:** v0.1.2 is superseded by this approved v0.1.3 design baseline.
