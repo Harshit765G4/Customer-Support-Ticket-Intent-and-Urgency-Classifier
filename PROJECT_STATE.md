@@ -1,7 +1,7 @@
 # SupportIQ — Project State
 
 **Current stage:** Stage 1.3 — Database Model and API Contract Design
-**Status:** Stage 1.2 architecture approved; SIQ-DP-001 MVP policy decisions approved; Stage 1.3 detailed design in progress; no implementation authorized
+**Status:** Stage 1.2 architecture and SIQ-PHYS-001/SIQ-RBAC-001/SIQ-TICKET-001/SIQ-TEST-001 design baselines approved; Stage 1.3 remains in progress; no implementation authorized
 **Project owner:** Harshit Garg
 **Canonical repository:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
@@ -294,3 +294,14 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Added `docs/architecture/postgresql-security-test-plan.md` (SIQ-TEST-001 v0.1.0), covering runtime DB privileges, RLS/tenant isolation, membership bootstrap, FKs, auth/MFA, RBAC, ownership races, ticket workflows, connection-pool cleanup and safe audit/logging.
 - Updated SIQ-PLAN-001 to v0.4.0 and linked all three review artifacts. The related exit criteria remain unchecked until owner approval.
 - These three files are design/test proposals only. No authorization code, API endpoints, executable test suite, DDL, migrations or database changes have been created.
+
+## Stage 1.3.5–1.3.7 design approvals — 2026-12-26
+
+- Owner explicitly approved SIQ-RBAC-001 v0.1.0, SIQ-TICKET-001 v0.1.0 and SIQ-TEST-001 v0.1.0 on 2026-12-26.
+- SIQ-RBAC-001: approved five-role permission matrix. Viewer is read-only and `tickets.create` is denied. Platform-level Owner recovery authority/evidence remains a separate design task.
+- SIQ-TICKET-001: approved ticket status, review and assignment lifecycle design. Active Supervisor/Agent Memberships are the default assignee pool; Owner/Admin require a later explicit policy change to become assignable. Exact manual-triage and history persistence representation remains to be selected before DDL.
+- SIQ-TEST-001: approved PostgreSQL security/integration test design. Implementation and DB creation remain gated.
+- The local owner-reported fast-forward pull advanced from `25f7491` to `9447d35`; `git status --short` was empty.
+- GitHub Actions run #51771039027 passed Python tests (3.11), frontend production build and repository security checks on `9447d359c67b7b6d23bd242539b38c3649744581`.
+- Stage 1.3 remains open for OD-009 catalogue values/mappings, OD-010 concrete retention/deletion/privacy review, final authentication/session/TOTP contracts, platform Owner recovery authority, ticket event/history persistence choices, final API/OpenAPI contracts and final stage acceptance.
+- No executable DDL, Alembic migration, SQLAlchemy model, API endpoint, frontend feature, database role/grant, live database change or production deployment is authorized.
