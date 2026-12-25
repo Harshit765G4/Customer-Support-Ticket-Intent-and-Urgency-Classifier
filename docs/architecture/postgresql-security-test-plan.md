@@ -2,12 +2,12 @@
 
 **Document ID:** SIQ-TEST-001  
 **Version:** 0.1.0  
-**Status:** Draft for owner review — test strategy only, no test implementation  
+**Status:** Owner-approved security integration-test design baseline — v0.1.0; test implementation remains gated  
 **Stage:** 1.3.7 — Security and integration-test design  
 **Related documents:** SIQ-ARCH-001, SIQ-DEC-001 v0.2.0, SIQ-DB-001 v0.2.0, SIQ-PHYS-001 v0.1.3, SIQ-API-001 v0.2.0, SIQ-RBAC-001 v0.1.0, SIQ-TICKET-001 v0.1.0  
 **Prepared:** 2026-12-25
 
-> This plan defines the minimum PostgreSQL integration/security test coverage required before Stage 1.3 can be closed. It is a test design, not code. SQLite mocks or unit tests alone cannot validate PostgreSQL RLS, composite foreign keys, role privileges, transaction-local settings, row locks or concurrent invariants.
+> This plan defines the owner-approved minimum PostgreSQL integration/security test coverage required for the MVP design. It is a test design, not code. SQLite mocks or unit tests alone cannot validate PostgreSQL RLS, composite foreign keys, role privileges, transaction-local settings, row locks or concurrent invariants.
 
 ## 1. Test environment and principles
 
@@ -90,7 +90,7 @@ RLS-009 is a threat-model boundary, not a claim that a custom PostgreSQL GUC pro
 
 ## 7. RBAC and API authorization tests
 
-Use SIQ-RBAC-001 as the expected matrix only after it is owner-approved.
+Use the owner-approved SIQ-RBAC-001 v0.1.0 as the expected role/permission matrix.
 
 - Exercise each role/permission combination through HTTP/API requests, including direct identifier substitution.
 - Verify Admin cannot invite, assign, suspend or demote Owner/Admin Memberships.
@@ -112,7 +112,7 @@ Use SIQ-RBAC-001 as the expected matrix only after it is owner-approved.
 
 ## 9. Ticket, classification and assignment tests
 
-Use SIQ-TICKET-001 after its approval.
+Use the owner-approved SIQ-TICKET-001 v0.1.0 workflow model.
 
 - Ticket remains persisted when inference succeeds, fails, times out or returns invalid output.
 - Successful ClassificationAttempt has exactly one PredictionSnapshot, one intent label and one urgency label; department may be absent.
@@ -151,4 +151,13 @@ Use SIQ-TICKET-001 after its approval.
 
 ## 13. Approval boundary
 
-Owner review is requested for coverage, expected outcomes and CI strategy. This plan does not implement tests, create a database or authorize DDL/migrations. The RBAC matrix and ticket state model are draft dependencies; final test expectations must be updated after their approval.
+The owner approved SIQ-TEST-001 v0.1.0 on 2026-12-26. The coverage, expected outcomes and CI strategy in this document are the approved security integration-test design baseline. The test suite, disposable PostgreSQL service, migrations, roles and live database remain implementation work and require separate authorization.
+
+
+## Owner approval record — 2026-12-26
+
+- **Owner response:** “approved”.
+- **Approved document:** SIQ-TEST-001 v0.1.0.
+- **Approved scope:** PostgreSQL runtime-role privilege checks, per-table RLS and cross-tenant checks, pre-tenant membership discovery, composite FK integrity, auth/setup/reset/MFA tests, RBAC API tests, last-Owner concurrency, ticket/classification/review/assignment tests, connection-pool context cleanup, audit/privacy/logging checks and CI strategy.
+- **Dependencies:** SIQ-RBAC-001 v0.1.0 and SIQ-TICKET-001 v0.1.0 are owner-approved design baselines.
+- **Not authorized:** Test implementation, creation of a PostgreSQL service/database, migrations, DB grants or production data use.
