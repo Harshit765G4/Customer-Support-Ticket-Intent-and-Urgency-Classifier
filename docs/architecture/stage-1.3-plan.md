@@ -1,7 +1,7 @@
 # SupportIQ — Stage 1.3 Plan: Database Model and API Contract Design
 
 **Document ID:** SIQ-PLAN-001  
-**Version:** 0.3.0  
+**Version:** 0.4.0  
 **Status:** Design plan — owner-approved; physical schema v0.1.3 approved; Stage 1.3 remains open  
 **Stage:** 1.3  
 **Architecture baseline:** SIQ-ARCH-001, approved 2026-12-25
@@ -123,6 +123,18 @@ SIQ-PHYS-001 v0.1.3 was approved by the owner on 2026-12-25 as the physical sche
 
 The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/008/012 are resolved MVP policies; OD-009 taxonomy governance and structure is approved but the actual catalogue/mappings remain pending; OD-010 requires a data-class retention schedule but concrete periods/triggers and privacy/legal review remain a production-use blocker.
 
+### 3.10 MVP role-permission matrix
+
+Use [SIQ-RBAC-001](role-permission-matrix.md) as a recommended role-to-permission matrix. It is a draft for owner review and must be approved before encoding grants or implementing authorization. It preserves the fixed five-role model, Admin privilege boundaries, assigned-ticket Agent scope and default deny.
+
+### 3.11 Ticket lifecycle and assignment state model
+
+Use [SIQ-TICKET-001](ticket-lifecycle-and-assignment.md) as a proposed ticket/status/review/assignment state model. The exact status vocabulary, transition actors, eligible assignees, manual-triage fallback, history table and optimistic-concurrency approach require owner review before final API schemas or DDL.
+
+### 3.12 PostgreSQL security and integration-test plan
+
+Use [SIQ-TEST-001](postgresql-security-test-plan.md) as the PostgreSQL integration/security test baseline proposal. It covers app_runtime privileges, RLS, membership bootstrap, composite FK integrity, auth/MFA, RBAC, ownership concurrency, ticket workflows, pool cleanup and safe audit/logging. It is a test design only; no test implementation or database is created.
+
 ## 4. Stage 1.3 exit criteria
 
 - [x] Owner-approved MVP policy decisions OD-001/002/004/005/006/007/008/012 recorded in SIQ-DEC-001 v0.2.0 and PRD v0.2.0.
@@ -136,13 +148,14 @@ The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/0
 - [x] Runtime/migration DB-role model approved as a design baseline; executable grants remain gated.
 - [x] Authenticate-first-then-select workspace discovery, approval-gated workspace onboarding, verified-email setup and Owner/Admin MFA direction reflected in auth/API design.
 - [ ] Final authentication/session/TOTP enrollment, recovery, revocation and session-assurance contracts and tests reviewed.
-- [ ] Granular role-to-permission matrix, Admin limits, Owner recovery authority and concurrent ownership tests reviewed.
+- [ ] SIQ-RBAC-001 role-permission matrix approved; Admin privilege boundaries, Owner recovery authority and concurrent ownership tests reviewed.
 - [x] Manual single-ticket intake and model-recommendation-only/human-assignment policies reflected in domain, database and API design.
-- [ ] Ticket lifecycle/review/assignment state machine and final taxonomy-dependent prediction/review label schemas reviewed.
+- [ ] SIQ-TICKET-001 ticket lifecycle/review/assignment model approved; manual-triage fallback, transition authority and assignment concurrency reviewed.
+- [ ] OD-009 taxonomy catalogue and taxonomy-dependent prediction/review label schemas approved.
 - [x] SIQ-API-001 v0.2.0 logical route direction updated for owner-approved MVP policies.
 - [ ] Final request/response schemas, validation/error behavior, examples and generated OpenAPI reviewed.
 - [ ] Privacy, retention/deletion and production-data governance package approved.
-- [ ] PostgreSQL integration and cross-tenant security-test plan reviewed.
+- [ ] SIQ-TEST-001 PostgreSQL integration/security test plan approved; per-table RLS coverage and runtime-role test execution strategy reviewed.
 - [ ] Owner explicitly approves the final Stage 1.3 design package.
 
 **Only after Stage 1.3 approval and a separate implementation-stage authorization** may the project create executable migrations, backend endpoints, frontend features or deployable product behavior.
