@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.3 Plan: Database Model and API Contract Design
 
 **Document ID:** SIQ-PLAN-001  
-**Version:** 0.4.0  
-**Status:** Design plan — owner-approved; physical schema v0.1.3 approved; Stage 1.3 remains open  
+**Version:** 0.5.0  
+**Status:** Design plan — SIQ-PHYS-001, SIQ-RBAC-001, SIQ-TICKET-001 and SIQ-TEST-001 approved; Stage 1.3 remains open  
 **Stage:** 1.3  
 **Architecture baseline:** SIQ-ARCH-001, approved 2026-12-25
 
@@ -125,15 +125,15 @@ The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/0
 
 ### 3.10 MVP role-permission matrix
 
-Use [SIQ-RBAC-001](role-permission-matrix.md) as a recommended role-to-permission matrix. It is a draft for owner review and must be approved before encoding grants or implementing authorization. It preserves the fixed five-role model, Admin privilege boundaries, assigned-ticket Agent scope and default deny.
+Use [SIQ-RBAC-001](role-permission-matrix.md) v0.1.0 as the owner-approved MVP role-to-permission matrix. It preserves the fixed five-role model, Admin privilege boundaries, assigned-ticket Agent scope and default deny. Platform-level Owner recovery authority/evidence remains a separate design item; no implementation is authorized.
 
 ### 3.11 Ticket lifecycle and assignment state model
 
-Use [SIQ-TICKET-001](ticket-lifecycle-and-assignment.md) as a proposed ticket/status/review/assignment state model. The exact status vocabulary, transition actors, eligible assignees, manual-triage fallback, history table and optimistic-concurrency approach require owner review before final API schemas or DDL.
+Use [SIQ-TICKET-001](ticket-lifecycle-and-assignment.md) v0.1.0 as the owner-approved Ticket/status/review/assignment state model. The exact history persistence representation and manual-triage event/entity representation remain physical/API detail items before DDL.
 
 ### 3.12 PostgreSQL security and integration-test plan
 
-Use [SIQ-TEST-001](postgresql-security-test-plan.md) as the PostgreSQL integration/security test baseline proposal. It covers app_runtime privileges, RLS, membership bootstrap, composite FK integrity, auth/MFA, RBAC, ownership concurrency, ticket workflows, pool cleanup and safe audit/logging. It is a test design only; no test implementation or database is created.
+Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approved PostgreSQL integration/security test design baseline. It covers app_runtime privileges, RLS, membership bootstrap, composite FK integrity, auth/MFA, RBAC, ownership concurrency, ticket workflows, pool cleanup and safe audit/logging. Test implementation and database creation remain gated.
 
 ## 4. Stage 1.3 exit criteria
 
@@ -148,14 +148,16 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) as the PostgreSQL integrati
 - [x] Runtime/migration DB-role model approved as a design baseline; executable grants remain gated.
 - [x] Authenticate-first-then-select workspace discovery, approval-gated workspace onboarding, verified-email setup and Owner/Admin MFA direction reflected in auth/API design.
 - [ ] Final authentication/session/TOTP enrollment, recovery, revocation and session-assurance contracts and tests reviewed.
-- [ ] SIQ-RBAC-001 role-permission matrix approved; Admin privilege boundaries, Owner recovery authority and concurrent ownership tests reviewed.
+- [x] SIQ-RBAC-001 v0.1.0 role-permission matrix approved; fixed role grants, Admin boundaries, Agent scope and Viewer read-only behavior documented.
+- [ ] Platform-level Owner recovery authority, evidence, escalation and audit procedure reviewed; the RBAC approval does not define this operational recovery process.
 - [x] Manual single-ticket intake and model-recommendation-only/human-assignment policies reflected in domain, database and API design.
-- [ ] SIQ-TICKET-001 ticket lifecycle/review/assignment model approved; manual-triage fallback, transition authority and assignment concurrency reviewed.
+- [x] SIQ-TICKET-001 v0.1.0 ticket lifecycle/review/assignment model approved, including transition authority and assignment concurrency direction.
+- [ ] Exact manual-triage event/entity and ticket-history persistence representation finalized for the physical/API detail pass.
 - [ ] OD-009 taxonomy catalogue and taxonomy-dependent prediction/review label schemas approved.
 - [x] SIQ-API-001 v0.2.0 logical route direction updated for owner-approved MVP policies.
 - [ ] Final request/response schemas, validation/error behavior, examples and generated OpenAPI reviewed.
 - [ ] Privacy, retention/deletion and production-data governance package approved.
-- [ ] SIQ-TEST-001 PostgreSQL integration/security test plan approved; per-table RLS coverage and runtime-role test execution strategy reviewed.
+- [x] SIQ-TEST-001 v0.1.0 PostgreSQL integration/security test plan approved; per-table RLS coverage and runtime-role test execution strategy documented.
 - [ ] Owner explicitly approves the final Stage 1.3 design package.
 
 **Only after Stage 1.3 approval and a separate implementation-stage authorization** may the project create executable migrations, backend endpoints, frontend features or deployable product behavior.
@@ -169,3 +171,12 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) as the PostgreSQL integrati
 - Approval remains limited to design. No DDL, migration, ORM, DB grant/role, live database change or application implementation is authorized.
 - OD-009 catalogue values and OD-010 concrete retention/deletion rules remain separate sub-gates.
 - Next design package: role-permission matrix, ticket lifecycle/assignment state machine and PostgreSQL security/integration-test plan.
+
+## Stage 1.3.5–1.3.7 design approvals — 2026-12-26
+
+- Owner explicitly approved SIQ-RBAC-001 v0.1.0, SIQ-TICKET-001 v0.1.0 and SIQ-TEST-001 v0.1.0.
+- SIQ-RBAC-001 is the approved five-role authorization matrix. Viewer is read-only; `tickets.create` is denied. Platform-level Owner recovery authority/evidence remains a separate design item.
+- SIQ-TICKET-001 is the approved MVP workflow model. Active Supervisor and Agent Memberships are the default eligible assignees; Owner/Admin assignment is excluded unless separately enabled. Exact manual-triage and history persistence representations remain detail work.
+- SIQ-TEST-001 is the approved PostgreSQL security/integration test design. It does not create tests, a database, migrations or database grants.
+- Stage 1.3 remains open for OD-009 taxonomy values/mappings, OD-010 concrete retention/deletion/privacy review, final auth/session/TOTP contracts, platform recovery authority, manual-triage/history persistence choices, final API/OpenAPI contracts and the complete design-package exit review.
+- No executable DDL, Alembic migration, ORM model, API endpoint, frontend feature, DB role/grant, live database change or production deployment is authorized.
