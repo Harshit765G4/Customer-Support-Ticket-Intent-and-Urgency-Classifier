@@ -121,7 +121,7 @@ SIQ-PHYS-001 version 0.1.2 is approved as the physical schema specification base
 
 ### 3.9 Product decision proposal review
 
-Use [SIQ-DP-001](stage-1.3-decision-proposals.md) to review the remaining deferred PRD decisions. The proposal document is advisory only; update the decision log and dependent PRD/API/schema documents only after explicit owner approval. OD-009 requires a concrete approved taxonomy catalogue, and OD-010 remains a production-use blocker until retention/deletion values and applicable privacy review are complete.
+The owner approved SIQ-DP-001 version 0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/008/012 are recorded as resolved MVP decisions. OD-009 taxonomy governance is approved but the actual catalogue remains pending; OD-010's mandatory data-class retention schedule is approved but concrete periods and applicable privacy/legal review remain a production-use blocker. Update affected designs before final API/schema freeze.
 
 ## 4. Stage 1.3 exit criteria
 
