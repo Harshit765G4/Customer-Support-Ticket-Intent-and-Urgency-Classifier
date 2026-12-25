@@ -270,7 +270,7 @@ No real customer data may enter production until OD-010 is approved and the appl
 
 ## 11. Official source references checked on 2026-12-26
 
-1. **Digital Personal Data Protection Act, 2023 — India Code / official text:** https://www.meity.gov.in/static/uploads/2023/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf
+1. **Digital Personal Data Protection Act, 2023 — India Code / official text:** https://www.indiacode.nic.in/bitstream/123456789/22037/1/a2023-22.pdf
    - Section 8(7): erasure when consent is withdrawn or purpose no longer served, subject to retention required by law.
 2. **DPDP Act commencement notification, G.S.R. 843(E), 2025-11-13 — Gazette of India:** https://egazette.gov.in/WriteReadData/2025/267647.pdf
    - Phased commencement; Sections 7–10 and related provisions start eighteen months after publication (2027-05-13).
