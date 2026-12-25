@@ -315,3 +315,17 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Recommended retaining the four-intent/four-urgency MVP, using business urgency ordinals 1–4, deriving department deterministically from intent, and keeping unsupported/security-sensitive cases unmapped/needs-review rather than defaulting to General.
 - Updated SIQ-PLAN-001 to v0.6.0 and SIQ-DEC-001 to v0.3.0. OD-009 remains partially resolved pending explicit owner approval. No label config/source mapping/model/API/schema was modified.
 - No DDL, migration, API implementation, model training, frontend feature or production data processing is authorized.
+
+
+## Stage 1.3.8 OD-009 taxonomy catalogue approval — 2026-12-26
+
+- Owner explicitly approved all nine recommendations in SIQ-TAX-001 v0.1.0. SIQ-TAX-001 v0.1.1 records approval; OD-009 is resolved at product-policy/catalogue level.
+- Approved initial catalogue version: `supportiq-core-1.0.0`.
+- Approved intent codes: `billing`, `technical`, `complaint`, `general`.
+- Approved urgency codes: `low`, `medium`, `high`, `critical`, business ordinal 1–4.
+- Approved departments: `billing_finance`, `technical_support`, `customer_relations_escalations`, `general_support`.
+- Approved deterministic intent-to-department routing, nullable department for unmapped cases, security-sensitive exclusions/manual triage, exactly one primary intent/urgency for success and no unknown-to-General fallback.
+- Propagated the approved taxonomy into SIQ-DEC-001 v0.4.0, SIQ-PRD-001 v0.3.0, SIQ-API-001 v0.3.0, SIQ-PHYS-001 v0.1.3 notes and SIQ-PLAN-001 v0.7.0.
+- Physical mapping-persistence representation and final Pydantic/OpenAPI fields remain design work. Source-label mappings, dataset licence/provenance, adjudicated gold data and model release readiness remain separate.
+- Stage 1.3 remains open for OD-010, final auth/TOTP/recovery contracts, platform Owner recovery authority, manual-triage/history persistence, versioned mapping persistence, final OpenAPI and formal stage acceptance.
+- No source mapping or training config was activated; no model training, API implementation, DDL, migration, frontend feature or production data processing was authorized.
