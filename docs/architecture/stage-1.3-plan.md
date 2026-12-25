@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.3 Plan: Database Model and API Contract Design
 
 **Document ID:** SIQ-PLAN-001  
-**Version:** 0.7.0  
-**Status:** Design plan — physical schema, RBAC, ticket workflow, security test and OD-009 taxonomy baselines approved; OD-010 and remaining detailed contracts keep Stage 1.3 open  
+**Version:** 0.8.0  
+**Status:** Design plan — physical schema, RBAC, ticket workflow, security test and OD-009 taxonomy baselines approved; OD-010 retention proposal prepared; Stage 1.3 remains open  
 **Stage:** 1.3  
 **Architecture baseline:** SIQ-ARCH-001, approved 2026-12-25
 
@@ -140,7 +140,7 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 - [x] Owner-approved MVP policy decisions OD-001/002/004/005/006/007/008/012 recorded in SIQ-DEC-001 v0.2.0 and PRD v0.2.0.
 - [x] OD-009 actual canonical taxonomy labels, department catalogue/mappings, unmapped handling and initial catalogue version approved in SIQ-TAX-001 v0.1.0.
 - [x] SIQ-TAX-001 v0.1.0 approved; source-to-canonical mappings remain separately subject to provenance, sample-quality and licence gates.
-- [ ] OD-010 concrete retention periods/triggers, deletion/anonymization, legal-hold, backup/export and tenant-termination policy approved with applicable privacy/legal review.
+- [ ] OD-010 retention schedule, clock-start events, deletion/anonymization, legal-hold, backup/export and tenant-termination policy approved in SIQ-RET-001 v0.1.0, with applicable privacy/legal review.
 - [x] Conceptual ER diagram, entity dictionary and ownership boundaries approved; SIQ-DOM-001 v0.2.0 updated for owner-approved decisions.
 - [x] Global and tenant-owned data boundaries are explicit.
 - [x] Logical tenant-aware key, constraint and RLS design approved; SIQ-DB-001 v0.2.0 updated for owner-approved decisions.
@@ -205,3 +205,17 @@ SIQ-TAX-001 v0.1.0 was approved by the owner on 2026-12-26 and is recorded as ap
 4. Final Pydantic request/response schemas, validation/error semantics, examples and generated OpenAPI.
 5. Complete Stage 1.3 design-package review and explicit owner acceptance, followed by a separate Stage 2 implementation authorization.
 
+
+
+### 3.14 Data retention and privacy governance proposal
+
+Added [SIQ-RET-001](data-retention-and-privacy-proposal.md) v0.1.0 for owner/legal review. It proposes class-specific clocks and product defaults for global identity, credentials/sessions/MFA, workspace verification, tickets, predictions/reviews, assignments, business audit, security/ICT logs, exports, backups, subprocessors and tenant termination. It distinguishes existing CERT-In 180-day ICT logging from the forthcoming DPDP Rule 6(1)(e) one-year retention for relevant security logs/personal data (scheduled to commence 2027-05-13), and does not treat the DPDP Third Schedule's limited three-year categories or Rule 8(3)'s Seventh-Schedule purposes as universal SaaS rules. OD-010 remains partially resolved until explicit owner approval and applicable privacy/legal review.
+
+
+## Stage 1.3.9 OD-010 retention/privacy proposal — 2026-12-26
+
+- Added `docs/architecture/data-retention-and-privacy-proposal.md` (SIQ-RET-001 v0.1.0) for owner and legal review.
+- The schedule separates product defaults from legal obligations and distinguishes controller/fiduciary responsibilities from processor/subprocessor instructions.
+- India-first legal baseline checked on 2026-12-26: CERT-In 180-day rolling ICT log requirement; DPDP Act Sections 7–10 and DPDP Rules 5–16 scheduled to commence 2027-05-13; Rule 6(1)(e) one-year retention is scoped to relevant security logs/personal data for access detection/investigation/remediation, not all application or ticket data. Rule 8(3)'s Seventh-Schedule purpose restriction and the Third Schedule's limited platform classes are explicitly qualified.
+- The proposal's 24-month ticket/business-audit, 30-day identity/offboarding, 35-day backup, seven-day export and 30-day termination windows are product recommendations only and require owner/customer/legal review.
+- OD-010 remains partially resolved. No production data, deletion worker, retention schema, DDL, migration or API implementation is authorized.
