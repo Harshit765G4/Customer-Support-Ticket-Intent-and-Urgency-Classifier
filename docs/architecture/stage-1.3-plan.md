@@ -113,15 +113,15 @@ For each route specify method/path, authentication requirement, permission code,
 - Validate that every tenant-scoped route derives tenant context from the server-side session and checks the active Membership and permission.
 - Define error, pagination, idempotency and concurrency behavior consistently.
 - Reconcile the inference contract and failure behavior with the approved inference boundary; preserve a ticket when inference fails.
-- Keep OD-009 catalogue-dependent label schemas and OD-010 retention/deletion-dependent lifecycle contracts explicitly provisional.
+- Use the approved SIQ-TAX-001 catalogue and stable codes for taxonomy-dependent contracts; keep the exact versioned department-mapping persistence/API payload shape in detailed design. Keep OD-010 retention/deletion-dependent lifecycle contracts provisional.
 
 ### 3.8 Physical PostgreSQL schema specification
 
-SIQ-PHYS-001 v0.1.3 was approved by the owner on 2026-12-25 as the physical schema specification baseline. The approval covers design only; OD-009 catalogue values and OD-010 concrete retention/deletion rules remain open. No DDL or Alembic migration is permitted without a separately authorized implementation stage.
+SIQ-PHYS-001 v0.1.3 was approved by the owner on 2026-12-25 as the physical schema specification baseline. SIQ-TAX-001 later resolved OD-009 catalogue values without changing the physical table/key structure. OD-010 concrete retention/deletion rules remain open, as does the physical persistence representation for the versioned department mapping. No DDL or Alembic migration is permitted without a separately authorized implementation stage.
 
 ### 3.9 Product decision proposal review
 
-The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/008/012 are resolved MVP policies; OD-009 taxonomy governance and structure is approved but the actual catalogue/mappings remain pending; OD-010 requires a data-class retention schedule but concrete periods/triggers and privacy/legal review remain a production-use blocker.
+The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/008/009/012 are resolved MVP policies; OD-009's actual catalogue was approved through SIQ-TAX-001 on 2026-12-26. OD-010 requires a data-class retention schedule but concrete periods/triggers and privacy/legal review remain a production-use blocker.
 
 ### 3.10 MVP role-permission matrix
 
@@ -179,7 +179,7 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 - SIQ-RBAC-001 is the approved five-role authorization matrix. Viewer is read-only; `tickets.create` is denied. Platform-level Owner recovery authority/evidence remains a separate design item.
 - SIQ-TICKET-001 is the approved MVP workflow model. Active Supervisor and Agent Memberships are the default eligible assignees; Owner/Admin assignment is excluded unless separately enabled. Exact manual-triage and history persistence representations remain detail work.
 - SIQ-TEST-001 is the approved PostgreSQL security/integration test design. It does not create tests, a database, migrations or database grants.
-- Stage 1.3 remains open for OD-009 taxonomy values/mappings, OD-010 concrete retention/deletion/privacy review, final auth/session/TOTP contracts, platform recovery authority, manual-triage/history persistence choices, final API/OpenAPI contracts and the complete design-package exit review.
+- Stage 1.3 remains open for OD-010 concrete retention/deletion/privacy review, final auth/session/TOTP contracts, platform recovery authority, manual-triage/history persistence choices, versioned department-mapping persistence, final API/OpenAPI contracts and the complete design-package exit review.
 - No executable DDL, Alembic migration, ORM model, API endpoint, frontend feature, DB role/grant, live database change or production deployment is authorized.
 
 
