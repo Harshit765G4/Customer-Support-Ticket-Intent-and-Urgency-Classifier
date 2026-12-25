@@ -286,3 +286,11 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - OD-009 actual taxonomy labels/department mappings and OD-010 concrete retention/deletion schedule/privacy review remain open.
 - No executable DDL, Alembic migration, SQLAlchemy model, database role/grant, live DB change, API endpoint, frontend feature or production deployment is authorized.
 - Next: role-permission matrix, ticket lifecycle/assignment state machine and PostgreSQL security/integration-test design.
+
+## Stage 1.3.5–1.3.7 design drafts — 2026-12-25
+
+- Added `docs/architecture/role-permission-matrix.md` (SIQ-RBAC-001 v0.1.0), a recommended matrix for Owner/Admin/Supervisor/Agent/Viewer. It is a draft, not an approved grant set.
+- Added `docs/architecture/ticket-lifecycle-and-assignment.md` (SIQ-TICKET-001 v0.1.0), proposing Ticket status transitions, classification/review separation, manual triage behavior and assignment history/concurrency rules.
+- Added `docs/architecture/postgresql-security-test-plan.md` (SIQ-TEST-001 v0.1.0), covering runtime DB privileges, RLS/tenant isolation, membership bootstrap, FKs, auth/MFA, RBAC, ownership races, ticket workflows, connection-pool cleanup and safe audit/logging.
+- Updated SIQ-PLAN-001 to v0.4.0 and linked all three review artifacts. The related exit criteria remain unchecked until owner approval.
+- These three files are design/test proposals only. No authorization code, API endpoints, executable test suite, DDL, migrations or database changes have been created.
