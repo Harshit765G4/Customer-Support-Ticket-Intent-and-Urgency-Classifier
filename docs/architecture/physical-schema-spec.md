@@ -102,7 +102,7 @@ No plaintext or recoverable temporary password is stored. Password reset/setup t
 | `revoked_at` | timestamptz | Yes | Revocation instant. |
 | `rotated_from_session_id` | uuid | Yes | Self-reference to prior session for rotation/audit correlation. |
 | `mfa_verified_at` | timestamptz | Yes | Time when the current session satisfied the selected Membership's MFA requirement. |
-| `mfa_method` | text | Yes | `totp` or an approved recovery method; null until an MFA requirement is satisfied. |
+| `mfa_method` | text | Yes | `totp` or `recovery_code`; null until an MFA requirement is satisfied. |
 
 **Constraints/indexes:**
 - UNIQUE(token_hash).
@@ -112,6 +112,7 @@ No plaintext or recoverable temporary password is stored. Password reset/setup t
 - Composite FK (rotated_from_session_id, user_id) -> auth_sessions(id, user_id), ensuring a rotated session references a prior session for the same User.
 - CHECK active_tenant_id and active_membership_id are either both NULL or both NOT NULL.
 - CHECK expires_at > created_at.
+- CHECK (mfa_verified_at IS NULL AND mfa_method IS NULL) OR (mfa_verified_at IS NOT NULL AND mfa_method IN ('totp','recovery_code')).
 - CHECK rotated_from_session_id IS NULL OR rotated_from_session_id <> id; application logic must additionally prevent longer rotation cycles.
 - Index (user_id, revoked_at, expires_at) for session lifecycle operations.
 - Index (rotated_from_session_id, user_id) for rotation-chain lookups.
@@ -127,11 +128,11 @@ Constraints/indexes: UNIQUE(token_hash); FK user_id -> users(id); CHECK expires_
 
 `user_mfa_factors`: `id uuid PK`, `user_id uuid NOT NULL`, `factor_type text NOT NULL` (MVP value `totp`), `encrypted_secret bytea NOT NULL`, `encryption_key_ref text NOT NULL`, `created_at timestamptz NOT NULL`, `verified_at timestamptz NULL`, `revoked_at timestamptz NULL`, `last_used_at timestamptz NULL`.
 
-Constraints/indexes: FK user_id -> users(id); CHECK factor_type = 'totp'; index (user_id, revoked_at). TOTP shared secrets must be encrypted at rest with an application/KMS-managed key; plaintext secrets must not be stored in the database, logs or analytics. Secret provisioning material is shown only during enrollment and enrollment is complete only after a valid TOTP challenge.
+Constraints/indexes: FK user_id -> users(id); UNIQUE(id, user_id) as candidate key for user-bound recovery references; CHECK factor_type = 'totp'; index (user_id, revoked_at). TOTP shared secrets must be encrypted at rest with an application/KMS-managed key; plaintext secrets must not be stored in the database, logs or analytics. Secret provisioning material is shown only during enrollment and enrollment is complete only after a valid TOTP challenge.
 
 `mfa_recovery_codes`: `id uuid PK`, `user_id uuid NOT NULL`, `mfa_factor_id uuid NOT NULL`, `code_hash bytea NOT NULL`, `created_at timestamptz NOT NULL`, `consumed_at timestamptz NULL`, `revoked_at timestamptz NULL`.
 
-Constraints/indexes: FK user_id -> users(id); FK mfa_factor_id -> user_mfa_factors(id); UNIQUE(code_hash); one-time consumption enforced transactionally; index (user_id, mfa_factor_id, consumed_at). Store only hashes of high-entropy recovery codes. Enrollment, removal, failed verification, recovery use and recovery-code regeneration are audited in platform security events and tenant audit where appropriate.
+Constraints/indexes: FK user_id -> users(id); composite FK (mfa_factor_id, user_id) -> user_mfa_factors(id, user_id), proving that a recovery code belongs to a factor of the same User; UNIQUE(code_hash); one-time consumption enforced transactionally; index (user_id, mfa_factor_id, consumed_at). Store only hashes of high-entropy recovery codes. Enrollment, removal, failed verification, recovery use and recovery-code regeneration are audited in platform security events and tenant audit where appropriate.
 
 ## 3. Tenant workspace and membership tables
 
@@ -165,7 +166,7 @@ Constraints/indexes: FKs requester_user_id, initial_owner_user_id and reviewed_b
 |---|---|---:|---|
 | `id` | uuid | No | Primary key and tenant root identifier. |
 | `display_name` | text | No | Workspace display name. |
-| `status` | text | No | Proposed lifecycle values require OD-001 decision. |
+| `status` | text | No | Proposed lifecycle values: pending_activation, active, suspended, closed; exact final transitions must align with the approved onboarding operations. |
 | `created_at` | timestamptz | No | Creation instant. |
 | `updated_at` | timestamptz | No | Last metadata/lifecycle update. |
 
@@ -178,7 +179,7 @@ A public workspace slug/handle is not required for the approved authenticate-fir
 | `id` | uuid | No | Primary key. |
 | `tenant_id` | uuid | No | FK tenants(id). |
 | `user_id` | uuid | No | FK users(id). |
-| `status` | text | No | Proposed active, invited, suspended, removed; align with OD-001/006/010. |
+| `status` | text | No | Proposed active, invited, suspended, removed. Suspension of one Membership does not disable the global User's other Memberships. |
 | `joined_at` | timestamptz | Yes | Set when membership becomes active. |
 | `suspended_at` | timestamptz | Yes | Suspension instant if applicable. |
 | `created_at` | timestamptz | No | Creation instant. |
@@ -193,7 +194,7 @@ A public workspace slug/handle is not required for the approved authenticate-fir
 - Index (tenant_id, status), and (user_id, status).
 - RLS enabled. Tenant-scoped reads/writes require the active tenant context; a separate, SELECT-only membership-discovery policy may expose only the authenticated User's own membership-directory rows before a tenant is selected. See Section 8.3.
 
-The requirement that every tenant retain at least one active Owner is cross-row and cannot be safely expressed as a normal CHECK constraint. Every operation that could demote, suspend, remove or transfer an Owner must lock the Tenant root row (for example, with a transaction-scoped row lock), re-check the active-Owner invariant while holding that lock, apply the change and commit within the same transaction. All code paths must use the same lock order. Ownership changes must be audited, and concurrent demotion/removal/transfer tests are mandatory. OD-005 still governs Owner cardinality and transfer policy.
+The requirement that every tenant retain at least one active Owner is cross-row and cannot be safely expressed as a normal CHECK constraint. Multiple active Owners are permitted. Every operation that could demote, suspend, remove or transfer an Owner must lock the Tenant root row (for example, with a transaction-scoped row lock), re-check the active-Owner invariant while holding that lock, apply the change and commit within the same transaction. Only an active Owner may grant or revoke the Owner preset. Ownership transfer grants and confirms the successor first, then demotes the outgoing Owner. All code paths must use the same lock order. Platform recovery authority/evidence remains a separate design item. Ownership changes must be audited, and concurrent demotion/removal/transfer tests are mandatory.
 
 ### 3.4 `invitations` — tenant-owned verified-email setup flow
 
@@ -205,12 +206,6 @@ Constraints/indexes:
 - UNIQUE(setup_token_hash); CHECK expires_at > created_at; status CHECK for pending, accepted, expired, revoked.
 - Index (tenant_id, status, created_at DESC) and (target_email_normalized, status).
 - Only verified email is a supported delivery channel in MVP. Email is required for member provisioning. Resend revokes prior unused invitation/setup proof before creating the replacement. Token values are never returned after creation or logged. Existing global Users may accept membership invitations without changing their existing password; new Users complete password setup as part of acceptance.
-
-### 3.5 `workspace_registration_requests` — platform-managed pre-tenant onboarding
-
-`id uuid PK`, `company_legal_name text NOT NULL`, `requested_workspace_name text NOT NULL`, `initial_owner_email_normalized text NOT NULL`, `initial_owner_mobile_normalized text NULL`, `requester_user_id uuid NULL`, `initial_owner_user_id uuid NULL`, `company_verification_status text NOT NULL`, `initial_owner_verification_status text NOT NULL`, `status text NOT NULL`, `verification_reference text NULL`, `reviewed_by_user_id uuid NULL`, `reviewed_at timestamptz NULL`, `rejection_reason_code text NULL`, `created_tenant_id uuid NULL`, `created_at timestamptz NOT NULL`, `updated_at timestamptz NOT NULL`.
-
-Constraints: FKs requester_user_id, initial_owner_user_id and reviewed_by_user_id -> users(id); FK created_tenant_id -> tenants(id); UNIQUE(created_tenant_id) when non-null; status values submitted/under_review/approved/rejected/cancelled; company and initial-owner verification states pending/verified/failed. A request has no tenant_id before approval. The approved workflow creates Tenant, initial Owner Membership and Owner role assignment atomically. Email verification alone does not activate a workspace. Verification evidence is referenced by an opaque handle; do not store identity documents in this general table.
 
 ## 4. Authorization catalogue and assignments
 
@@ -402,7 +397,7 @@ The policy expression may use a transaction-local PostgreSQL setting (for exampl
 
 ### 8.3 Membership-context bootstrap (pre-tenant discovery)
 
-The application may need to list a User's own Memberships before an active tenant context exists, particularly if OD-002 selects authenticate-then-workspace-selection. This is not a reason to bypass RLS or to grant broad access to the global membership table.
+The application needs to list a User's own Memberships before an active tenant context exists for the approved authenticate-first-then-select workspace flow. This is not a reason to bypass RLS or to grant broad access to the global membership table.
 
 - Keep RLS enabled on `memberships`.
 - Add a dedicated `FOR SELECT` policy that permits a row only when its `user_id` matches a transaction-local authenticated-user context set by the server after validating the opaque `auth_sessions` token. This is an own-membership discovery path, not a general tenant-read policy.
