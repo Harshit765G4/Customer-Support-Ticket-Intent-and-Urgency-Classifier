@@ -1,8 +1,8 @@
 # SupportIQ — Conceptual Domain Model
 
 **Document ID:** SIQ-DOM-001  
-**Version:** 0.1.0  
-**Status:** Approved conceptual domain baseline — physical schema remains gated  
+**Version:** 0.2.0  
+**Status:** Approved conceptual domain baseline updated for owner-approved MVP decisions — dependent physical/API details remain gated  
 **Stage:** 1.3.1 — Conceptual Domain Model  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-PLAN-001  
 **Prepared:** 2026-12-25
@@ -44,7 +44,10 @@ The model uses four logical ownership domains.
 | **User** | Represents one person/account in SupportIQ. | Has verified identities, credential/security state, sessions and tenant memberships. | Global |
 | **VerifiedIdentity** | Represents a verified email address or mobile number used to locate the global User. | Belongs to one User. | Global |
 | **Credential** | Represents the authentication credential and its lifecycle, such as password hash, credential-change state and reset state. | Belongs to one User. | Global |
-| **Session** | Represents a revocable server-side authenticated session. Stores a hash of the opaque token, lifecycle timestamps and the active membership context when selected. | Belongs to one User; optional active Membership must belong to that User. | Global security record with tenant context reference |
+| **Session** | Represents a revocable server-side authenticated session. Stores a hash of the opaque token, lifecycle timestamps, active membership context and MFA assurance state. | Belongs to one User; optional active Membership must belong to that User. | Global security record with tenant context reference |
+| **MFAFactor** | Represents an enrolled TOTP authenticator for a global User. | Belongs to one User; enrollment, removal and recovery generate security events. | Global security |
+| **MFARecoveryCode** | Represents a one-time recovery code stored only as a cryptographic hash. | Belongs to one User/MFA enrollment; may be consumed once. | Global security |
+| **PasswordResetToken** | Represents a single-use password-reset proof, stored only as a hash. | Belongs to one global User and has an expiry/consumption lifecycle. | Global security
 
 **Accepted identity rules from ADR-0007:**
 
@@ -52,22 +55,23 @@ The model uses four logical ownership domains.
 - Verified email and phone identifiers are globally unique after normalization and verification.
 - A User can hold memberships in multiple Tenants.
 - A user authenticated globally is not authorized for a tenant until an active Membership is established.
-- OD-002 remains open: the login experience may resolve the workspace before credential entry or authenticate first and then present only the user's authorized workspaces. This conceptual model does not decide that interaction.
+- **Approved OD-002 flow:** authenticate the global User first, automatically select the only active Membership, or present a selector containing only the User's active workspaces when several exist. Until selection, the session is restricted to account-security and workspace-selection routes.
 
 ### 3.2 Tenant workspace and membership
 
 | Entity | Purpose | Main relationships | Ownership |
 |---|---|---|---|
+| **WorkspaceRegistrationRequest** | Represents an approval-gated request to create a company workspace before a Tenant is activated. | Captures company and initial-Owner verification state; on approval it creates a Tenant and initial Owner Membership. | Platform-managed pre-tenant record |
 | **Tenant** | Represents one company's SupportIQ workspace and lifecycle. | Has memberships, invitations, tickets and tenant audit events. | Tenant root |
 | **Membership** | Connects one global User to one Tenant and represents that person's workspace-specific status and authorization context. | Belongs to one User and one Tenant; has role assignment(s), may create/review/assign tickets. | Tenant |
-| **Invitation** | Represents a workspace invitation or account-activation lifecycle before or during membership activation. | Belongs to one Tenant; issued by an authorized Membership; may resolve to a User when accepted. | Tenant |
-| **Role** | Represents a role preset or an explicitly approved role definition. | Grants Permissions through RolePermission; assigned to Membership through MembershipRole. | Platform preset or tenant-defined; custom-role scope is unresolved |
+| **Invitation** | Represents a workspace invitation and account-setup link for an additional member. | Belongs to one Tenant; issued by an authorized Owner/Admin Membership; requires a verified email and a single-use 24-hour setup link. | Tenant |
+| **Role** | Represents one of the five fixed platform presets: Owner, Admin, Supervisor, Agent or Viewer. | Grants Permissions through RolePermission; one active preset is assigned to a Membership. | Platform-managed preset only |
 | **Permission** | Represents a stable server-enforced capability such as `tickets.read` or `members.manage`. | Connected to Roles through RolePermission. | Platform-managed catalog |
 | **RolePermission** | Connects a Role to a Permission. | Many-to-many association. | Same scope as Role definition |
 | **MembershipRole** | Assigns a Role to a Membership. | Belongs to one Membership and one Role. | Tenant assignment |
-| **MembershipPermissionOverride** *(conditional)* | Represents an explicitly approved per-member exception, only if the product adopts a clear and auditable override policy. | Belongs to one Membership and one Permission. | Tenant; not part of the baseline until approved |
 
-The five named role presets in the PRD are Owner, Admin, Supervisor, Agent and Viewer. This document does not finalize their exact permission matrix. OD-004 and OD-005 remain deferred for Stage 1.3.
+
+The five role presets are fixed platform-managed roles. Owner may grant any preset, including Owner/Admin. Admin may manage only Supervisor, Agent and Viewer memberships and cannot grant Owner/Admin or alter the platform permission catalogue. Multiple Owners are permitted, but at least one active Owner must remain. The exact capability grants still require a granular role-permission matrix.
 
 ### 3.3 Ticket and support operations
 
@@ -77,7 +81,7 @@ The five named role presets in the PRD are Owner, Admin, Supervisor, Agent and V
 | **Assignment** | Records an assignment or reassignment of a Ticket to a Membership, including the actor and effective period. | Belongs to one Ticket and Tenant; assigned-to and assigned-by Memberships must belong to the same Tenant. | Tenant |
 | **TicketStatusHistory** *(design candidate)* | Preserves ticket lifecycle changes when a separately queryable status history is required. | Belongs to one Ticket and records the actor where applicable. | Tenant |
 
-The exact ticket fields, source/channel, customer/requester representation and ticket status vocabulary are not frozen. OD-007 (intake method), OD-010 (retention/privacy) and the MVP ticket workflow must be resolved before those details are included in the physical model.
+The MVP intake is manual single-ticket creation by an authenticated workspace member. CSV/bulk import, public email intake, external integrations, customer-facing intake, attachments and separate Customer/Contact/Team entities remain out of scope. Ticket retention and deletion details remain subject to the OD-010 schedule sub-gate.
 
 No separate Customer, Contact, Comment, Attachment or Team entity is required by the approved PRD baseline. Add one only when an approved user journey requires it. Avoid storing customer PII in duplicate ticket fields without a defined purpose and retention policy.
 
@@ -90,7 +94,7 @@ No separate Customer, Contact, Comment, Attachment or Team entity is required by
 | **HumanReview** | Stores a human's decision about a prediction, including accept/correct/override action, selected labels, reviewer Membership, time and reason where required. | Belongs to one Ticket; references the PredictionSnapshot and reviewer Membership. | Tenant |
 | **ModelVersion** | Identifies an immutable model artifact/configuration and its release metadata. | Referenced by ClassificationAttempt and PredictionSnapshot. | Platform-managed |
 | **TaxonomyVersion** | Identifies the versioned classification vocabulary used by the model and UI. | Contains versioned intent, urgency and department labels; referenced by predictions and attempts. | Platform-managed |
-| **TaxonomyLabel** | Represents a stable label code and display metadata within a TaxonomyVersion and label family. | Belongs to a TaxonomyVersion. | Platform-managed; tenant overrides deferred |
+| **TaxonomyLabel** | Represents a stable label code and display metadata within a TaxonomyVersion and label family. | Belongs to a TaxonomyVersion. Intent and urgency are required for a successful classification; department may be absent if unmapped. | Platform-managed; tenant overrides excluded in MVP |
 
 A PredictionSnapshot is evidence of what the model returned at a point in time. A HumanReview is evidence of what an authorized person accepted or changed. The human decision must never overwrite or mutate the original PredictionSnapshot.
 
@@ -98,7 +102,7 @@ A Ticket may have multiple ClassificationAttempts and PredictionSnapshots over t
 
 A failed or invalid inference must not lose the Ticket. The Ticket remains available for manual handling and an explicit pending/needs-review state. A failed attempt need not create a PredictionSnapshot because it did not produce a valid prediction.
 
-**Routing default:** AI produces a department recommendation; assignment remains subject to human confirmation. OD-008 and the exact state transitions remain Stage 1.3 decisions.
+**Approved routing rule:** AI output is recommendation-only. A human review (accept/correct/override) is separate from Assignment; an explicit human assignment action may follow review. The model cannot create or change an assignment. Owner/Admin/Supervisor may assign; Agent works assigned tickets only under the MVP default.
 
 ### 3.5 Audit and governance
 
@@ -190,11 +194,14 @@ These are conceptual invariants to carry into schema, service and security desig
 | User | Global | No | Person/account principal |
 | VerifiedIdentity | Global | No | Globally unique normalized verified value |
 | Credential | Global | No | Never store plaintext password |
-| Session | Global security | No | Optional active Membership context must reference same User |
+| Session | Global security | No | Optional active Membership context must reference same User; records MFA assurance |
+| MFAFactor / MFARecoveryCode | Global security | No | TOTP factor secret encrypted; recovery code hash-only |
+| PasswordResetToken | Global security | No | One-time, expiring, hash-only proof |
+| WorkspaceRegistrationRequest | Platform-managed | No | Pre-tenant, approval-gated company onboarding |
 | Tenant | Tenant root | Self | Workspace root |
 | Membership | Tenant | Yes | Joins a User to a Tenant |
-| Invitation | Tenant | Yes | Activation/invitation lifecycle; delivery TBD |
-| Role | Platform or tenant | Depends | Custom-role scope is unresolved |
+| Invitation | Tenant | Yes | Verified-email invitation and 24-hour single-use setup link |
+| Role | Platform | No | Fixed Owner/Admin/Supervisor/Agent/Viewer presets; no custom roles |
 | Permission | Platform | No | Stable permission catalog |
 | RolePermission | Same scope as Role | Depends | Grant mapping |
 | MembershipRole | Tenant | Yes | Assignment must be tenant-consistent |
@@ -212,22 +219,14 @@ These are conceptual invariants to carry into schema, service and security desig
 
 This is a logical ownership recommendation. The physical implementation may use composite primary keys, tenant-aware foreign keys, unique indexes and RLS policies as detailed in the next Stage 1.3 design artifact.
 
-## 7. Explicitly unresolved modeling decisions
+## 7. Remaining modeling gates after MVP product-decision approval
 
-| PRD decision | Modeling impact | Required decision before schema/API freeze |
+| PRD decision | Approved policy | Remaining modeling gate |
 |---|---|---|
-| OD-001 registration and workspace verification | Tenant lifecycle states, registration request and first Owner creation | Define self-service vs gated onboarding and verification. |
-| OD-002 workspace discovery | Login request, workspace resolver and Session active-membership flow | Choose tenant URL/slug before login or authenticate then workspace selection. |
-| OD-004 role administration | Role, RolePermission, MembershipRole and permission overrides | Define who creates Admins and whether custom roles/overrides exist. |
-| OD-005 ownership | Membership role invariants and ownership transfer records | Decide one/multiple Owners and recovery/transfer flow. |
-| OD-006 invitation and activation | Invitation target, token lifecycle, notification delivery and credential setup | Define setup-link delivery, expiry, resend and recovery. |
-| OD-007 ticket intake | Ticket source and requester fields; import/idempotency requirements | Confirm manual single-ticket intake or another MVP method. |
-| OD-008 routing | Prediction recommendation vs Assignment lifecycle | Confirm human confirmation and allowed override/assignment transitions. |
-| OD-009 taxonomy | TaxonomyVersion and TaxonomyLabel values, ownership and tenant overrides | Approve intent, urgency and department labels/versioning. |
-| OD-010 retention/deletion | Retention metadata, deletion/anonymization and audit exceptions | Approve data lifecycle rules before production. |
-| OD-012 MFA/SSO | Identity factors, provider links and session assurance state | Decide whether additional identity providers are in the first release. |
+| OD-009 taxonomy | Centrally managed, versioned, no tenant overrides; intent/urgency required; department optional when unmapped. | Actual canonical label codes, department catalogue/mappings and effective version require a separate review. |
+| OD-010 retention/deletion | Data-class schedule required before production; no universal period assumed. | Concrete durations/triggers, deletion/anonymization and legal/privacy review must be approved before production use. |
 
-OD-003 and OD-011 are resolved per SIQ-DEC-001.
+OD-001/002/004/005/006/007/008/012 are resolved in SIQ-DEC-001. OD-003 and OD-011 were resolved previously.
 
 ## 8. Deliberately not modeled as MVP entities yet
 
@@ -251,18 +250,19 @@ Some may be added later. Their omission is intentional, not a claim that the pro
 - [x] Owner accepts immutable PredictionSnapshot and separate HumanReview concepts.
 - [x] Owner accepts the Assignment history concept and human-confirmation routing default.
 - [x] Owner accepts separate tenant audit and platform security visibility.
-- [x] Open PRD decisions affecting entity shape are explicitly carried forward in SIQ-DEC-001.
+- [x] Owner-approved OD-001/002/004/005/006/007/008/012 decisions are reflected in the conceptual model.
+- [x] OD-009 taxonomy governance and OD-010 mandatory retention-schedule approach are reflected; their detailed catalog/schedule gates remain explicit.
 - [x] Physical PostgreSQL schema and RLS policy design remains a separate review gate.
 
 ## 10. Approval and next step
 
 The owner approved SIQ-DOM-001 as the conceptual domain baseline on 2026-12-25. The accepted model establishes global identity versus tenant membership, explicit entity ownership, immutable model prediction evidence, separate human review, assignment history and audit visibility boundaries.
 
-Open PRD decisions remain documented and may affect optional entities or lifecycle details. They must be resolved or explicitly excluded before affected physical schema/API contracts are frozen.
+OD-009 taxonomy governance/structure and OD-010 the requirement for a data-class retention schedule are approved. The actual taxonomy catalogue and concrete retention periods remain sub-gates before final label contracts/model release and production data use respectively.
 
 ## Approval record
 
 - **Owner approval:** 2026-12-25.
 - **Approved scope:** Conceptual entities, ownership domains, relationships and domain invariants in this document.
 - **Not approved:** Physical SQL types/columns, final keys/indexes, RLS policies, migration scripts, ORM models or endpoint implementation.
-- **Next step:** Produce the physical schema specification from this accepted conceptual baseline and the accepted PostgreSQL logical design.
+- **Next step:** Reconcile this updated conceptual baseline with SIQ-DB-001 and the SIQ-PHYS-001 version 0.1.3 draft; prepare the taxonomy catalogue and retention schedule sub-gates.
