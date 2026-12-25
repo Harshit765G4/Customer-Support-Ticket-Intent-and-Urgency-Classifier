@@ -131,19 +131,15 @@ Recommended design: separate a global login identity from a tenant membership.
 - One person may have memberships in more than one tenant.
 - Roles and permissions are evaluated in the active membership context, not globally.
 
-This model makes cross-company membership possible without duplicating credentials. ADR-0007 is accepted and resolves OD-003. The exact workspace-discovery interaction remains deferred under OD-002 for Stage 1.3.
+This model makes cross-company membership possible without duplicating credentials. ADR-0007 is accepted and resolves OD-003. OD-002 is now resolved: authenticate globally first, then select the only active Membership or choose among the User's active Memberships.
 
-### 4.2 Target login flow (OD-002 interaction detail deferred)
+### 4.2 Approved target login flow
 
-1. User submits a workspace slug/code or follows a tenant-specific login URL.
-2. API resolves the active tenant and normalizes the supplied email or phone identifier.
-3. API authenticates the user's credential.
-4. API confirms an active membership in that tenant.
-5. API creates a server-side session and sets a secure browser cookie.
-6. If a password-change or account-activation step is outstanding, the session is restricted to the required account-security routes.
-7. Every subsequent request resolves the active tenant and membership from the authenticated session; the client cannot select arbitrary tenant IDs.
-
-If the product later supports a global account chooser, it must reveal only workspaces for which the user has active memberships.
+1. `POST /auth/login` validates the global verified email/mobile and password and creates a restricted global-auth session.
+2. If the User has one active Membership, the server selects it automatically. If multiple exist, `GET /auth/workspaces` returns only the User's active Memberships and the user selects one by Membership reference.
+3. The selected role is checked. Owner/Admin requires TOTP MFA before tenant-scoped access; until verified, the session remains restricted to account-security routes.
+4. After selection and any required MFA, the server stores the active Membership/Tenant context in the opaque server-side session.
+5. Browser-supplied tenant IDs are never authority. No public workspace slug or tenant-specific login URL is required in the MVP.
 
 ## 5. Authorization and RBAC
 
@@ -155,25 +151,26 @@ Authorization is a policy evaluation over:
 - active tenant membership;
 - role assigned to that membership;
 - permissions attached to the role;
-- optional explicit membership overrides, if approved;
+- approved preset role assigned to the active Membership;
 - resource tenant/team/ownership scope.
 
 Suggested core concepts:
 
 - `Permission`: stable code such as `tickets.read`, `tickets.assign`, `tickets.review`, `members.manage`, `roles.manage`, `audit.read`.
-- `Role`: tenant-scoped preset or approved custom role.
-- `RolePermission`: many-to-many permission grant.
-- `MembershipRole`: role assigned to a membership.
-- `MembershipPermissionOverride`: optional explicit allow/deny override only if the policy is made unambiguous and auditable.
+- `Role`: one of the five fixed platform presets (Owner, Admin, Supervisor, Agent, Viewer).
+- `RolePermission`: platform-managed permission grant.
+- `MembershipRole`: one active preset role assigned to a Membership. Custom roles, multi-role composition and per-member allow/deny overrides are excluded.
 
 Default is deny. The API checks permission and resource scope for every operation. UI visibility is only a convenience, never the security boundary.
 
 ### 5.2 Owner invariants
 
 - A tenant must always have at least one active Owner.
-- An Owner cannot remove or demote their own final Owner membership.
-- Ownership transfer is a distinct, verified, audited operation.
-- Admin cannot grant privileges they do not hold.
+- Multiple active Owners are permitted, but every Tenant must retain at least one active Owner.
+- Only an active Owner may grant or revoke the Owner preset. Transfer grants the successor Owner and verifies active status before demoting the outgoing Owner.
+- Every operation that can remove/demote/suspend an Owner locks the Tenant root row and re-checks the invariant in the transaction.
+- Admin may manage only Supervisor/Agent/Viewer and cannot grant Owner/Admin or alter platform permission definitions.
+- Platform recovery is a separate strongly verified and audited process, not a tenant-user endpoint.
 - SupportIQ platform operators (if introduced) are not tenant Owners and require a separately audited support-access model.
 
 The exact role/permission matrix is a Stage 1.3/authorization design deliverable, not frozen here.
@@ -211,7 +208,7 @@ RLS does not replace application authorization; both layers are required. The ex
 
 ## 7. Authentication and browser security
 
-**Proposed approach:** opaque, server-side sessions delivered in secure cookies for the first-party web app.
+**Approved approach:** opaque, server-side sessions delivered in secure cookies for the first-party web app, with TOTP MFA required for Owner/Admin Membership access before production.
 
 - Store only a cryptographic hash of the session token server-side.
 - Use `HttpOnly`, `Secure`, and an appropriate `SameSite` cookie policy.
@@ -222,9 +219,10 @@ RLS does not replace application authorization; both layers are required. The ex
 - Rate-limit login, password reset and account activation.
 - Use a modern password hashing scheme (Argon2id is the proposal, subject to implementation review).
 - Do not store session tokens or passwords in browser localStorage/sessionStorage.
-- Audit authentication and administrative security events without recording credentials.
-
-SSO and MFA are not assumed for the first MVP; their scope remains an explicit PRD decision.
+- Audit authentication, MFA enrollment/removal/recovery and administrative security events without recording credentials.
+- Require TOTP MFA for Owner/Admin; make MFA optional for Supervisor/Agent/Viewer. Store TOTP secrets encrypted at rest with an application/KMS-managed key and recovery codes as hashes only.
+- Use verified-email, single-use account-setup links with a 24-hour expiry; resending invalidates previous unused setup links. Password reset remains separate and uses equivalent one-time hash-only token protection.
+- Enterprise SSO/SAML/OIDC is deferred beyond MVP.
 
 ## 8. Ticket and ML inference flow
 
@@ -407,21 +405,22 @@ All eight ADRs below were approved by the owner on 2026-12-25. Detailed implemen
 | [ADR-0007](decisions/ADR-0007-identity-membership.md) | Global identity plus tenant memberships; OD-002 login UX deferred |
 | [ADR-0008](decisions/ADR-0008-async-processing.md) | Defer broker/worker until a concrete need exists |
 
-## 15. PRD decision disposition and Stage 1.3 deferrals
+## 15. PRD product-decision disposition after Stage 1.3 owner approval
 
-The owner accepted the architecture package on 2026-12-25. The decision log at [Stage 1.2 decision disposition](decision-log.md) is authoritative for each inherited PRD decision. OD-003 and the MVP default for OD-011 are resolved. The remaining decisions are explicitly assigned to Stage 1.3; they are not silently assumed to be approved.
+The owner approved SIQ-DP-001 on 2026-12-25. SIQ-DEC-001 is the authoritative record. OD-001/002/004/005/006/007/008/012 are resolved for the MVP. OD-009 taxonomy governance is approved but actual label values/mappings remain pending. OD-010's data-class retention schedule is mandatory but its concrete periods/triggers and applicable privacy/legal review remain production blockers.
 
-- OD-001: defer registration policy and workspace verification to Stage 1.3.
-- OD-002: defer the precise workspace-discovery/login interaction to Stage 1.3.
-- OD-004 / OD-005: defer the detailed role matrix, Admin grant boundaries, co-Owner policy and transfer workflow to Stage 1.3.
-- OD-006: defer activation-link delivery and account recovery details to Stage 1.3.
-- OD-007: defer confirmation of the first ticket-intake method to Stage 1.3.
-- OD-008: defer the detailed recommendation/assignment state transition to Stage 1.3; preserve human confirmation as the safe MVP default.
-- OD-009: defer canonical department values and taxonomy ownership/versioning details to Stage 1.3.
-- OD-010: defer retention and deletion schedule to Stage 1.3; production use remains blocked until approved.
-- OD-012: defer MFA/SSO scope to Stage 1.3; do not implement either without an explicit decision.
+- OD-001: approval-gated company registration; verify company and initial Owner before activation; no public member self-signup.
+- OD-002: authenticate first, then auto-select a sole active Membership or choose among the User's active Memberships.
+- OD-004: fixed platform role catalogue; Owner can grant all presets; Admin cannot grant Owner/Admin; no custom roles or per-member overrides.
+- OD-005: multiple active Owners allowed; at least one must remain; Owner transfer is audited and successor-first.
+- OD-006: verified-email 24-hour single-use setup links; reset tokens separate and hash-only.
+- OD-007: manual single-ticket intake only.
+- OD-008: AI recommendation-only; human review and explicit assignment are separate; no automatic assignment.
+- OD-009: central versioned taxonomy with no tenant overrides; actual label catalogue pending review.
+- OD-010: data-class retention schedule required before production; concrete periods/legal review pending.
+- OD-012: TOTP MFA required for Owner/Admin before production; enterprise SSO deferred.
 
-OD-003 is resolved by ADR-0007: one global User identity with globally unique normalized and verified email/phone identifiers, linked to tenant-scoped memberships. OD-011 is resolved for the MVP with cross-tenant model-improvement training OFF by default.
+OD-003 remains resolved by ADR-0007 and OD-011 remains cross-tenant model-improvement training OFF by default.
 
 ## 16. Stage 1.2 acceptance criteria
 
