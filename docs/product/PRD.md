@@ -1,13 +1,13 @@
 # SupportIQ — Product Requirements Document (PRD)
 
 **Document ID:** SIQ-PRD-001  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Status:** Approved product baseline — architecture and implementation remain separately gated  
 **Stage:** 1.1 — Product Requirements  
-**Last updated:** 2026-12-25  
+**Last updated:** 2026-12-26  
 **Repository branch:** `stage1/product-architecture-2026-12-24`
 
-> Original PRD baseline approval recorded on 2026-12-25. The owner subsequently approved the MVP dispositions for OD-001/002/004/005/006/007/008/012 and the policy approach for OD-009/010 on 2026-12-25; see Sections 14 and 17. OD-009's actual label catalogue and OD-010's concrete retention schedule remain explicit sub-gates. This document does not authorize implementation or deployment.
+> Original PRD and MVP policy baseline approvals are recorded on 2026-12-25. On 2026-12-26 the owner approved the actual OD-009 catalogue in SIQ-TAX-001 v0.1.0; OD-010's concrete retention schedule and applicable privacy/legal review remain an explicit production-use gate. This document does not authorize implementation or deployment.
 
 ## 1. Product summary
 
@@ -162,23 +162,44 @@ Priority meanings: **P0** = required for the first usable MVP; **P1** = importan
 
 ## 8. ML classification requirements and constraints
 
-### 8.1 Initial taxonomy
+### 8.1 Approved MVP taxonomy
 
-The current product concept uses these intent classes:
+The owner approved the canonical, centrally managed catalogue SIQ-TAX-001 v0.1.0 on 2026-12-26. The initial catalogue identifier is `supportiq-core-1.0.0`. Tenant-defined labels and department overrides are not supported in MVP.
 
-- Billing
-- Technical
-- Complaint
-- General
+**Primary intent labels** (exactly one for a successful classification):
 
-The current urgency taxonomy is:
+| Stable code | Display name | Definition |
+|---|---|---|
+| `billing` | Billing | Primary resolution concerns a payment, charge, invoice, refund, transfer, balance, fee or transaction amount. |
+| `technical` | Technical Support | Primary resolution requires diagnosing or fixing a software, hardware, application, device, access, connectivity or service malfunction. |
+| `complaint` | Complaint | Primary action is formal grievance handling or escalation over prior service or an unresolved service failure. Anger alone is insufficient. |
+| `general` | General Support | Routine information, how-to, policy, account-administration or other support not covered by the other intents. Never use as an unknown/ambiguous fallback. |
 
-- Low
-- Medium
-- High
-- Critical
+Choose the primary action the customer expects support to take. Complaint takes precedence only when grievance/escalation handling is the main requested action; otherwise financial resolution maps to Billing, malfunction resolution maps to Technical, and routine guidance maps to General. Unknown, mixed or unsupported content remains needs-review/unable-to-classify rather than being guessed.
 
-A department-routing tag must be derived from an approved and versioned mapping. The exact department list and mapping rules must be approved before model/API contracts are frozen.
+**Urgency labels** (exactly one for a successful classification; business ordinal 1–4):
+
+| Stable code | Display name | Ordinal | Definition |
+|---|---|---:|---|
+| `low` | Low | 1 | Routine request or minor inconvenience without significant immediate impact. |
+| `medium` | Medium | 2 | Noticeable inconvenience or partial functionality loss where a reasonable workaround exists. |
+| `high` | High | 3 | Significant disruption, broad loss of an important function or time-sensitive issue requiring prompt support. |
+| `critical` | Critical | 4 | Active financial harm, account compromise, serious security threat or exceptionally severe ongoing service impact requiring immediate human attention. |
+
+Urgency is independent of intent and sentiment. Ordinals are business severity; model-internal class indices are implementation details. No response-time SLA is implied.
+
+**Department catalogue** (zero or one recommendation; not an assignment):
+
+| Stable code | Display name |
+|---|---|
+| `billing_finance` | Billing & Finance |
+| `technical_support` | Technical Support |
+| `customer_relations_escalations` | Customer Relations & Escalations |
+| `general_support` | General Support |
+
+The approved deterministic intent-to-department mapping is: `billing` → `billing_finance`; `technical` → `technical_support`; `complaint` → `customer_relations_escalations`; `general` → `general_support`. Department is a routing recommendation, not an independently predicted label and not an Assignment.
+
+Where no safe approved route exists (including the identified security-sensitive/out-of-scope cases), department may be null and the ticket remains available for human triage. Do not force such cases into General, Technical or Complaint merely to populate a department. Account Security/Fraud is not added as an MVP department.
 
 ### 8.2 ML readiness and truthful presentation
 
@@ -201,13 +222,14 @@ The following is a conceptual response shape, not an approved API contract:
 {
   "intent": "billing",
   "urgency": "medium",
-  "department": "billing_support",
+  "department": "billing_finance",
   "confidence": {
     "intent": null,
     "urgency": null
   },
   "review_required": true,
-  "model_version": "pending"
+  "model_version": "pending",
+  "taxonomy_version": "supportiq-core-1.0.0"
 }
 ```
 
