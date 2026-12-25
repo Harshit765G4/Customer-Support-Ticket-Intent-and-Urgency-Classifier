@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.2 Decision Disposition
 
 **Document ID:** SIQ-DEC-001  
-**Version:** 0.3.0  
-**Status:** Owner-approved architecture and MVP product decisions; SIQ-TAX-001 taxonomy proposal under review; retention schedule sub-gate remains open  
+**Version:** 0.4.0  
+**Status:** Owner-approved architecture and MVP product decisions; OD-009 taxonomy catalogue resolved; OD-010 retention schedule sub-gate remains open  
 **Approval date:** 2026-12-25  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, ADR-0001 through ADR-0008
 
@@ -37,7 +37,7 @@ This approval authorizes Stage 1.3 design work only. It does not approve a physi
 | OD-006 | **Resolved** | Email-only account setup links; verified email is required for member provisioning. Links are high-entropy, single-use, stored as hashes and expire after 24 hours. Resend invalidates earlier unused links. Recipient sets their password; password reset is separate and uses equivalent one-time token controls. SMS setup delivery is out of MVP. | Define delivery provider, abuse/rate limits and operational recovery. |
 | OD-007 | **Resolved** | Manual single-ticket creation in the authenticated workspace only. No CSV/bulk import, public email intake, external integration or customer-facing intake in the first MVP. | Keep excluded intake paths out of the MVP schema/routes. |
 | OD-008 | **Resolved** | AI output is recommendation-only. Review/accept/correct/override is separate from assignment. Assignment is an explicit human action after review; no automatic assignment or reassignment from model output. Owner/Admin/Supervisor may assign; Agent works on assigned tickets and cannot assign/reassign under the default MVP policy. | Finalize detailed ticket status/review/assignment transitions and role-permission matrix. |
-| OD-009 | **Partially resolved — policy approved; catalogue proposal under review** | Centrally managed, versioned taxonomy; no tenant label overrides. Intent, urgency and department are separate families. Successful classification requires one intent and one urgency label. Department recommendation may be absent when no approved mapping exists. | SIQ-TAX-001 v0.1.0 proposes the four-class intent and urgency catalogue, four deterministic department recommendations, and unmapped/needs-review handling. Actual labels, mappings and effective catalogue version remain unapproved until explicit owner approval; source mappings remain separate data-governance/model-readiness work. |
+| OD-009 | **Resolved — taxonomy catalogue approved** | Centrally managed, versioned taxonomy; no tenant label overrides. Four primary intents (`billing`, `technical`, `complaint`, `general`); four urgency levels (`low`, `medium`, `high`, `critical`) with business ordinals 1–4; four departments (`billing_finance`, `technical_support`, `customer_relations_escalations`, `general_support`). Exactly one intent and one urgency are required for successful classification. Department is derived deterministically from intent and may be absent when no approved mapping exists. Unknown/ambiguous/out-of-scope cases are not defaulted to General. Initial catalogue version: `supportiq-core-1.0.0`. | Source-to-canonical dataset mappings, label adjudication, provenance/licensing and model release readiness remain separate ML/data-governance gates. The physical representation of the versioned intent-to-department mapping and final Pydantic/OpenAPI schemas must be settled in detailed design before implementation. |
 | OD-010 | **Partially resolved — governance approach approved** | A data-class retention/deletion schedule is mandatory before production; no universal duration is assumed. Schedule must cover identity/auth/session, ticket content, predictions/reviews, tenant audit, platform security events, backups/exports and tenant termination. | Concrete periods/triggers, deletion/anonymization, legal holds and privacy/legal review remain a production-use blocker. No real customer data in production until approved. |
 | OD-011 | **Resolved for MVP — default OFF** | No cross-tenant customer-data training/model improvement by default. Any future opt-in requires explicit consent and a new review. | Maintain tenant data separation in all training pipelines. |
 | OD-012 | **Resolved** | Password + opaque server-side sessions remain the baseline. Require MFA for Owner/Admin before production; TOTP authenticator-app MFA is the MVP default. Recovery codes are stored only as protected hashes; factor enrollment/removal/recovery is audited. MFA is available but optional for other roles. Enterprise SSO/SAML/OIDC is deferred beyond MVP. | Specify factor/session assurance, TOTP secret protection, recovery and enrollment contracts/tests. |
@@ -80,3 +80,12 @@ The following outputs must be reviewed before any product implementation begins:
 - The proposal is based on the existing PRD four-intent/four-urgency scope and reconciles `configs/labels.yaml`, `configs/labels.json`, `configs/source_label_mapping.yaml`, `configs/banking77_mapping.json` and `configs/data_sources.yaml`.
 - OD-009 remains partially resolved. The actual label catalogue, four candidate departments/mappings, unmapped handling and initial effective version have not been approved.
 - Dataset source mappings, annotation quality, licence/provenance review and model release readiness are separate from product taxonomy approval.
+
+
+## OD-009 taxonomy catalogue approval — 2026-12-26
+
+- Owner explicitly approved all nine recommendations in SIQ-TAX-001 v0.1.0.
+- OD-009 is resolved at product-policy/catalogue level. Initial catalogue identifier: `supportiq-core-1.0.0`.
+- Approved intents: `billing`, `technical`, `complaint`, `general`; approved urgency levels: `low`, `medium`, `high`, `critical`, ordinal 1–4; approved departments: `billing_finance`, `technical_support`, `customer_relations_escalations`, `general_support`.
+- Approved one-intent/one-urgency successful output, deterministic department recommendation, nullable/unmapped handling, no unknown-to-General fallback, and the security-sensitive exclusions/manual-triage route.
+- Dataset source mappings, annotation quality, licence/provenance review and model readiness remain independent gates.
