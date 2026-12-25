@@ -239,13 +239,13 @@ Proposed classification states exposed to the client: `pending`, `classified`, `
   "labels": {
     "intent": "billing",
     "urgency": "high",
-    "department": "billing_support"
+    "department": "billing_finance"
   },
   "reason": "Customer reports an incorrect charge."
 }
 ```
 
-This illustrates the intended meaning only. Intent and urgency are required for successful classification; department may be absent if no approved mapping exists. The actual taxonomy label catalogue and department mappings remain a separate review gate. The original PredictionSnapshot is never overwritten.
+This illustrates the intended meaning only. Intent and urgency are required for successful classification; department may be absent for unsupported/unmapped cases under the approved SIQ-TAX-001 catalogue. The stable department codes are derived deterministically from intent; the original PredictionSnapshot is never overwritten.
 
 ### 7.3 Assignment and routing
 
@@ -380,7 +380,7 @@ OD-001/002/004/005/006/007/008/009/012 are resolved at the product-policy level 
 - **Owner approval:** 2026-12-25.
 - **Approved scope:** Logical resource/route inventory updated for owner-approved OD-001/002/004/005/006/007/008/012 decisions, trust boundaries, common API conventions and internal inference boundary.
 - **Not approved:** Final Pydantic schemas, generated OpenAPI contract, endpoint code, database models or migrations.
-- **Next step:** Reconcile SIQ-API-001 v0.2.0 with SIQ-PHYS-001 v0.1.3; complete the granular role-permission matrix and OD-009/OD-010 sub-gates; then request approval of the final Stage 1.3 contract package.
+- **Next step:** Complete final Pydantic request/response schemas, validation/error examples and generated OpenAPI; decide the physical representation of the versioned department mapping; complete OD-010 retention/privacy review; then request approval of the final Stage 1.3 contract package.
 
 
 ## Taxonomy alignment update — 2026-12-26
