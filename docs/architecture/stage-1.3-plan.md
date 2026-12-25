@@ -125,8 +125,8 @@ Use [SIQ-PHYS-001](physical-schema-spec.md) as a draft translation of the accept
 - [x] Conceptual ER diagram, entity dictionary and ownership boundaries approved as the conceptual baseline.
 - [x] Global and tenant-owned data boundaries are explicit.
 - [x] Logical tenant-aware key, constraint and RLS design approved; physical DDL remains gated.
-- [ ] Physical PostgreSQL schema specification reviewed and approved.
-- [ ] Runtime/migration database-role model reviewed.
+- [x] Physical PostgreSQL schema specification SIQ-PHYS-001 v0.1.2 approved by the owner on 2026-12-25; decision-dependent schema details remain conditional.
+- [x] Runtime/migration database-role model reviewed and approved as a design baseline; executable grants remain gated.
 - [ ] Authentication, workspace-discovery and session contracts reviewed.
 - [ ] Role/permission matrix and Owner invariants reviewed.
 - [ ] Ticket lifecycle, taxonomy, prediction and human-review contracts reviewed.
