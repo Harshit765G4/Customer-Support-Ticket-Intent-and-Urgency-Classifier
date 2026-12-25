@@ -247,3 +247,17 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - This is design approval only. No executable DDL, Alembic migration, SQLAlchemy model, database role/grant, live DB change or feature endpoint is authorized.
 - Latest baseline CI run #95 on commit `c906660f10b5803a3401ae8cfa1c495a4026802f` passed all three jobs: Python tests (3.11), frontend production build and repository security checks.
 - Next: review the Stage 1.3 product-decision proposals, then finalize decision-dependent API contracts and security/integration tests.
+
+## Stage 1.3 product-decision proposal package — 2026-12-25
+
+- Added `docs/architecture/stage-1.3-decision-proposals.md` (SIQ-DP-001, v0.1.0) with recommendations for OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008, OD-009, OD-010 and OD-012.
+- The recommendations are not approvals. No decision-log status was changed by creating the proposal package.
+- OD-009 still needs the owner-approved canonical taxonomy catalogue. OD-010 still needs concrete retention/deletion periods and applicable privacy/legal review before production use.
+- Next: owner review of SIQ-DP-001; record only explicitly approved decisions and propagate them to the PRD, decision log, API contract and affected schema sections.
+
+## Stage 1.3 product-decision proposal package — 2026-12-25
+
+- Added `docs/architecture/stage-1.3-decision-proposals.md` (SIQ-DP-001, v0.1.0) with recommendations for OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008, OD-009, OD-010 and OD-012.
+- The recommendations are not approvals. No decision-log status was changed by creating the proposal package.
+- OD-009 still needs the owner-approved canonical taxonomy catalogue. OD-010 still needs concrete retention/deletion periods and applicable privacy/legal review before production use.
+- Next: owner review of SIQ-DP-001; record only explicitly approved decisions and propagate them to the PRD, decision log, API contract and affected schema sections.
