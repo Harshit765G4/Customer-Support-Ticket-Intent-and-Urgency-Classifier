@@ -1,13 +1,13 @@
 # SupportIQ — Stage 1.3 Product Decision Proposals
 
 **Document ID:** SIQ-DP-001  
-**Version:** 0.1.0  
-**Status:** Draft recommendations for owner decision — no new product decisions approved  
+**Version:** 0.2.0  
+**Status:** Owner-approved MVP decision baseline — two detailed sub-gates remain open  
 **Stage:** 1.3 — Product decision resolution  
 **Related documents:** SIQ-PRD-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-API-001, SIQ-PHYS-001  
 **Prepared:** 2026-12-25
 
-> This document proposes MVP dispositions for the remaining deferred Product Requirements Document decisions. These are recommendations for owner review, not accepted decisions. An item becomes resolved only after explicit owner approval and an update to the decision log, PRD where necessary, and affected design documents.
+> The owner approved all recommendations in version 0.1.0 on 2026-12-25. This version records the accepted MVP decisions. OD-009's actual label catalogue and OD-010's concrete retention schedule remain separate approval gates; this document does not imply values that have not been selected.
 
 ## 1. Purpose and current baseline
 
@@ -17,13 +17,13 @@ OD-003 is resolved by ADR-0007: one global User identity with verified, normaliz
 
 OD-011 is resolved for the MVP: cross-tenant customer-data training and model improvement are OFF by default.
 
-The following ten decisions remain deferred: OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008, OD-009, OD-010 and OD-012.
+OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008 and OD-012 are resolved. OD-009 and OD-010 are partially resolved as detailed in the owner approval record below.
 
 ## 2. Recommended dispositions
 
 ### OD-001 — Company registration and workspace verification
 
-**Recommendation:** Approval-gated company onboarding.
+**Approved MVP decision:** Approval-gated company onboarding.
 
 - Allow a company representative to submit a workspace registration request.
 - Verify the company and the initial Owner before activating the workspace.
@@ -36,7 +36,7 @@ The following ten decisions remain deferred: OD-001, OD-002, OD-004, OD-005, OD-
 
 ### OD-002 — Workspace discovery during login
 
-**Recommendation:** Authenticate first, then select a workspace.
+**Approved MVP decision:** Authenticate first, then select a workspace.
 
 - Authenticate against the global verified email/mobile identity and password.
 - If the User has exactly one active Membership, select it automatically.
@@ -49,7 +49,7 @@ The following ten decisions remain deferred: OD-001, OD-002, OD-004, OD-005, OD-
 
 ### OD-004 — Admin creation and permission administration
 
-**Recommendation:** Keep the accepted one-active-preset-role model and use a fixed permission catalogue.
+**Approved MVP decision:** Keep the accepted one-active-preset-role model and use a fixed permission catalogue.
 
 - Owner may assign any approved preset role, including Admin and Owner.
 - Admin may provision and manage non-privileged roles (Supervisor, Agent and Viewer) within the tenant.
@@ -61,7 +61,7 @@ The following ten decisions remain deferred: OD-001, OD-002, OD-004, OD-005, OD-
 
 ### OD-005 — Multiple Owners and ownership transfer
 
-**Recommendation:** Permit multiple active Owners while enforcing at least one active Owner per Tenant.
+**Approved MVP decision:** Permit multiple active Owners while enforcing at least one active Owner per Tenant.
 
 - A workspace may have more than one active Owner for continuity.
 - Only an active Owner may grant or revoke the Owner preset.
@@ -74,7 +74,7 @@ The following ten decisions remain deferred: OD-001, OD-002, OD-004, OD-005, OD-
 
 ### OD-006 — Account setup and password recovery
 
-**Recommendation:** Use single-use, expiring setup links instead of sending temporary passwords.
+**Approved MVP decision:** Use single-use, expiring setup links instead of sending temporary passwords.
 
 - Send an account-setup link to the member's verified email address.
 - Use a high-entropy, single-use token; store only its hash.
@@ -87,7 +87,7 @@ The following ten decisions remain deferred: OD-001, OD-002, OD-004, OD-005, OD-
 
 ### OD-007 — Initial ticket intake
 
-**Recommendation:** Manual single-ticket entry only in the first MVP.
+**Approved MVP decision:** Manual single-ticket entry only in the first MVP.
 
 - An authorized workspace member creates one ticket through the authenticated application.
 - Do not include CSV import, bulk upload, public email ingestion, external integrations or customer-facing ticket intake in the initial release.
@@ -98,7 +98,7 @@ The following ten decisions remain deferred: OD-001, OD-002, OD-004, OD-005, OD-
 
 ### OD-008 — AI recommendation and assignment behavior
 
-**Recommendation:** Human confirmation for classification decisions and separate explicit assignment.
+**Approved MVP decision:** Human confirmation for classification decisions and separate explicit assignment.
 
 - AI output is a recommendation, never an assignment command.
 - An authorized reviewer may accept, correct or override the prediction.
@@ -111,7 +111,7 @@ The following ten decisions remain deferred: OD-001, OD-002, OD-004, OD-005, OD-
 
 ### OD-009 — Canonical intent, urgency and department taxonomy
 
-**Recommendation:** Centrally managed, versioned taxonomy with no tenant overrides in the MVP.
+**Approved MVP decision:** Centrally managed, versioned taxonomy with no tenant overrides in the MVP.
 
 - Keep intent, urgency and department as separate label families.
 - Require one intent and one urgency label for a successful classification result.
@@ -124,7 +124,7 @@ The following ten decisions remain deferred: OD-001, OD-002, OD-004, OD-005, OD-
 
 ### OD-010 — Ticket/PII retention and deletion
 
-**Recommendation:** Approve a data-class retention schedule before production use; do not invent a universal retention period.
+**Approved MVP decision:** Approve a data-class retention schedule before production use; do not invent a universal retention period.
 
 The schedule must separately address:
 - User identity and authentication/session records.
@@ -142,7 +142,7 @@ For each class, specify retention duration or the event that starts the retentio
 
 ### OD-012 — MFA and SSO scope
 
-**Recommendation:** Password plus server-side sessions for all users; require MFA for privileged roles; defer SSO.
+**Approved MVP decision:** Password plus server-side sessions for all users; require MFA for privileged roles; defer SSO.
 
 - Require a second factor for Owner and Admin accounts before production use.
 - Recommend TOTP authenticator-app MFA for the first implementation; store recovery codes only as protected hashes and audit factor enrollment, removal and recovery.
@@ -162,20 +162,17 @@ For each class, specify retention duration or the event that starts the retentio
 | Classification output and taxonomy references | OD-008, OD-009 |
 | Deletion, FK behavior, audit and security evidence | OD-001, OD-005, OD-006, OD-007, OD-009, OD-010, OD-012 |
 
-## 4. Owner decision record
+## 4. Owner approval record
 
-No recommendation above is approved by this document alone.
-
-For each OD item, the owner may:
-1. Approve the recommendation as written.
-2. Approve it with a recorded modification.
-3. Defer it with a reason and an explicit statement of which schema/API work remains blocked.
-4. Exclude it from MVP with a scope rationale, where exclusion is safe and does not leave a required privacy/security gap.
-
-OD-010 requires concrete retention/deletion values before production. OD-009 requires an approved actual taxonomy catalogue before final label contracts are frozen.
+- **Owner response:** “All Approved”.
+- **Approval date:** 2026-12-25.
+- **Approved decisions:** OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008 and OD-012 as written in version 0.1.0.
+- **OD-009 qualification:** Central versioned taxonomy with no tenant overrides and separate label families is approved; the actual label list, department catalogue/mappings and effective catalogue version are not specified here and require a separate review.
+- **OD-010 qualification:** A data-class retention schedule is mandatory before production and must cover the listed data classes; exact periods/triggers and privacy/legal review are not specified here and remain a production-use blocker.
+- **Implementation boundary:** Approval authorizes design updates only. It does not authorize DDL, migrations, ORM models, endpoints, frontend work, deployment or real customer-data ingestion.
 
 ## 5. Approval boundary
 
-Approval of this proposal document would authorize recording the selected product decisions and updating the affected design documents. It would not authorize executable DDL, Alembic migrations, SQLAlchemy models, API implementation, frontend features, production data ingestion or deployment.
+This approved decision baseline authorizes updating the PRD, decision log and dependent conceptual/logical/physical/API designs. It does not authorize executable DDL, Alembic migrations, SQLAlchemy models, API implementation, frontend features, production data ingestion or deployment.
 
 Stage 1.3 remains open until its exit criteria and final design package are explicitly approved.
