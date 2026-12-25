@@ -1,13 +1,13 @@
 # SupportIQ — Physical PostgreSQL Schema Specification
 
 **Document ID:** SIQ-PHYS-001  
-**Version:** 0.1.2  
-**Status:** Approved physical schema specification baseline — decision-dependent details remain conditional; not executable DDL  
+**Version:** 0.1.3  
+**Status:** Draft revision for owner review — reflects approved MVP product decisions; not executable DDL  
 **Stage:** 1.3.4 — Physical schema specification  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-API-001  
 **Prepared:** 2026-12-25
 
-> This document translates the owner-approved conceptual domain model and logical PostgreSQL baseline into physical column types, keys, constraints and indexes. The owner approved SIQ-PHYS-001 version 0.1.2 on 2026-12-25 as the physical schema specification baseline. Product decisions listed in Section 10 remain open; decision-dependent fields and tables are explicitly conditional. This approval is design-only: it is not SQL DDL, an Alembic migration, SQLAlchemy code, a permission-grant script or authorization to change a database.
+> This draft revision updates the previously approved SIQ-PHYS-001 v0.1.2 baseline for the owner-approved MVP decisions in SIQ-DEC-001 v0.2.0. It adds the physical proposals needed for approval-gated workspace registration, post-authentication workspace selection, verified-email invitation/setup, Owner/Admin TOTP MFA, multiple Owners and explicit human assignment. OD-009 actual taxonomy values and OD-010 concrete retention periods remain open. This is a design-only draft, not SQL DDL, an Alembic migration, SQLAlchemy code, permission-grant script or authorization to change a database.
 
 ## 1. Physical design conventions
 
@@ -51,7 +51,7 @@ These tables are global and do not receive `tenant_id`. They must not become an 
 | Column | Type | Null | Notes |
 |---|---|---:|---|
 | `id` | uuid | No | Primary key. |
-| `account_status` | text | No | Proposed finite values: active, disabled, locked, pending_activation. Final account lifecycle to be aligned with OD-001/006/012. |
+| `account_status` | text | No | Proposed finite values: active, disabled, locked, pending_activation. Final account lifecycle is aligned with the approved onboarding/setup/MFA decisions; exact operational recovery remains design detail. |
 | `created_at` | timestamptz | No | Creation instant. |
 | `updated_at` | timestamptz | No | Last profile/security-state update. |
 
@@ -101,6 +101,8 @@ No plaintext or recoverable temporary password is stored. Password reset/setup t
 | `expires_at` | timestamptz | No | Absolute expiry. |
 | `revoked_at` | timestamptz | Yes | Revocation instant. |
 | `rotated_from_session_id` | uuid | Yes | Self-reference to prior session for rotation/audit correlation. |
+| `mfa_verified_at` | timestamptz | Yes | Time when the current session satisfied the selected Membership's MFA requirement. |
+| `mfa_method` | text | Yes | `totp` or an approved recovery method; null until an MFA requirement is satisfied. |
 
 **Constraints/indexes:**
 - UNIQUE(token_hash).
@@ -113,11 +115,51 @@ No plaintext or recoverable temporary password is stored. Password reset/setup t
 - CHECK rotated_from_session_id IS NULL OR rotated_from_session_id <> id; application logic must additionally prevent longer rotation cycles.
 - Index (user_id, revoked_at, expires_at) for session lifecycle operations.
 - Index (rotated_from_session_id, user_id) for rotation-chain lookups.
-- The exact pre-tenant session state is only needed if OD-002 selects authenticate-then-workspace-selection. The composite nullable membership context supports that option but does not select the UX.
+- OD-002 selects authenticate-first-then-workspace-selection. A global-auth session begins with both active Membership context columns NULL and is restricted to account-security/workspace-selection routes. Selecting an Owner/Admin Membership requires successful TOTP MFA before tenant-scoped access; persist the assurance timestamp/method on the session.
+
+### 2.5 `password_reset_tokens` — global security
+
+Proposed fields: `id uuid PK`, `user_id uuid NOT NULL`, `token_hash bytea NOT NULL`, `created_at timestamptz NOT NULL`, `expires_at timestamptz NOT NULL`, `consumed_at timestamptz NULL`, `revoked_at timestamptz NULL`.
+
+Constraints/indexes: UNIQUE(token_hash); FK user_id -> users(id); CHECK expires_at > created_at; index (user_id, consumed_at, expires_at). Tokens are high-entropy, single-use and stored only as hashes. This table is separate from tenant invitation/setup tokens. The exact reset-token expiry window is a security configuration detail and must not be silently equated to the 24-hour invitation expiry.
+
+### 2.6 `user_mfa_factors` and `mfa_recovery_codes` — global security
+
+`user_mfa_factors`: `id uuid PK`, `user_id uuid NOT NULL`, `factor_type text NOT NULL` (MVP value `totp`), `encrypted_secret bytea NOT NULL`, `encryption_key_ref text NOT NULL`, `created_at timestamptz NOT NULL`, `verified_at timestamptz NULL`, `revoked_at timestamptz NULL`, `last_used_at timestamptz NULL`.
+
+Constraints/indexes: FK user_id -> users(id); CHECK factor_type = 'totp'; index (user_id, revoked_at). TOTP shared secrets must be encrypted at rest with an application/KMS-managed key; plaintext secrets must not be stored in the database, logs or analytics. Secret provisioning material is shown only during enrollment and enrollment is complete only after a valid TOTP challenge.
+
+`mfa_recovery_codes`: `id uuid PK`, `user_id uuid NOT NULL`, `mfa_factor_id uuid NOT NULL`, `code_hash bytea NOT NULL`, `created_at timestamptz NOT NULL`, `consumed_at timestamptz NULL`, `revoked_at timestamptz NULL`.
+
+Constraints/indexes: FK user_id -> users(id); FK mfa_factor_id -> user_mfa_factors(id); UNIQUE(code_hash); one-time consumption enforced transactionally; index (user_id, mfa_factor_id, consumed_at). Store only hashes of high-entropy recovery codes. Enrollment, removal, failed verification, recovery use and recovery-code regeneration are audited in platform security events and tenant audit where appropriate.
 
 ## 3. Tenant workspace and membership tables
 
-### 3.1 `tenants` — tenant root
+### 3.1 `workspace_registration_requests` — platform-managed pre-tenant onboarding
+
+| Column | Type | Null | Notes |
+|---|---|---:|---|
+| `id` | uuid | No | Primary key. |
+| `company_legal_name` | text | No | Company identity supplied for review. |
+| `requested_workspace_name` | text | No | Proposed workspace display name. |
+| `initial_owner_email_normalized` | text | No | Verified email identity required before approval/activation. |
+| `initial_owner_mobile_normalized` | text | Yes | Optional verified mobile identity. |
+| `requester_user_id` | uuid | Yes | FK users(id) when applicant is an existing global User. |
+| `initial_owner_user_id` | uuid | Yes | FK users(id) once the initial Owner has been resolved/verified. |
+| `company_verification_status` | text | No | Proposed values: pending, verified, failed. |
+| `initial_owner_verification_status` | text | No | Proposed values: pending, verified, failed. |
+| `status` | text | No | Proposed values: submitted, under_review, approved, rejected, cancelled. |
+| `verification_reference` | text | Yes | Opaque reference to restricted verification evidence; do not store identity documents in this general application table. |
+| `reviewed_by_user_id` | uuid | Yes | Platform reviewer identity; access is restricted to platform onboarding operations. |
+| `reviewed_at` | timestamptz | Yes | Review decision timestamp. |
+| `rejection_reason_code` | text | Yes | Safe, non-sensitive reason code. |
+| `created_tenant_id` | uuid | Yes | FK tenants(id), populated only after approval/creation. |
+| `created_at` | timestamptz | No | Submission timestamp. |
+| `updated_at` | timestamptz | No | Last workflow update. |
+
+Constraints/indexes: FKs requester_user_id, initial_owner_user_id and reviewed_by_user_id -> users(id); FK created_tenant_id -> tenants(id); UNIQUE(created_tenant_id) when non-null; CHECK that an approved/activated request has verified company and initial Owner; partial indexes on pending status and normalized initial-owner email. This record is global/platform-managed and has no tenant_id before approval. Workspace creation and initial Owner Membership/role assignment must commit atomically after verification. Email verification alone does not approve a company.
+
+### 3.2 `tenants` — tenant root
 
 | Column | Type | Null | Notes |
 |---|---|---:|---|
@@ -127,9 +169,9 @@ No plaintext or recoverable temporary password is stored. Password reset/setup t
 | `created_at` | timestamptz | No | Creation instant. |
 | `updated_at` | timestamptz | No | Last metadata/lifecycle update. |
 
-A workspace slug/handle is intentionally omitted until OD-002 chooses a workspace-first resolution flow or otherwise requires one. If needed, its uniqueness scope and disclosure behavior must be approved.
+A public workspace slug/handle is not required for the approved authenticate-first-then-select MVP flow.
 
-### 3.2 `memberships`
+### 3.3 `memberships`
 
 | Column | Type | Null | Notes |
 |---|---|---:|---|
@@ -153,17 +195,22 @@ A workspace slug/handle is intentionally omitted until OD-002 chooses a workspac
 
 The requirement that every tenant retain at least one active Owner is cross-row and cannot be safely expressed as a normal CHECK constraint. Every operation that could demote, suspend, remove or transfer an Owner must lock the Tenant root row (for example, with a transaction-scoped row lock), re-check the active-Owner invariant while holding that lock, apply the change and commit within the same transaction. All code paths must use the same lock order. Ownership changes must be audited, and concurrent demotion/removal/transfer tests are mandatory. OD-005 still governs Owner cardinality and transfer policy.
 
-### 3.3 `invitations` — conditional on OD-001/OD-006
+### 3.4 `invitations` — tenant-owned verified-email setup flow
 
-The logical model includes invitations, but the full table is conditional on the company onboarding, member provisioning and setup-link policy.
+Proposed fields: `id uuid PK`, `tenant_id uuid NOT NULL`, `target_email_normalized text NOT NULL`, `invited_by_membership_id uuid NOT NULL`, `accepted_user_id uuid NULL`, `setup_token_hash bytea NOT NULL`, `status text NOT NULL`, `created_at timestamptz NOT NULL`, `expires_at timestamptz NOT NULL` (24 hours after issue), `consumed_at timestamptz NULL`, `revoked_at timestamptz NULL`, `supersedes_invitation_id uuid NULL`.
 
-Proposed fields if retained: `id uuid`, `tenant_id uuid NOT NULL`, `target_identity_type text`, `target_identity_normalized text`, `invited_by_membership_id uuid`, `accepted_user_id uuid NULL`, `token_hash bytea`, `status text`, `expires_at timestamptz`, `accepted_at timestamptz NULL`, `revoked_at timestamptz NULL`, `created_at timestamptz`.
-
-Required constraints if retained:
+Constraints/indexes:
 - Composite FK (tenant_id, invited_by_membership_id) -> memberships(tenant_id, id).
-- FK accepted_user_id -> users(id).
-- Store only a hash of a one-time high-entropy token.
-- Expiry, resend, revocation and target identity uniqueness are not frozen until OD-001/006 are resolved.
+- FK accepted_user_id -> users(id); self-reference supersedes_invitation_id -> invitations(id).
+- UNIQUE(setup_token_hash); CHECK expires_at > created_at; status CHECK for pending, accepted, expired, revoked.
+- Index (tenant_id, status, created_at DESC) and (target_email_normalized, status).
+- Only verified email is a supported delivery channel in MVP. Email is required for member provisioning. Resend revokes prior unused invitation/setup proof before creating the replacement. Token values are never returned after creation or logged. Existing global Users may accept membership invitations without changing their existing password; new Users complete password setup as part of acceptance.
+
+### 3.5 `workspace_registration_requests` — platform-managed pre-tenant onboarding
+
+`id uuid PK`, `company_legal_name text NOT NULL`, `requested_workspace_name text NOT NULL`, `initial_owner_email_normalized text NOT NULL`, `initial_owner_mobile_normalized text NULL`, `requester_user_id uuid NULL`, `initial_owner_user_id uuid NULL`, `company_verification_status text NOT NULL`, `initial_owner_verification_status text NOT NULL`, `status text NOT NULL`, `verification_reference text NULL`, `reviewed_by_user_id uuid NULL`, `reviewed_at timestamptz NULL`, `rejection_reason_code text NULL`, `created_tenant_id uuid NULL`, `created_at timestamptz NOT NULL`, `updated_at timestamptz NOT NULL`.
+
+Constraints: FKs requester_user_id, initial_owner_user_id and reviewed_by_user_id -> users(id); FK created_tenant_id -> tenants(id); UNIQUE(created_tenant_id) when non-null; status values submitted/under_review/approved/rejected/cancelled; company and initial-owner verification states pending/verified/failed. A request has no tenant_id before approval. The approved workflow creates Tenant, initial Owner Membership and Owner role assignment atomically. Email verification alone does not activate a workspace. Verification evidence is referenced by an opaque handle; do not store identity documents in this general table.
 
 ## 4. Authorization catalogue and assignments
 
@@ -173,7 +220,7 @@ Required constraints if retained:
 
 `permissions`: id uuid PK, permission_code text UNIQUE NOT NULL, description text NOT NULL, enabled boolean NOT NULL.
 
-Initial role codes: owner, admin, supervisor, agent, viewer. Permission codes are stable lowercase capability identifiers such as `tickets.read` and `members.manage`. The exact catalogue and role grants are not defined here.
+Initial role codes: owner, admin, supervisor, agent, viewer. Permissions are a fixed platform catalogue; custom roles, multiple active roles per Membership and per-member permission overrides are excluded. Owner may grant any approved preset including Owner/Admin. Admin may assign/manage Supervisor, Agent and Viewer only; cannot grant Owner/Admin or edit the platform permission catalogue. Owner/Admin/Supervisor are the MVP ticket-assignment roles; Agents work assigned tickets. The granular capability-to-role matrix remains a separate design task.
 
 ### 4.2 `role_permissions` — platform-managed association
 
@@ -201,7 +248,7 @@ Constraints: composite PK(role_id, permission_id); FKs to role_catalog(id) and p
 - Index (tenant_id, role_id) for administrative queries.
 - RLS enabled.
 
-Custom tenant roles, multi-role composition and per-user allow/deny overrides are outside the accepted MVP baseline unless a separate decision changes it. OD-004/OD-005 still govern who may assign privileged presets and ownership transfer.
+Custom tenant roles, multi-role composition and per-user allow/deny overrides are excluded from the MVP. Multiple active Owner memberships are allowed; only an active Owner may grant/revoke the Owner preset. Every operation that demotes, suspends, removes or transfers an Owner must use the Tenant-root lock and re-check the at-least-one-active-Owner invariant. Ownership transfer grants and confirms the successor first, then demotes the outgoing Owner. Platform recovery is a separate audited and strongly verified process.
 
 ## 5. Ticket and assignment tables
 
@@ -227,7 +274,7 @@ Custom tenant roles, multi-role composition and per-user allow/deny overrides ar
 - Index (tenant_id, created_at DESC, id) for recent-ticket views.
 - RLS enabled.
 
-Requester/customer identifiers, intake source, external reference, priority, teams, comments and attachments are excluded until the product approves the related journeys and retention rules. Ticket fields and status lifecycle must be reconciled with OD-007/010 before DDL.
+MVP ticket intake is manual single-ticket creation by an authenticated workspace member. CSV/bulk import, public email ingestion, external integrations, customer-facing intake, requester/customer identifiers, external references, teams, comments and attachments are out of scope. Ticket body retention and deletion behavior remain conditional on OD-010's schedule sub-gate.
 
 ### 5.2 `ticket_assignments`
 
@@ -239,7 +286,7 @@ Constraints:
 - Composite FK (tenant_id, assigned_by_membership_id) -> memberships(tenant_id, id).
 - Index (tenant_id, ticket_id, assigned_at DESC).
 - RLS enabled.
-- A partial unique index allowing one current assignment per ticket is conditional on OD-008 and the final assignment state machine. Do not create it until that rule is approved.
+- Assignment is a separate human action after review; it cannot be created or changed by inference output. Only Owner/Admin/Supervisor may assign/reassign under the approved MVP policy; Agents work assigned tickets. A single-current-assignment unique index remains subject to the detailed assignment state machine.
 
 ### 5.3 `ticket_status_events` — conditional
 
@@ -253,7 +300,7 @@ A separate status event table is optional if tenant audit events do not provide 
 - `taxonomy_versions`: id uuid PK; version text UNIQUE; status text; effective_at timestamptz NULL; created_at timestamptz.
 - `taxonomy_labels`: id uuid PK; taxonomy_version_id uuid NOT NULL; label_family text; stable_code text; display_name text; enabled boolean. FK taxonomy_version_id -> taxonomy_versions(id); UNIQUE(taxonomy_version_id, label_family, stable_code), plus UNIQUE(taxonomy_version_id, id, label_family) to support family-safe composite references.
 
-Label family values: intent, urgency, department. Actual canonical labels, mappings, version ownership and tenant override behavior remain OD-009.
+Label family values are intent, urgency and department. Taxonomy is platform-managed, versioned and has no tenant overrides in MVP. Successful output requires one intent and one urgency label; department recommendation may be absent when no approved mapping exists. Actual canonical values, department catalogue/mappings and effective taxonomy version remain a separate owner-review gate.
 
 ### 6.2 `classification_attempts` — tenant-owned
 
@@ -288,7 +335,7 @@ Constraints:
 - CHECK raw_score is NULL or finite; exact allowed range depends on score semantics. Do not assume calibrated probabilities.
 - RLS enabled; append-only runtime privileges.
 
-Department output may be absent/null until OD-009 settles the authoritative department catalogue. Do not fabricate a department label.
+Department output may be absent/null when no approved mapping exists. Do not fabricate a department label. The actual catalogue and department mappings are still pending separate approval.
 
 ### 6.4 `human_reviews` and `human_review_labels`
 
@@ -312,7 +359,7 @@ Constraints:
 - Initial design keeps reviewed labels on the prediction's taxonomy version; re-mapping across taxonomy versions requires explicit design.
 - RLS enabled; append-only runtime privileges.
 
-A HumanReview is separate from and never overwrites its PredictionSnapshot. Reason requirements and partial versus full-label correction remain decision-dependent.
+A HumanReview is separate from and never overwrites its PredictionSnapshot. It records the accept/correct/override decision. Assignment is a subsequent independent human action; the review endpoint must not silently create an Assignment.
 
 ## 7. Audit and platform security tables
 
@@ -399,28 +446,20 @@ Concurrency-sensitive invariants:
 - Ticket edits/state transitions should use version or updated_at-based optimistic concurrency where required by API.
 - Idempotency records are not in the MVP table list until one or more create/action endpoints require durable idempotency semantics.
 
-## 10. Deferred decisions and physical-schema blockers
+## 10. Remaining physical-schema sub-gates
 
-| Decision | Status | What remains conditional |
+| Decision | Approved MVP policy | Remaining physical-schema consequence |
 |---|---|---|
-| OD-001 registration and workspace verification | Deferred | Tenant lifecycle values, onboarding-request entities, first-Owner creation and whether invitations are part of registration. |
-| OD-002 workspace discovery | Deferred | Workspace slug/handle, pre-tenant session behavior and login route details. |
-| OD-004 role administration | Deferred | Who may grant Owner/Admin, exact role grants, custom roles and override capabilities. |
-| OD-005 multi-Owner and transfer | Deferred | Owner cardinality, transfer records, recovery authority and enforcement mechanism. |
-| OD-006 setup/reset delivery | Deferred | Invitation/setup tokens, delivery attempt records, resend/revocation and recovery tables. |
-| OD-007 ticket intake | Deferred | Intake-source fields, external IDs, requester fields and import idempotency. |
-| OD-008 routing | Deferred | Assignment state machine and whether a current-assignment unique index is appropriate. |
-| OD-009 taxonomy | Deferred | Canonical labels/mappings, department requiredness, label cardinality and tenant overrides. |
-| OD-010 retention/deletion | Deferred | FK actions, soft-delete/anonymization fields, retention metadata and audit preservation/deletion operations. |
-| OD-012 MFA/SSO | Deferred | Additional identity factors, provider identities, authentication assurance and callbacks. |
+| OD-009 taxonomy | Centrally managed versioned taxonomy, no tenant overrides, separate intent/urgency/department families; successful output requires intent and urgency; department may be absent. | Actual canonical label values, department catalogue/mappings and effective version remain pending a separate owner review. |
+| OD-010 retention/deletion | Data-class retention/deletion schedule is mandatory before production; no universal duration assumed. | Exact durations/triggers, FK deletion/anonymization, legal holds, audit retention, backups/exports and purge workflow remain pending; no production customer data until approved. |
 
-OD-003 is resolved by ADR-0007. OD-011 is resolved for MVP with cross-tenant model-improvement training OFF by default.
+OD-001/002/004/005/006/007/008/012 are resolved in SIQ-DEC-001. OD-003 and OD-011 were resolved previously.
 
 **Freeze rule:** do not freeze the physical schema or generate migrations for a decision-dependent entity/field until its PRD decision is resolved or explicitly excluded with rationale. It is acceptable to approve stable portions and leave affected portions conditional.
 
 ## 11. Stage 1.3.4 review checklist
 
-**Integrity-review amendments incorporated in approved version 0.1.2:**
+**Prior integrity-review amendments carried forward from approved version 0.1.2:**
 - Composite foreign-key target columns are specified in the same order as their referenced candidate keys; in particular, HumanReview references PredictionSnapshot by (tenant_id, ticket_id, id).
 - HumanReview stores the PredictionSnapshot taxonomy_version_id and exposes a matching candidate key for HumanReviewLabel.
 - AuthSession rotation references are same-User constrained; platform security events have explicit restrictive references to their User and Session where present.
@@ -435,13 +474,13 @@ OD-003 is resolved by ADR-0007. OD-011 is resolved for MVP with cross-tenant mod
 - [x] Owner accepts audit table split and structured safe metadata approach.
 - [x] Owner accepts RLS table scope, policy invariant and runtime/migration roles.
 - [x] Owner accepts index/concurrency strategy.
-- [ ] OD-001/002/004/005/006/007/008/009/010/012 are resolved or affected physical details are explicitly excluded from the freeze.
-- [x] Owner approves SIQ-PHYS-001 version 0.1.2 as the physical schema specification baseline; this does not approve executable DDL or migrations.
+- [x] OD-001/002/004/005/006/007/008/012 MVP policies are incorporated. OD-009 catalogue values and OD-010 concrete retention schedule remain separate sub-gates.
+- [ ] Owner approves SIQ-PHYS-001 version 0.1.3 as the revised physical schema specification; this does not approve executable DDL or migrations.
 
 ## 12. Approval and next step
 
-- **Status:** Approved physical schema specification baseline (owner approval recorded 2026-12-25).
-- **Approval scope:** PostgreSQL physical table/column/type/key/constraint/index/RLS/privilege specification in version 0.1.2, with decision-dependent details remaining conditional.
+- **Status:** Draft revision 0.1.3 for owner review; prior v0.1.2 remains the approved baseline until this revision is separately approved.
+- **Approval scope requested:** Physical table/column/type/key/constraint/index/RLS/privilege proposals for approval-gated onboarding, post-authentication workspace selection, verified-email invitations/setup, TOTP MFA, multi-Owner enforcement, manual ticket intake and human-confirmed assignment.
+- **Remaining sub-gates:** OD-009 actual taxonomy catalogue and OD-010 concrete retention schedule/privacy review.
 - **Not included:** Executable CREATE TABLE/POLICY statements, Alembic migrations, SQLAlchemy models, DB connection code, data imports, feature endpoints or live database changes.
-- **Remaining blocker:** OD-001/002/004/005/006/007/008/009/010/012 must be resolved or explicitly excluded for the affected physical/API details before final schema/API freeze.
-- **Next step:** Resolve the outstanding PRD product decisions, finalize the decision-dependent API contracts and run a Stage 1.3 security/integration-test review. DDL and migrations require a separate implementation-stage authorization.
+- **Next step:** Review SIQ-PHYS-001 v0.1.3 together with SIQ-API-001 v0.2.0. DDL and migrations require a separate implementation-stage authorization.
