@@ -1,13 +1,13 @@
 # SupportIQ — API Contract and Route Inventory
 
 **Document ID:** SIQ-API-001  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Status:** Approved logical API baseline updated for owner-approved MVP decisions — final schemas/OpenAPI remain gated  
 **Stage:** 1.3.3 — API resource and contract design  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-PLAN-001  
 **Prepared:** 2026-12-25
 
-> This document records the approved logical API route inventory updated for SIQ-DEC-001 v0.2.0, SIQ-DOM-001 v0.2.0 and SIQ-DB-001 v0.2.0. It fixes the product-level route direction, but it does not freeze final Pydantic schemas, exact payload fields, generated OpenAPI YAML/JSON, every permission grant or implementation. OD-009's actual taxonomy catalogue and OD-010's concrete retention schedule remain sub-gates.
+> This document records the approved logical API route inventory aligned with SIQ-DEC-001 v0.4.0, SIQ-DOM-001 v0.2.0, SIQ-DB-001 v0.2.0 and the owner-approved SIQ-TAX-001 v0.1.0 catalogue. It fixes product-level route direction and stable taxonomy codes, but it does not freeze final Pydantic schemas, exact payload fields, generated OpenAPI YAML/JSON, internal service implementation or deployment. OD-010's concrete retention schedule remains a production-use sub-gate.
 
 ## 1. API design objectives
 
@@ -260,7 +260,7 @@ AI output is recommendation-only. Human review (accept/correct/override) does no
 | `GET /classification/status` | `classification.read` | Return safe inference availability/readiness state; do not disclose internal hostnames, credentials or detailed infrastructure. |
 | `GET /dashboard/summary` | `reports.read` | Tenant-scoped aggregate counts and operational indicators; reporting scope is P1 and can be deferred. |
 
-Taxonomy is centrally managed and versioned with no tenant overrides in MVP. The actual label catalogue and department mappings remain pending separate approval. Model release readiness remains subject to the ML-governance gates.
+Taxonomy is centrally managed and versioned with no tenant overrides in MVP. The owner-approved initial version is `supportiq-core-1.0.0`. Stable intent codes are `billing`, `technical`, `complaint`, `general`; urgency codes are `low`, `medium`, `high`, `critical`; department codes are `billing_finance`, `technical_support`, `customer_relations_escalations`, `general_support`. Successful predictions require one intent and one urgency. Department is deterministically derived from intent, may be null for unmapped/unsupported cases, and never creates an Assignment. Unknown/ambiguous/out-of-scope content is not defaulted to General. Model release readiness remains subject to separate ML-governance gates.
 
 ## 9. Internal inference service contract
 
@@ -276,7 +276,7 @@ Conceptual request:
 {
   "request_id": "req_example",
   "text": "The customer-facing ticket text required for classification.",
-  "taxonomy_version": "taxonomy-v1",
+  "taxonomy_version": "supportiq-core-1.0.0",
   "output_schema_version": "1"
 }
 ```
@@ -299,7 +299,7 @@ Conceptual successful response:
   "review_required": true,
   "review_reasons": ["model_not_approved"],
   "model_version": "model-version-id",
-  "taxonomy_version": "taxonomy-v1",
+  "taxonomy_version": "supportiq-core-1.0.0",
   "output_schema_version": "1"
 }
 ```
@@ -352,7 +352,6 @@ Owner/Admin/Supervisor are the MVP roles allowed to assign/reassign tickets. Age
 
 | Decision | Approved disposition | Remaining API contract impact |
 |---|---|---|
-| OD-009 taxonomy catalogue | Central versioned taxonomy; no tenant overrides; intent/urgency required; department may be absent when unmapped. | Actual label values and department mappings must be approved before final label schemas and model release. |
 | OD-010 retention/deletion | Data-class retention schedule mandatory before production; no universal duration assumed. | Concrete periods/triggers and deletion/export/anonymization semantics must be approved before production endpoints or real customer-data use. |
 
 ## 12. Stage 1.3.3 review checklist
@@ -374,7 +373,7 @@ Owner/Admin/Supervisor are the MVP roles allowed to assign/reassign tickets. Age
 
 The owner approved SIQ-API-001 as the logical API route-inventory baseline on 2026-12-25. Version 0.2.0 updates its route direction to reflect the owner-approved MVP product decisions. Final request/response fields and generated OpenAPI remain separate design deliverables.
 
-OD-001/002/004/005/006/007/008/012 are resolved at the product-policy level and reflected in this route inventory. OD-009's actual catalogue and OD-010's concrete retention schedule remain explicit sub-gates; final label and data-lifecycle contracts remain conditional.
+OD-001/002/004/005/006/007/008/009/012 are resolved at the product-policy level and reflected in this route inventory. SIQ-TAX-001 v0.1.0 fixes the initial catalogue identifier and stable codes. OD-010's concrete retention schedule remains a production-use sub-gate. Final Pydantic/OpenAPI schemas, including exact taxonomy payload shape and the physical representation of the versioned intent-to-department mapping, remain separate design deliverables.
 
 ## Approval record
 
@@ -382,3 +381,10 @@ OD-001/002/004/005/006/007/008/012 are resolved at the product-policy level and 
 - **Approved scope:** Logical resource/route inventory updated for owner-approved OD-001/002/004/005/006/007/008/012 decisions, trust boundaries, common API conventions and internal inference boundary.
 - **Not approved:** Final Pydantic schemas, generated OpenAPI contract, endpoint code, database models or migrations.
 - **Next step:** Reconcile SIQ-API-001 v0.2.0 with SIQ-PHYS-001 v0.1.3; complete the granular role-permission matrix and OD-009/OD-010 sub-gates; then request approval of the final Stage 1.3 contract package.
+
+
+## Taxonomy alignment update — 2026-12-26
+
+- Updated SIQ-API-001 to v0.3.0 after owner approval of SIQ-TAX-001 v0.1.0.
+- Logical taxonomy route semantics now reference initial catalogue `supportiq-core-1.0.0`, stable intent/urgency/department codes, one-intent/one-urgency success requirements, deterministic department recommendation and nullable unmapped behavior.
+- Final Pydantic request/response schemas and generated OpenAPI remain unapproved and are Stage 1.3 exit work.
