@@ -2,12 +2,12 @@
 
 **Document ID:** SIQ-TICKET-001  
 **Version:** 0.1.0  
-**Status:** Draft for owner review — proposed state model, not approved implementation contract  
+**Status:** Owner-approved workflow design baseline — v0.1.0; implementation remains gated  
 **Stage:** 1.3.6 — Ticket workflow design  
 **Related documents:** SIQ-PRD-001 v0.2.0, SIQ-DEC-001 v0.2.0, SIQ-DOM-001 v0.2.0, SIQ-PHYS-001 v0.1.3, SIQ-API-001 v0.2.0, SIQ-RBAC-001 v0.1.0  
 **Prepared:** 2026-12-25
 
-> This document proposes ticket, classification, human-review and assignment lifecycle semantics for owner review. The product-approved rules are fixed: manual single-ticket intake, AI recommendation-only, human review distinct from assignment, explicit human assignment, and no automatic model-driven assignment/reassignment. Exact ticket statuses, transition authority, history persistence and optimistic concurrency remain proposals.
+> This document defines the owner-approved MVP ticket, classification, human-review and assignment state model. The product-approved rules remain: manual single-ticket intake, AI recommendation-only, human review distinct from assignment, explicit human assignment, and no automatic model-driven assignment/reassignment. Implementation-level persistence and API details remain separately gated.
 
 ## 1. Workflow boundaries
 
@@ -88,7 +88,7 @@ When a successful prediction requires human review, preserve the Ticket in its c
 
 Assignment is a separate explicit action and follows human triage/review.
 
-- Eligible assignees are proposed to be active Supervisor or Agent Memberships in the same Tenant. Owner/Admin may also be assigned only if the owner explicitly chooses to support operational work by privileged roles.
+- Eligible assignees are active Supervisor or Agent Memberships in the same Tenant. Owner/Admin are not default assignees; enabling privileged-role assignment would require a later explicit policy revision.
 - Only Owner/Admin/Supervisor may create, end or replace an Assignment.
 - Agent cannot assign themselves, another Agent or any other Membership.
 - At most one Assignment is current for a Ticket. A current Assignment has `ended_at IS NULL`.
@@ -141,4 +141,14 @@ Whether a dedicated event table and Ticket version column are required is a phys
 
 ## 10. Approval boundary
 
-Owner review is requested for the status vocabulary, transition table, eligible assignees, Agent restrictions, manual-triage fallback, assignment uniqueness and event/version strategy. This is a design proposal only; it does not authorize endpoint implementation, DDL or migrations.
+The owner approved SIQ-TICKET-001 v0.1.0 on 2026-12-26. The status vocabulary, transition table, role restrictions, Supervisor/Agent assignee set, assignment uniqueness and optimistic-concurrency direction are the approved MVP workflow design baseline. The precise persistence choice for ticket history and the event/entity representation for manual triage must be finalized in the physical/API detail pass before DDL. This approval does not authorize endpoint implementation, DDL or migrations.
+
+
+## Owner approval record — 2026-12-26
+
+- **Owner response:** “approved”.
+- **Approved document:** SIQ-TICKET-001 v0.1.0.
+- **Approved scope:** Separation of Ticket, ClassificationAttempt, PredictionSnapshot, HumanReview and Assignment lifecycles; the proposed Ticket status vocabulary and transition permissions; explicit-human-assignment rule; one-current-assignment invariant; Agent assigned-ticket-only behavior; and optimistic-concurrency direction.
+- **Assignee rule:** Active Supervisor and Agent Memberships are eligible by default. Owner/Admin are excluded from the default assignee pool unless a later explicit policy revision enables them.
+- **Remaining detail:** Select the exact event/history persistence representation and manual-triage record representation during the final physical/API design pass. These are not permission to create DDL now.
+- **Not authorized:** Ticket endpoints, migrations, ORM implementation, frontend workflow or live database changes.
