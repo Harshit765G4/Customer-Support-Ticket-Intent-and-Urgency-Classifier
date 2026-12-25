@@ -1,13 +1,13 @@
 # SupportIQ — Canonical Taxonomy Catalogue Proposal
 
 **Document ID:** SIQ-TAX-001  
-**Version:** 0.1.0  
-**Status:** Draft for owner review — proposed catalogue; OD-009 remains open  
+**Version:** 0.1.1  
+**Status:** Owner-approved canonical taxonomy baseline — OD-009 resolved; implementation remains gated  
 **Stage:** 1.3.8 — Canonical taxonomy and routing catalogue  
-**Related documents:** SIQ-PRD-001 v0.2.0, SIQ-DEC-001 v0.2.0, SIQ-DP-001 v0.1.0, SIQ-DOM-001 v0.2.0, SIQ-DB-001 v0.2.0, SIQ-PHYS-001 v0.1.3, SIQ-API-001 v0.2.0  
+**Related documents:** SIQ-PRD-001 v0.3.0, SIQ-DEC-001 v0.4.0, SIQ-DP-001 v0.1.0, SIQ-DOM-001 v0.2.0, SIQ-DB-001 v0.2.0, SIQ-PHYS-001 v0.1.3, SIQ-API-001 v0.3.0  
 **Prepared:** 2026-12-26
 
-> This proposal reconciles the current PRD and repository label configurations into one recommended MVP catalogue. It does not activate or freeze labels, change training data, approve source-dataset mappings, publish an effective taxonomy version, or authorize model/API/database implementation. OD-009 remains partially resolved until the owner approves the actual label values, department catalogue and routing rules.
+> The owner approved all nine recommendations in SIQ-TAX-001 v0.1.0 on 2026-12-26. Version 0.1.1 records that decision. The approved initial product catalogue is `supportiq-core-1.0.0`. This is a product/design approval: source-dataset mappings, training-data labels, model readiness, final OpenAPI schemas and executable implementation remain separate gates.
 
 ## 1. Executive recommendation
 
@@ -186,9 +186,9 @@ Required before model release:
 - A taxonomy change requires owner review, an impact assessment for existing predictions/reviews, dataset mapping review, model compatibility review and an effective date.
 - A taxonomy version does not itself approve a model release.
 
-## 9. Owner decisions requested
+## 9. Owner-approved decision outcomes
 
-Please review and approve or revise these specific recommendations:
+The owner approved all nine recommendations on 2026-12-26:
 
 1. **Intent set:** Keep exactly `billing`, `technical`, `complaint`, `general` as the MVP primary intent labels.
 2. **Intent definitions:** Adopt the definitions and primary-action precedence in Section 3, especially that anger alone is not Complaint.
@@ -200,8 +200,19 @@ Please review and approve or revise these specific recommendations:
 8. **Unknown policy:** Never default unknown, ambiguous or out-of-scope content to `general`.
 9. **Versioning:** Use `supportiq-core-1.0.0` as the proposed initial effective catalogue identifier after approval.
 
-## 10. Approval boundary
+## 10. Approval record and implementation boundary
 
-OD-009 remains **partially resolved** until the owner explicitly approves or revises the actual canonical intent labels, urgency definitions, department catalogue, intent-to-department mappings, nullable/unmapped behavior and initial effective catalogue version.
+- **Owner response:** “approved” (explicit approval in chat, 2026-12-26).
+- **Approved document:** SIQ-TAX-001 v0.1.0; approval is recorded in this v0.1.1 revision.
+- **Approved scope:** All nine recommendations in Section 9, including intent/urgency definitions, four department codes and display names, deterministic intent-to-department recommendations, null/unmapped/needs-review behavior, single-primary-intent output, no unknown-to-General fallback, security-sensitive exclusions, and initial effective catalogue identifier `supportiq-core-1.0.0`.
+- **OD-009 status:** Resolved at product-policy/catalogue level.
+- **Separate ML/data gates:** Source-to-canonical mappings, annotation quality, dataset provenance/licensing, gold evaluation, model calibration and release readiness remain separate and are not approved by this taxonomy decision.
+- **Not authorized:** Updating training artifacts, source-label mappings, executable taxonomy seed code, API implementation, DDL, Alembic migrations, runtime model behavior or production deployment.
 
-This document does not update `configs/labels.yaml`, `configs/labels.json`, source-label mappings or model training artifacts. It does not freeze API schemas, create taxonomy seed data, change model behavior, generate migrations or authorize implementation.
+This approval does not freeze final Pydantic/OpenAPI schemas or settle how the versioned intent-to-department mapping is physically persisted. Those are remaining design-detail tasks before implementation.
+
+
+## Approval changelog — 2026-12-26
+
+- v0.1.0 submitted the nine catalogue recommendations for owner review.
+- v0.1.1 records explicit owner approval of all nine recommendations and resolves OD-009 at product-policy/catalogue level.
