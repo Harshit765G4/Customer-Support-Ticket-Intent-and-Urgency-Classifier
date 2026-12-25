@@ -5,30 +5,22 @@ All notable project changes are documented here. This file tracks product/reposi
 ## [Unreleased]
 
 ### Approved
-- Owner approved SIQ-PHYS-001 version 0.1.2 on 2026-12-25 as the physical PostgreSQL schema specification baseline. Decision-dependent details remain conditional; approval does not authorize DDL, migrations, ORM models or database changes.
-- Owner approved SIQ-DP-001 MVP decision recommendations on 2026-12-25. OD-001/002/004/005/006/007/008/012 are resolved; OD-009 taxonomy values and OD-010 concrete retention periods remain separate gates.
+- Owner approved SIQ-PHYS-001 v0.1.2 as the physical PostgreSQL schema specification baseline (2026-12-25); this approval is design-only.
+- Owner approved SIQ-DP-001 v0.1.0 MVP recommendations (“All Approved”). OD-001/002/004/005/006/007/008/012 are resolved; OD-009 catalogue values and OD-010 retention periods remain sub-gates.
 
 ### Added
-- Added SIQ-DP-001 with owner-review recommendations for the ten remaining deferred PRD decisions. The document records proposals only; no deferred decision is treated as resolved.
+- Added SIQ-DP-001 owner decision proposal package and recorded approval in SIQ-DEC-001 v0.2.0 and SIQ-PRD-001 v0.2.0.
+- Added physical-design proposals for approval-gated workspace registration, password reset, TOTP factors and recovery codes, verified-email invitations and MFA session assurance in SIQ-PHYS-001 v0.1.3.
 
 ### Updated
-- Revised SIQ-PHYS-001 to version 0.1.2 after a second integrity pass: added an explicit Tenant-root FK invariant for all tenant-owned tables, a TaxonomyLabel-to-TaxonomyVersion FK, one-snapshot-per-classification-attempt uniqueness, required intent/urgency output semantics and a serialized Tenant-root lock for last-Owner protection.
-- The version 0.1.1 review fixes remain: HumanReview taxonomy-version continuity and composite candidate-key ordering, same-User session rotation, restrictive platform-security references and SELECT-only own-Membership discovery before tenant selection. SIQ-PHYS-001 remains a draft pending owner approval.
+- Updated SIQ-DOM-001 and SIQ-DB-001 to v0.2.0 for the approved MVP onboarding, workspace-selection, role, invitation, intake, routing, taxonomy and retention policies.
+- Updated SIQ-API-001 to v0.2.0 with logical routes for global authentication/workspace selection, setup links, MFA, workspace registration, membership roles and explicit ticket assignment. Final Pydantic/OpenAPI schemas remain gated.
+- Updated SIQ-ARCH-001 and ADR-0005/ADR-0007 to reflect approved authentication and MFA decisions.
+- SIQ-PHYS-001 v0.1.3 is a draft for owner review; v0.1.2 remains the approved physical-schema baseline until v0.1.3 is separately approved.
 
-### Added
-- Recorded the Stage 0 repository, Git, environment and data audit.
-- Added the root project-state checkpoint for safe hand-offs between sessions.
-- Added pinned development tooling for formatting, linting, pre-commit validation and secret detection.
-
-### Added
-- Owner-approved SupportIQ Product Requirements Document (SIQ-PRD-001).
-- Owner-approved system architecture and eight accepted Architecture Decision Records for Stage 1.2.
-- Added the Stage 1.2 product-decision disposition and Stage 1.3 database/API design plan.
-
-### Notes
-- Stage 1.1 PRD and Stage 1.2 architecture/ADR package are approved.
-- Remaining PRD product decisions are explicitly resolved or deferred in docs/architecture/decision-log.md.
-- Stage 1.3 design is in progress; feature implementation has not started.
+### Gates
+- Actual taxonomy catalogue/department mappings (OD-009) and concrete retention/deletion periods plus privacy/legal review (OD-010) remain open. No production customer data until OD-010 is approved.
+- No DDL, Alembic migrations, ORM models, API endpoints, frontend features or database changes are authorized by these design decisions.
 
 ## [0.1.0] - 2026-12-24
 
