@@ -402,7 +402,7 @@ All eight ADRs below were approved by the owner on 2026-12-25. Detailed implemen
 | [ADR-0004](decisions/ADR-0004-tenant-isolation.md) | Shared DB/schema, tenant keys, composite constraints and RLS |
 | [ADR-0005](decisions/ADR-0005-browser-authentication.md) | Opaque server-side sessions in secure cookies |
 | [ADR-0006](decisions/ADR-0006-inference-boundary.md) | Separate internal inference container |
-| [ADR-0007](decisions/ADR-0007-identity-membership.md) | Global identity plus tenant memberships; OD-002 login UX deferred |
+| [ADR-0007](decisions/ADR-0007-identity-membership.md) | Global identity plus tenant memberships; OD-002 authenticate-first-then-select flow resolved in Stage 1.3 |
 | [ADR-0008](decisions/ADR-0008-async-processing.md) | Defer broker/worker until a concrete need exists |
 
 ## 15. PRD product-decision disposition after Stage 1.3 owner approval
@@ -426,9 +426,9 @@ OD-003 remains resolved by ADR-0007 and OD-011 remains cross-tenant model-improv
 
 - [x] Owner approves the modular monolith and service boundaries.
 - [x] Owner approves frontend and deployment boundaries.
-- [x] Tenant identity model is accepted; OD-002 login-discovery UX is explicitly deferred.
+- [x] Tenant identity model is accepted; OD-002 login discovery is resolved as authenticate-first-then-select from the User's active Memberships.
 - [x] Tenant isolation approach (application scoping, database constraints, RLS) is accepted.
-- [x] Authentication/session model is accepted; detailed identity-provider scope is deferred.
+- [x] Opaque server-side session model is accepted; Owner/Admin TOTP MFA is required for production and enterprise SSO is deferred beyond MVP.
 - [x] Inference boundary and failure behavior are accepted.
 - [x] Async processing is deferred until a concrete durable-workflow need exists.
 - [x] Remaining PRD open decisions are assigned to Stage 1.3 with explicit dispositions.
