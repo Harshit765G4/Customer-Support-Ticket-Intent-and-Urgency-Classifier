@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.3 Plan: Database Model and API Contract Design
 
 **Document ID:** SIQ-PLAN-001  
-**Version:** 0.6.0  
-**Status:** Design plan — physical schema, RBAC, ticket workflow and security test baselines approved; OD-009 taxonomy proposal prepared; Stage 1.3 remains open  
+**Version:** 0.7.0  
+**Status:** Design plan — physical schema, RBAC, ticket workflow, security test and OD-009 taxonomy baselines approved; OD-010 and remaining detailed contracts keep Stage 1.3 open  
 **Stage:** 1.3  
 **Architecture baseline:** SIQ-ARCH-001, approved 2026-12-25
 
@@ -138,8 +138,8 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 ## 4. Stage 1.3 exit criteria
 
 - [x] Owner-approved MVP policy decisions OD-001/002/004/005/006/007/008/012 recorded in SIQ-DEC-001 v0.2.0 and PRD v0.2.0.
-- [ ] OD-009 actual canonical taxonomy labels, department catalogue/mappings and effective catalogue version approved.
-- [ ] SIQ-TAX-001 v0.1.0 taxonomy catalogue proposal reviewed and approved; source-to-canonical mappings remain separately subject to provenance, sample-quality and licence gates.
+- [x] OD-009 actual canonical taxonomy labels, department catalogue/mappings, unmapped handling and initial catalogue version approved in SIQ-TAX-001 v0.1.0.
+- [x] SIQ-TAX-001 v0.1.0 approved; source-to-canonical mappings remain separately subject to provenance, sample-quality and licence gates.
 - [ ] OD-010 concrete retention periods/triggers, deletion/anonymization, legal-hold, backup/export and tenant-termination policy approved with applicable privacy/legal review.
 - [x] Conceptual ER diagram, entity dictionary and ownership boundaries approved; SIQ-DOM-001 v0.2.0 updated for owner-approved decisions.
 - [x] Global and tenant-owned data boundaries are explicit.
@@ -154,7 +154,7 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 - [x] Manual single-ticket intake and model-recommendation-only/human-assignment policies reflected in domain, database and API design.
 - [x] SIQ-TICKET-001 v0.1.0 ticket lifecycle/review/assignment model approved, including transition authority and assignment concurrency direction.
 - [ ] Exact manual-triage event/entity and ticket-history persistence representation finalized for the physical/API detail pass.
-- [ ] OD-009 taxonomy catalogue and taxonomy-dependent prediction/review label schemas approved; do not freeze taxonomy-dependent API/physical fields before SIQ-TAX-001 approval.
+- [x] OD-009 taxonomy label families, stable codes and product mapping policy approved; exact API payload shape and physical mapping-persistence representation remain design details before DDL.
 - [x] SIQ-API-001 v0.2.0 logical route direction updated for owner-approved MVP policies.
 - [ ] Final request/response schemas, validation/error behavior, examples and generated OpenAPI reviewed.
 - [ ] Privacy, retention/deletion and production-data governance package approved.
@@ -185,4 +185,23 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 
 ### 3.13 Canonical taxonomy catalogue proposal
 
-Added [SIQ-TAX-001](taxonomy-catalogue-proposal.md) v0.1.0 for owner review. It reconciles the four-intent/four-urgency PRD vocabulary, the existing labels.yaml/labels.json differences, candidate department mapping and source-data limitations. It proposes a four-department deterministic recommendation mapping and an explicit unmapped/needs-review path for unsupported or security-sensitive cases. OD-009 remains partially resolved; no taxonomy values, department mappings, source-label mapping or effective version are approved until the owner reviews SIQ-TAX-001.
+SIQ-TAX-001 v0.1.0 was approved by the owner on 2026-12-26 and is recorded as approved in v0.1.1. OD-009 is resolved at product-policy/catalogue level with initial catalogue `supportiq-core-1.0.0`. Source-to-canonical dataset mappings and ML readiness remain independent gates. The versioned intent-to-department mapping's physical persistence and final API payload shape remain design-detail items before DDL.
+
+
+## Stage 1.3.8 OD-009 taxonomy catalogue approval — 2026-12-26
+
+- Owner approved all nine recommendations in SIQ-TAX-001 v0.1.0. SIQ-TAX-001 v0.1.1 records the approval and is the approved product catalogue baseline.
+- OD-009 is resolved at product-policy/catalogue level. Initial effective catalogue identifier: `supportiq-core-1.0.0`.
+- Updated SIQ-DEC-001 to v0.4.0, SIQ-PRD-001 to v0.3.0 and SIQ-API-001 to v0.3.0 for the approved taxonomy values and logical response semantics.
+- SIQ-PHYS-001 v0.1.3 structural baseline remains approved; exact physical persistence of the versioned intent-to-department mapping remains a final design detail before DDL.
+- Source-to-canonical dataset mappings, label adjudication, dataset licensing/provenance, gold evaluation, critical-urgency readiness, calibration and model release approval remain separate ML/data gates.
+- No configuration activation, model training, Pydantic/OpenAPI implementation, DDL, migration or product code is authorized.
+
+### Remaining implementation-readiness gates
+
+1. OD-010 concrete retention/deletion schedule, legal holds, backup/export, tenant termination and applicable privacy/legal review.
+2. Final authentication/session/TOTP enrollment, revocation, recovery and session-assurance contracts; platform-level Owner recovery authority/evidence/escalation/audit.
+3. Manual-triage event/entity and Ticket history persistence representation; versioned department-mapping persistence decision.
+4. Final Pydantic request/response schemas, validation/error semantics, examples and generated OpenAPI.
+5. Complete Stage 1.3 design-package review and explicit owner acceptance, followed by a separate Stage 2 implementation authorization.
+
