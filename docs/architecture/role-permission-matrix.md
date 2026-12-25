@@ -2,12 +2,12 @@
 
 **Document ID:** SIQ-RBAC-001  
 **Version:** 0.1.0  
-**Status:** Draft for owner review — recommended matrix, not an approved authorization grant set  
+**Status:** Owner-approved authorization design baseline — v0.1.0; implementation remains gated  
 **Stage:** 1.3.5 — Authorization design  
 **Related documents:** SIQ-PRD-001 v0.2.0, SIQ-DEC-001 v0.2.0, SIQ-DOM-001 v0.2.0, SIQ-DB-001 v0.2.0, SIQ-PHYS-001 v0.1.3, SIQ-API-001 v0.2.0  
 **Prepared:** 2026-12-25
 
-> This document proposes a server-side role-to-permission matrix for the five approved MVP role presets. It is a recommendation for owner review. It does not create database grants, application authorization code, custom roles or a final implementation policy. All checks must be enforced by the API; hiding UI controls is not authorization.
+> This document defines the owner-approved server-side role-to-permission matrix for the five MVP role presets. It does not create database grants or application authorization code. All checks must be enforced by the API; hiding UI controls is not authorization.
 
 ## 1. Approved authorization constraints
 
@@ -65,7 +65,7 @@ Legend: **Yes** = allowed within the role's scope; **Scoped** = allowed only wit
 | `roles.read` | Yes | Yes | Yes | Yes | Yes |
 | `roles.assign` | Yes | Scoped | No | No | No |
 | `roles.manage` | No | No | No | No | No |
-| `tickets.create` | Yes | Yes | Yes | Yes | Yes |
+| `tickets.create` | Yes | Yes | Yes | Yes | No |
 | `tickets.read` | Yes | Yes | Yes | Scoped | Yes |
 | `tickets.update` | Yes | Yes | Yes | Scoped | No |
 | `tickets.classify` | Yes | Yes | Yes | Scoped | No |
@@ -158,4 +158,14 @@ The client may request actions but cannot supply authoritative role, permission,
 
 ## 8. Approval boundary
 
-Owner review is requested for the matrix and the scope restrictions in Sections 3–4. This document does not authorize implementation. After approval, the accepted matrix can be propagated into the API contract and test plan. Permission seeding, database grants, endpoint code and frontend controls remain separately gated.
+The owner approved SIQ-RBAC-001 v0.1.0 on 2026-12-26. This matrix is the approved MVP authorization design baseline; permission seeding, database grants, endpoint code, frontend controls and runtime authorization remain separately gated.
+
+
+## Owner approval record — 2026-12-26
+
+- **Owner response:** “approved”.
+- **Approved document:** SIQ-RBAC-001 v0.1.0.
+- **Approved scope:** Five-role permission matrix, fixed-catalogue/default-deny model, Owner/Admin privilege boundaries, Supervisor ticket-review/assignment authority, Agent assigned-ticket scope and Viewer read-only scope.
+- **Consistency clarification while recording approval:** `tickets.create` is denied to Viewer. Section 4.5 defines Viewer as read-only; the permission matrix now agrees with that rule.
+- **Remaining detail:** Platform-level Owner recovery authority/evidence remains a separate design item. This matrix does not grant tenant roles platform-recovery authority.
+- **Not authorized:** Permission seed data, database grants, endpoint/frontend implementation or runtime authorization changes.
