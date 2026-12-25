@@ -97,3 +97,9 @@ All notable project changes are documented here. This file tracks product/reposi
 - Default assignment pool is active Supervisor and Agent Memberships; Owner/Admin are not default assignees.
 - Platform-level Owner recovery authority and exact manual-triage/ticket-history persistence details remain separate design items.
 - Latest CI run #51771039027 passed all three checks on commit `9447d359c67b7b6d23bd242539b38c3649744581`.
+
+
+### Stage 1.3.8 — OD-009 taxonomy proposal
+- Added SIQ-TAX-001 v0.1.0 for owner review, reconciling current PRD labels, existing configuration differences, candidate department mappings and dataset/source-label limitations.
+- OD-009 remains partially resolved until explicit owner approval of actual canonical labels, department catalogue/mappings, unmapped behavior and effective catalogue version.
+- No existing taxonomy config, source-label mapping, dataset annotation, model artifact, API contract or database schema was activated or modified.
