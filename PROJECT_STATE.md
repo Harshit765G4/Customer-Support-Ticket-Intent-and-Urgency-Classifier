@@ -254,3 +254,13 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - The recommendations are not approvals. No decision-log status was changed by creating the proposal package.
 - OD-009 still needs the owner-approved canonical taxonomy catalogue. OD-010 still needs concrete retention/deletion periods and applicable privacy/legal review before production use.
 - Next: owner review of SIQ-DP-001; record only explicitly approved decisions and propagate them to the PRD, decision log, API contract and affected schema sections.
+
+## Stage 1.3 product-decision approval — 2026-12-25
+
+- Owner replied “All Approved” to SIQ-DP-001 version 0.1.0 and synchronized the local branch through commit `18856bb`.
+- Recorded OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008 and OD-012 as resolved MVP decisions.
+- Recorded OD-009 as partially resolved: centrally managed versioned taxonomy, no tenant overrides, separate intent/urgency/department families and required intent/urgency outputs are approved; actual label values and department mappings remain to be reviewed.
+- Recorded OD-010 as partially resolved: a data-class retention/deletion schedule is mandatory before production; exact durations/triggers and applicable privacy/legal review remain a production-use blocker.
+- OD-003 remains resolved by ADR-0007; OD-011 remains resolved with cross-tenant model-improvement training OFF by default.
+- Updated PRD and decision log to reflect the approved product direction. Dependent domain/database/API design updates are in progress; a new physical schema revision will be a draft until separately reviewed.
+- No DDL, Alembic migration, SQLAlchemy model, database change, application endpoint, frontend feature or production deployment is authorized.
