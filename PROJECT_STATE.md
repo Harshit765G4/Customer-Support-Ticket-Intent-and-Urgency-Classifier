@@ -277,3 +277,12 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - SIQ-PHYS-001 v0.1.2 remains the approved physical-schema baseline. SIQ-PHYS-001 v0.1.3 is a new draft revision for owner review; it adds workspace-registration, password-reset, TOTP, recovery-code and related schema proposals. The duplicate workspace-registration section was removed; recovery-code ownership and TOTP replay protections were tightened.
 - SIQ-PLAN-001 updated to v0.2.0. CI for the latest document batch is required and will be reported separately.
 - No executable DDL, Alembic migration, SQLAlchemy model, database role/grant, live database change, API endpoint, frontend feature, deployment or production customer-data processing is authorized.
+
+## Stage 1.3.4 physical schema v0.1.3 approval — 2026-12-25
+
+- Owner explicitly approved SIQ-PHYS-001 v0.1.3 as the current physical PostgreSQL schema specification baseline.
+- The approval supersedes v0.1.2 and covers the physical design for approval-gated workspace registration, authenticate-first workspace discovery, verified-email invitations/setup, password reset, TOTP MFA/recovery, multi-Owner invariants, manual ticket intake, human-confirmed assignment, tenant-aware keys, RLS and database-role boundaries.
+- Corrected one Markdown line-break rendering defect in the initial-owner verified-identity field row; no semantic change to the approved design.
+- OD-009 actual taxonomy labels/department mappings and OD-010 concrete retention/deletion schedule/privacy review remain open.
+- No executable DDL, Alembic migration, SQLAlchemy model, database role/grant, live DB change, API endpoint, frontend feature or production deployment is authorized.
+- Next: role-permission matrix, ticket lifecycle/assignment state machine and PostgreSQL security/integration-test design.
