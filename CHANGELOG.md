@@ -10,13 +10,14 @@ All notable project changes are documented here. This file tracks product/reposi
 
 ### Added
 - Added SIQ-DP-001 owner decision proposal package and recorded approval in SIQ-DEC-001 v0.2.0 and SIQ-PRD-001 v0.2.0.
+- Added SIQ-RBAC-001 v0.1.0 draft role-permission matrix, SIQ-TICKET-001 v0.1.0 draft ticket lifecycle/assignment model and SIQ-TEST-001 v0.1.0 draft PostgreSQL security integration-test plan for owner review.
 - Added physical-design proposals for approval-gated workspace registration, password reset, TOTP factors and recovery codes, verified-email invitations and MFA session assurance in SIQ-PHYS-001 v0.1.3.
 
 ### Updated
 - Updated SIQ-DOM-001 and SIQ-DB-001 to v0.2.0 for the approved MVP onboarding, workspace-selection, role, invitation, intake, routing, taxonomy and retention policies.
 - Updated SIQ-API-001 to v0.2.0 with logical routes for global authentication/workspace selection, setup links, MFA, workspace registration, membership roles and explicit ticket assignment. Final Pydantic/OpenAPI schemas remain gated.
 - Updated SIQ-ARCH-001 and ADR-0005/ADR-0007 to reflect approved authentication and MFA decisions.
-- Owner approved SIQ-PHYS-001 v0.1.3 on 2026-12-25 as the current physical schema specification baseline. Approval is design-only; DDL/migrations remain gated.
+- Owner approved SIQ-PHYS-001 v0.1.3 on 2026-12-25 as the current physical schema specification baseline, superseding v0.1.2. Approval is design-only; DDL/migrations remain gated.
 
 ### Gates
 - Actual taxonomy catalogue/department mappings (OD-009) and concrete retention/deletion periods plus privacy/legal review (OD-010) remain open. No production customer data until OD-010 is approved.
