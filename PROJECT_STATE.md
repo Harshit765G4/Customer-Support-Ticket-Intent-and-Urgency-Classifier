@@ -237,3 +237,13 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Enforced at most one PredictionSnapshot per ClassificationAttempt and documented that successful predictions require intent and urgency labels; child-row existence must be enforced transactionally or by a reviewed deferred constraint mechanism.
 - Tightened the last-active-Owner invariant: all operations capable of removing/demoting/transferring an Owner must serialize on the Tenant root row and re-check the invariant under the lock.
 - SIQ-PHYS-001 remains draft and unapproved; implementation remains blocked pending explicit owner approval and resolution/exclusion of decision-dependent fields.
+
+## Stage 1.3.4 physical schema specification approval — 2026-12-25
+
+- Owner approved SIQ-PHYS-001 version 0.1.2 as the physical PostgreSQL schema specification baseline.
+- Approval covers the proposed physical types, tables, tenant-root and tenant-aware keys, constraints, indexes, RLS scope, runtime/migration role boundaries and concurrency invariants.
+- Decision-dependent fields/tables/indexes remain conditional. OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008, OD-009, OD-010 and OD-012 remain open unless separately resolved or explicitly excluded.
+- The Stage 1.3 plan now records physical-specification approval and review of the runtime/migration DB-role model.
+- This is design approval only. No executable DDL, Alembic migration, SQLAlchemy model, database role/grant, live DB change or feature endpoint is authorized.
+- Latest baseline CI run #95 on commit `c906660f10b5803a3401ae8cfa1c495a4026802f` passed all three jobs: Python tests (3.11), frontend production build and repository security checks.
+- Next: review the Stage 1.3 product-decision proposals, then finalize decision-dependent API contracts and security/integration tests.
