@@ -1,13 +1,13 @@
 # SupportIQ — Product Requirements Document (PRD)
 
 **Document ID:** SIQ-PRD-001  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Status:** Approved product baseline — architecture and implementation remain separately gated  
 **Stage:** 1.1 — Product Requirements  
 **Last updated:** 2026-12-25  
 **Repository branch:** `stage1/product-architecture-2026-12-24`
 
-> Owner approval recorded on 2026-12-25. This PRD is the approved product baseline for architecture work. Approval does not silently close the open decisions in Section 14, approve architecture/implementation, or authorize feature coding.
+> Original PRD baseline approval recorded on 2026-12-25. The owner subsequently approved the MVP dispositions for OD-001/002/004/005/006/007/008/012 and the policy approach for OD-009/010 on 2026-12-25; see Sections 14 and 17. OD-009's actual label catalogue and OD-010's concrete retention schedule remain explicit sub-gates. This document does not authorize implementation or deployment.
 
 ## 1. Product summary
 
@@ -47,7 +47,7 @@ Unless the owner explicitly expands scope, the initial MVP will not:
 
 ## 5. Users and proposed role model
 
-The following roles are proposed defaults and need approval as part of the permission matrix.
+The following are the approved MVP role presets. The detailed permission-to-role matrix remains a Stage 1.3 design deliverable.
 
 | Role | Proposed responsibility | Default access concept |
 |---|---|---|
@@ -65,7 +65,9 @@ The following roles are proposed defaults and need approval as part of the permi
 - A UI control being hidden is not authorization.
 - Permission changes must be audited.
 - The Owner must not be accidentally locked out by ordinary member-management operations.
-- The exact permission catalog, role defaults, user-level overrides, and whether custom roles are allowed remain architecture decisions for review in Stage 1.2.
+- Use a fixed platform permission catalogue and one active preset role per Membership.
+- Owner may grant any approved preset, including Owner/Admin. Admin may provision/manage Supervisor, Agent and Viewer, but cannot grant Owner/Admin or alter the platform permission catalogue.
+- Custom roles, multiple active roles and per-member allow/deny overrides are out of the MVP.
 
 ## 6. Core user journeys
 
@@ -77,19 +79,17 @@ The following roles are proposed defaults and need approval as part of the permi
 4. The Owner completes any required verification and account-security steps.
 5. The Owner reaches the workspace dashboard.
 
-The first registered user becoming Owner is an established product requirement. Whether public self-service registration is enabled, invitation-only, or approval-gated is still open.
+The first approved registrant becomes the initial Owner after the company and initial Owner are verified. A company representative submits a workspace registration request; the workspace is not activated solely because an email address was verified. Public member self-signup is not supported. Additional members are invited by an authorized Owner/Admin.
 
 ### 6.2 Owner provisions a member
 
-1. An Owner or suitably permissioned Admin opens user management.
-2. The administrator enters the member's name, email address, mobile number, role, and temporary password.
-3. The system validates the fields and confirms that the administrator may create that role.
-4. The account is created within the current tenant only.
-5. The member signs in using their email address or mobile number plus password.
-6. On first login, the member must change the temporary password before accessing normal workspace features.
-7. The account creation and first-login security events are audited.
-
-Temporary passwords must never be stored in plaintext, written to logs, or exposed again after creation. The secure delivery and reset mechanism requires a Stage 1.2 decision.
+1. An Owner or authorized Admin opens member management.
+2. The administrator enters the member's name, verified email, optional mobile, and approved preset role.
+3. Owner may assign any preset; Admin may assign only Supervisor, Agent or Viewer.
+4. A single-use account-setup link is sent to the verified email address; email is mandatory for provisioning in the MVP.
+5. The setup link expires after 24 hours. Resending invalidates prior unused links. The recipient sets their own password.
+6. Setup/reset tokens are high-entropy, single-use and stored only as hashes; plaintext credentials and tokens are never logged.
+7. Account creation, invitation and first-login security events are audited.
 
 ### 6.3 Member login
 
@@ -99,7 +99,7 @@ Temporary passwords must never be stored in plaintext, written to logs, or expos
 - Disabled, suspended, or removed accounts must not authenticate.
 - Authentication errors must not disclose whether an email, phone number, or company exists.
 
-**Important unresolved issue:** email/phone login across multiple tenants needs an unambiguous workspace-discovery strategy (for example, workspace slug/code, tenant-aware login URL, or globally unique identity). This must be decided before authentication implementation.
+**Approved workspace-discovery flow:** authenticate the global User first. Automatically select the only active Membership, or present a selector containing only that User's active workspaces when multiple memberships exist. Until selection, the session is restricted to account-security and workspace-selection routes. No public workspace slug or tenant-specific login URL is required for MVP.
 
 ### 6.4 Ticket classification and triage
 
@@ -112,13 +112,15 @@ Temporary passwords must never be stored in plaintext, written to logs, or expos
 7. The final decision, actor, timestamp, and permitted reason are recorded.
 8. The system retains the model/version metadata needed to reproduce and audit the decision.
 
-Ticket intake methods (manual entry, CSV import, API, or integrations) and whether routing is a recommendation or an automatic assignment are open MVP-scope decisions. The initial safe default is to display a routing recommendation and require human confirmation.
+The MVP accepts manual single-ticket entry from an authenticated workspace member only. CSV/bulk intake, public email ingestion, external integrations and customer-facing intake are out of scope. AI provides a recommendation only; an authorized human reviews it, and assignment is a separate explicit action after review. The model must never create or change an assignment automatically.
 
 ### 6.5 User, role, and permission administration
 
 - Authorized administrators can list, create, disable, and update members within their tenant.
 - Administrators cannot grant permissions beyond their own administrative authority.
-- The Owner can assign approved role presets and manage permitted feature-level exceptions.
+- Only an active Owner can grant or revoke the Owner preset. Multiple active Owners are allowed, but at least one active Owner must remain. The successor is granted and confirmed as an active Owner before the outgoing Owner is demoted.
+- Owner may grant all approved presets; Admin may manage only Supervisor/Agent/Viewer. Admin cannot grant Owner/Admin, change platform permission definitions or bypass their own authority.
+- No custom roles, multiple active roles or per-member permission overrides are included in the MVP.
 - Changes to roles, permissions, account status, and ownership are audited.
 - Cross-tenant user enumeration and administration are prohibited.
 
@@ -274,28 +276,28 @@ The owner approved the PRD baseline on 2026-12-25. All items below are accepted 
 
 Approval of this PRD does not approve the detailed architecture, database schema, threat model, model release, or production deployment. Those remain separate Stage 1 deliverables.
 
-## 14. Open decisions for Stage 1.2 review
+## 14. Product decision register and remaining sub-gates
 
-| ID | Decision | Why it matters | Current safe default |
+| ID | Decision | Approved MVP disposition | Status / remaining gate |
 |---|---|---|---|
-| OD-001 | Public self-service company registration or invitation/approval-gated registration? | Abuse prevention and onboarding | Registration creates a tenant only after minimum verification; no public member signup |
-| OD-002 | How does a member select a tenant when logging in with email or phone? | Identity ambiguity across companies | Workspace slug/code or tenant-specific login URL |
-| OD-003 | Are email and phone unique globally or only within a tenant? | Account lookup and account lifecycle | Tenant-scoped membership identity plus an explicit login resolver |
-| OD-004 | Who may create Admins and edit permissions? | Privilege escalation prevention | Owner only for Owner/Admin role grants; Admin scope limited by Owner policy |
-| OD-005 | Can a tenant have more than one Owner, and how is ownership transferred? | Recovery and continuity | One designated primary Owner with audited transfer; co-owners require explicit design |
-| OD-006 | How are temporary passwords delivered? | Credential security | One-time setup/reset link preferred; never display or log plaintext credentials |
-| OD-007 | What is the initial ticket intake method? | Determines UI, schema, and API | Manual single-ticket entry first; CSV/API intake only if approved |
-| OD-008 | Is department routing a recommendation, manual assignment, or automatic assignment? | Prevents unintended work reassignment | Recommendation plus human confirmation |
-| OD-009 | What department list and taxonomy version are authoritative? | Training labels and API/UI consistency | Versioned centrally managed taxonomy |
-| OD-010 | What ticket/PII retention and deletion policy applies? | Privacy, compliance, and storage design | Data minimization; retention period must be approved before production |
-| OD-011 | Can customers opt in to using their data for model improvement? | Cross-tenant data governance | No cross-tenant training by default |
-| OD-012 | Is there a need for SSO, MFA, or enterprise identity providers in the first release? | Auth architecture and customer expectations | Secure password login first; MFA/SSO scope decided before auth implementation |
+| OD-001 | Company registration and workspace verification | Approval-gated workspace registration request; verify company and initial Owner before activation. First approved registrant becomes Owner. No public member self-signup; additional members by invitation. | Resolved; verification evidence and operations detail during design. |
+| OD-002 | Workspace discovery during login | Authenticate globally first; auto-select one active Membership or present a selector for multiple active Memberships. Pre-tenant session is restricted. No public workspace slug/login URL required. | Resolved; API/session contracts to be finalized. |
+| OD-003 | Global versus tenant-scoped identity | One global User; verified normalized email/mobile identifiers globally unique. | Resolved by ADR-0007. |
+| OD-004 | Admin creation and permission administration | Fixed platform permission catalogue, one active preset role per Membership. Owner grants any preset. Admin manages Supervisor/Agent/Viewer only and cannot grant Owner/Admin or edit platform permissions. No custom roles or per-member overrides. | Resolved; detailed role-permission grants remain a design artifact. |
+| OD-005 | Multiple Owners and ownership transfer | Multiple active Owners permitted; at least one active Owner always remains. Only Owner grants/revokes Owner. Transfer grants successor first, then demotes outgoing Owner. Platform recovery is separate and audited. | Resolved; recovery authority/evidence and concurrency tests remain design details. |
+| OD-006 | Account setup and password recovery | Verified email required for provisioning. Single-use high-entropy setup link, 24-hour expiry, hash-only storage, resend invalidates prior unused link; recipient sets password. Separate password-reset flow. SMS setup delivery excluded. | Resolved; provider, rate limits and operational recovery detail remain. |
+| OD-007 | Initial ticket intake | Authenticated manual single-ticket entry only. No CSV/bulk import, public email ingestion, external integration or customer-facing intake in MVP. | Resolved. |
+| OD-008 | Recommendation and assignment | AI output is recommendation-only. Human review and explicit assignment are separate. No automatic model-driven assignment/reassignment. Owner/Admin/Supervisor assign; Agent works assigned tickets. | Resolved; detailed transitions and permission matrix remain design items. |
+| OD-009 | Canonical intent/urgency/department taxonomy | Centrally managed, versioned taxonomy; no tenant overrides. Separate intent/urgency/department families; one intent and urgency required for successful classification; department may be absent if unmapped. | Partially resolved; actual label values, department catalogue/mappings and catalogue version need separate approval. |
+| OD-010 | Ticket/PII retention and deletion | A data-class retention/deletion schedule is mandatory before production; no universal duration assumed. Must cover identity/auth, tickets, predictions/reviews, tenant/platform audit, backups/exports and tenant termination. | Partially resolved; concrete periods/triggers and privacy/legal review are a production blocker. |
+| OD-011 | Cross-tenant model improvement | Cross-tenant customer-data training/model improvement OFF by default; future opt-in requires explicit consent and new review. | Resolved for MVP. |
+| OD-012 | MFA and SSO scope | Password + server-side sessions; Owner/Admin must use MFA before production, TOTP is MVP default; recovery codes hash-only and security actions audited. MFA optional for other roles. Enterprise SSO deferred. | Resolved; enrollment/recovery/session-assurance contracts remain. |
 
 ## 15. Stage 1.1 approval outcome
 
 The owner approved this PRD on **2026-12-25**. Stage 1.1 is complete and this document is the approved product baseline.
 
-The open decisions in Section 14 remain explicitly unresolved. They are not implicitly accepted by approval of the overall PRD. Stage 1.2 must present recommended technical/product resolutions for owner review. Decisions affecting identity, login, intake, permissions, and routing must be closed or explicitly deferred before Stage 1.3 freezes database and API contracts.
+The original PRD baseline approval did not close product choices. On 2026-12-25, the owner separately approved the SIQ-DP-001 MVP dispositions. Section 14 now records those decisions and distinguishes resolved choices from the OD-009 taxonomy-catalogue and OD-010 retention-schedule sub-gates.
 
 Feature implementation remains gated by architecture and database/API design approval.
 
@@ -304,10 +306,18 @@ Feature implementation remains gated by architecture and database/API design app
 | Field | Value |
 |---|---|
 | Document | SIQ-PRD-001 |
-| Approved version | 0.1.0 |
+| Original baseline version | 0.1.0 |
+| Current decision-updated version | 0.2.0 |
 | Approval status | Approved product baseline |
 | Owner approval date | 2026-12-25 |
 | Next stage | Stage 1.2 — System Architecture and ADR review |
 | Implementation authorization | Not granted by this PRD approval |
 
 The approved PRD defines what SupportIQ should achieve. It does not by itself approve the architecture, detailed database schema, threat model, model release, or production deployment.
+
+
+## 17. Stage 1.3 MVP product-decision approval
+
+The owner approved all recommendations in SIQ-DP-001 version 0.1.0 on 2026-12-25. OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008 and OD-012 are resolved for the MVP as described in Section 14. OD-009 is resolved at the taxonomy-governance/structure level, but its actual label catalogue and department mappings require a separate review. OD-010 is resolved at the governance-process level, but concrete retention periods and applicable privacy/legal review remain mandatory before production data use.
+
+This approval updates product direction and authorizes detailed design updates only. It does not authorize executable SQL, Alembic migrations, ORM implementation, application endpoints, frontend features, production deployment or processing of real customer data.
