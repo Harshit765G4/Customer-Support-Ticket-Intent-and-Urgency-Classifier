@@ -110,3 +110,10 @@ All notable project changes are documented here. This file tracks product/reposi
 - Updated SIQ-DEC-001 to v0.4.0, SIQ-PRD-001 to v0.3.0, SIQ-API-001 to v0.3.0 and SIQ-PLAN-001 to v0.7.0.
 - Updated SIQ-PHYS-001 v0.1.3 taxonomy notes; no physical table/key structure changed. The physical persistence representation of the versioned department mapping remains a pre-DDL design item.
 - Dataset source mappings, data quality/licensing, gold evaluation and model release readiness remain separate ML/data gates. No config activation, model training, API code, DDL or migration was created.
+
+
+### Stage 1.3.9 — OD-010 retention/privacy proposal
+- Added SIQ-RET-001 v0.1.0 for owner/legal review, including a data-class retention schedule, deletion/erasure flow, legal holds, subprocessor and backup/restore controls, and an India-first statutory baseline checked 2026-12-26.
+- Clarified that CERT-In's 180-day ICT log window is distinct from the forthcoming DPDP Rule 6(1)(e) one-year requirement for relevant personal-data security logs; DPDP core provisions/Rules are scheduled to commence 2027-05-13 under the 2025 notifications.
+- Proposed product defaults (24-month closed-ticket/business-audit, 30-day account closure, 35-day backup, seven-day export and termination windows) are not statutory durations and remain owner/legal/customer-review items.
+- OD-010 remains partially resolved; no real customer data, retention worker, deletion schema, DDL or migration is authorized.
