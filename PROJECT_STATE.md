@@ -329,3 +329,12 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - Physical mapping-persistence representation and final Pydantic/OpenAPI fields remain design work. Source-label mappings, dataset licence/provenance, adjudicated gold data and model release readiness remain separate.
 - Stage 1.3 remains open for OD-010, final auth/TOTP/recovery contracts, platform Owner recovery authority, manual-triage/history persistence, versioned mapping persistence, final OpenAPI and formal stage acceptance.
 - No source mapping or training config was activated; no model training, API implementation, DDL, migration, frontend feature or production data processing was authorized.
+
+
+## Stage 1.3.9 OD-010 retention and privacy proposal — 2026-12-26
+
+- Added `docs/architecture/data-retention-and-privacy-proposal.md` (SIQ-RET-001 v0.1.0) for owner/legal review.
+- Proposed data-class schedule covers global identity, membership, credentials/session/MFA, workspace verification, ticket content, classification/predictions/reviews, assignment/status history, business audit, platform security/access logs, general ICT logs, incident evidence, exports, backups, subprocessors and tenant termination.
+- India legal baseline verified 2026-12-26 using the DPDP Act, DPDP Rules 2025/commencement notification, CERT-In Directions and CERT-In FAQ. Core DPDP Section 8 and Rules 6/8 provisions are scheduled for 2027-05-13; do not represent these future rules as already in force. CERT-In's 180-day ICT log requirement is separate. The proposal explicitly qualifies the DPDP Rule 8(3) Seventh-Schedule scope and Third Schedule limited platform categories.
+- Product defaults (24-month ticket/business-audit, 30-day identity closure, 35-day backup, seven-day export and tenant-termination windows) are proposals, not statutory periods.
+- OD-010 remains partially resolved pending owner review and Indian privacy counsel validation. No real customer data or retention/deletion implementation is authorized.
