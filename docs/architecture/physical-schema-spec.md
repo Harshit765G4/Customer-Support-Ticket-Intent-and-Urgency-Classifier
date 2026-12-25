@@ -69,6 +69,7 @@ These tables are global and do not receive `tenant_id`. They must not become an 
 | `created_at` | timestamptz | No | Creation instant. |
 
 **Constraints/indexes:**
+- UNIQUE(id, user_id) as a candidate key for same-User identity references.
 - CHECK identity_type IN ('email','mobile').
 - Partial unique index on (identity_type, normalized_value) WHERE verified_at IS NOT NULL.
 - Index on user_id for account identity management.
@@ -126,9 +127,9 @@ Constraints/indexes: UNIQUE(token_hash); FK user_id -> users(id); CHECK expires_
 
 ### 2.6 `user_mfa_factors` and `mfa_recovery_codes` — global security
 
-`user_mfa_factors`: `id uuid PK`, `user_id uuid NOT NULL`, `factor_type text NOT NULL` (MVP value `totp`), `encrypted_secret bytea NOT NULL`, `encryption_key_ref text NOT NULL`, `created_at timestamptz NOT NULL`, `verified_at timestamptz NULL`, `revoked_at timestamptz NULL`, `last_used_at timestamptz NULL`.
+`user_mfa_factors`: `id uuid PK`, `user_id uuid NOT NULL`, `factor_type text NOT NULL` (MVP value `totp`), `encrypted_secret bytea NOT NULL`, `encryption_key_ref text NOT NULL`, `created_at timestamptz NOT NULL`, `verified_at timestamptz NULL`, `revoked_at timestamptz NULL`, `last_used_at timestamptz NULL`, `last_accepted_time_step bigint NULL`.
 
-Constraints/indexes: FK user_id -> users(id); UNIQUE(id, user_id) as candidate key for user-bound recovery references; CHECK factor_type = 'totp'; index (user_id, revoked_at). TOTP shared secrets must be encrypted at rest with an application/KMS-managed key; plaintext secrets must not be stored in the database, logs or analytics. Secret provisioning material is shown only during enrollment and enrollment is complete only after a valid TOTP challenge.
+Constraints/indexes: FK user_id -> users(id); UNIQUE(id, user_id) as candidate key for user-bound recovery references; CHECK factor_type = 'totp'; index (user_id, revoked_at). TOTP shared secrets must be encrypted at rest with an application/KMS-managed key; plaintext secrets must not be stored in the database, logs or analytics. Secret provisioning material is shown only during enrollment and enrollment is complete only after a valid TOTP challenge. To prevent replay, verification must atomically accept only a time-step greater than the factor's last accepted time-step, updating it while holding a row lock; a previously consumed TOTP step must not be accepted again.
 
 `mfa_recovery_codes`: `id uuid PK`, `user_id uuid NOT NULL`, `mfa_factor_id uuid NOT NULL`, `code_hash bytea NOT NULL`, `created_at timestamptz NOT NULL`, `consumed_at timestamptz NULL`, `revoked_at timestamptz NULL`.
 
@@ -146,7 +147,7 @@ Constraints/indexes: FK user_id -> users(id); composite FK (mfa_factor_id, user_
 | `initial_owner_email_normalized` | text | No | Verified email identity required before approval/activation. |
 | `initial_owner_mobile_normalized` | text | Yes | Optional verified mobile identity. |
 | `requester_user_id` | uuid | Yes | FK users(id) when applicant is an existing global User. |
-| `initial_owner_user_id` | uuid | Yes | FK users(id) once the initial Owner has been resolved/verified. |
+| `initial_owner_user_id` | uuid | Yes | FK users(id) once the initial Owner has been resolved/verified. |\n| `initial_owner_verified_identity_id` | uuid | Yes | Verified email identity used to establish the initial Owner's global account, when the User has been resolved. |
 | `company_verification_status` | text | No | Proposed values: pending, verified, failed. |
 | `initial_owner_verification_status` | text | No | Proposed values: pending, verified, failed. |
 | `status` | text | No | Proposed values: submitted, under_review, approved, rejected, cancelled. |
@@ -158,7 +159,7 @@ Constraints/indexes: FK user_id -> users(id); composite FK (mfa_factor_id, user_
 | `created_at` | timestamptz | No | Submission timestamp. |
 | `updated_at` | timestamptz | No | Last workflow update. |
 
-Constraints/indexes: FKs requester_user_id, initial_owner_user_id and reviewed_by_user_id -> users(id); FK created_tenant_id -> tenants(id); UNIQUE(created_tenant_id) when non-null; CHECK that an approved/activated request has verified company and initial Owner; partial indexes on pending status and normalized initial-owner email. This record is global/platform-managed and has no tenant_id before approval. Workspace creation and initial Owner Membership/role assignment must commit atomically after verification. Email verification alone does not approve a company.
+Constraints/indexes: FKs requester_user_id, initial_owner_user_id and reviewed_by_user_id -> users(id); FK created_tenant_id -> tenants(id); UNIQUE(created_tenant_id) when non-null; composite FK (initial_owner_verified_identity_id, initial_owner_user_id) -> verified_identities(id, user_id) when both are present; CHECK that an approved/activated request has verified company and initial Owner; partial indexes on pending status and normalized initial-owner email. The verification service must confirm that the referenced identity is a verified email and exactly matches `initial_owner_email_normalized`. This record is global/platform-managed and has no tenant_id before approval. Workspace creation and initial Owner Membership/role assignment must commit atomically after verification. Email verification alone does not approve a company.
 
 ### 3.2 `tenants` — tenant root
 
