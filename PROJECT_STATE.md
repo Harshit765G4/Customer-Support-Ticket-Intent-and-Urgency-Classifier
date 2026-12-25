@@ -1,7 +1,7 @@
 # SupportIQ — Project State
 
 **Current stage:** Stage 1.3 — Database Model and API Contract Design
-**Status:** Stage 1.2 architecture and ADR-0001 through ADR-0008 approved on 2026-12-25; Stage 1.3 design in progress; feature implementation not authorized
+**Status:** Stage 1.2 architecture approved; SIQ-DP-001 MVP policy decisions approved; Stage 1.3 detailed design in progress; no implementation authorized
 **Project owner:** Harshit Garg
 **Canonical repository:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
@@ -264,3 +264,16 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - OD-003 remains resolved by ADR-0007; OD-011 remains resolved with cross-tenant model-improvement training OFF by default.
 - Updated PRD and decision log to reflect the approved product direction. Dependent domain/database/API design updates are in progress; a new physical schema revision will be a draft until separately reviewed.
 - No DDL, Alembic migration, SQLAlchemy model, database change, application endpoint, frontend feature or production deployment is authorized.
+
+## Stage 1.3 approved MVP decisions and design propagation — 2026-12-25
+
+- Owner approved all recommendations in SIQ-DP-001 v0.1.0 (“All Approved”). SIQ-DEC-001 and SIQ-PRD-001 are updated to v0.2.0.
+- OD-001/002/004/005/006/007/008/012 are resolved MVP policies; OD-003 is resolved by ADR-0007; OD-011 remains cross-tenant model-improvement training OFF by default.
+- OD-009 taxonomy policy/structure is approved (central, versioned, no tenant overrides; separate intent/urgency/department families; intent+urgency required and department may be absent). Actual canonical labels, department mappings and effective catalogue version remain a separate approval gate.
+- OD-010 retention-governance approach is approved (data-class retention schedule required before production); concrete periods/triggers, deletion/anonymization, legal-hold, backup/export and privacy/legal review remain a production-use blocker.
+- Updated SIQ-DOM-001 v0.2.0 and SIQ-DB-001 v0.2.0 for the approved onboarding, workspace-selection, role, invitation, manual-intake, assignment, taxonomy and retention policies.
+- Updated SIQ-API-001 v0.2.0 with logical registration, global login/workspace selection, MFA, verified-email setup, role/ownership, ticket and assignment route direction. Final Pydantic schemas and OpenAPI remain gated.
+- Updated SIQ-ARCH-001 and ADR-0005/ADR-0007 to reflect the approved authentication, setup-link and MFA direction.
+- SIQ-PHYS-001 v0.1.2 remains the approved physical-schema baseline. SIQ-PHYS-001 v0.1.3 is a new draft revision for owner review; it adds workspace-registration, password-reset, TOTP, recovery-code and related schema proposals. The duplicate workspace-registration section was removed; recovery-code ownership and TOTP replay protections were tightened.
+- SIQ-PLAN-001 updated to v0.2.0. CI for the latest document batch is required and will be reported separately.
+- No executable DDL, Alembic migration, SQLAlchemy model, database role/grant, live database change, API endpoint, frontend feature, deployment or production customer-data processing is authorized.
