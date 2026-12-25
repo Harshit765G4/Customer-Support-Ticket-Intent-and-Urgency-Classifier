@@ -6,6 +6,7 @@ All notable project changes are documented here. This file tracks product/reposi
 
 ### Approved
 - Owner approved SIQ-PHYS-001 version 0.1.2 on 2026-12-25 as the physical PostgreSQL schema specification baseline. Decision-dependent details remain conditional; approval does not authorize DDL, migrations, ORM models or database changes.
+- Owner approved SIQ-DP-001 MVP decision recommendations on 2026-12-25. OD-001/002/004/005/006/007/008/012 are resolved; OD-009 taxonomy values and OD-010 concrete retention periods remain separate gates.
 
 ### Added
 - Added SIQ-DP-001 with owner-review recommendations for the ten remaining deferred PRD decisions. The document records proposals only; no deferred decision is treated as resolved.
