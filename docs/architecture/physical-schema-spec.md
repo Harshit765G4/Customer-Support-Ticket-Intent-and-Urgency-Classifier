@@ -328,11 +328,11 @@ Constraints:
 - Composite FK (tenant_id, prediction_snapshot_id, taxonomy_version_id) -> prediction_snapshots(tenant_id, id, taxonomy_version_id).
 - Composite FK (taxonomy_version_id, taxonomy_label_id, label_family) -> taxonomy_labels(taxonomy_version_id, id, label_family).
 - UNIQUE(tenant_id, prediction_snapshot_id, label_family) for initial single-label-per-family behavior.
-- A successful ClassificationAttempt must commit exactly one PredictionSnapshot with one intent and one urgency output; department may remain absent/null pending OD-009. The unique index above enforces at most one label per family, while the required child-row existence must be enforced in the same transaction by reviewed service validation or a deferred database constraint mechanism.
+- A successful ClassificationAttempt must commit exactly one PredictionSnapshot with one intent and one urgency output under the approved SIQ-TAX-001 catalogue; department may be absent/null for unsupported or unmapped cases. The unique index above enforces at most one label per family, while required intent/urgency child-row existence must be enforced in the same transaction by reviewed service validation or a deferred database constraint mechanism.
 - CHECK raw_score is NULL or finite; exact allowed range depends on score semantics. Do not assume calibrated probabilities.
 - RLS enabled; append-only runtime privileges.
 
-Department output may be absent/null when no approved mapping exists. Do not fabricate a department label. The actual catalogue and department mappings are still pending separate approval.
+Department output may be absent/null when no safe approved mapping exists. Do not fabricate a department label. The approved product mapping is in SIQ-TAX-001; the physical representation of this versioned mapping remains a pre-DDL design item.
 
 ### 6.4 `human_reviews` and `human_review_labels`
 
@@ -478,8 +478,8 @@ OD-001/002/004/005/006/007/008/012 are resolved in SIQ-DEC-001. OD-003 and OD-01
 
 - **Status:** Approved physical schema specification baseline; owner approval recorded 2026-12-25.
 - **Approved version:** SIQ-PHYS-001 v0.1.3.
-- **Approval scope:** Physical table/column/type/key/constraint/index/RLS/privilege specification incorporating approved OD-001/002/004/005/006/007/008/012 MVP policies, subject to the explicit OD-009 and OD-010 sub-gates.
-- **Remaining sub-gates:** OD-009 actual taxonomy catalogue/department mappings and OD-010 concrete retention schedule, deletion/anonymization details and applicable privacy/legal review.
+- **Approval scope:** Physical table/column/type/key/constraint/index/RLS/privilege specification incorporating approved OD-001/002/004/005/006/007/008/009/012 MVP policies. The later SIQ-TAX-001 approval binds the catalogue values without changing the physical table/key structure.
+- **Remaining sub-gates:** OD-010 concrete retention schedule, deletion/anonymization details and applicable privacy/legal review; physical representation of the versioned intent-to-department mapping and final API payload fields must be settled before DDL.
 - **Not included:** Executable CREATE TABLE/POLICY statements, Alembic migrations, SQLAlchemy models, DB connection code, data imports, feature endpoints, database roles/grants or live database changes.
 - **Next step:** Complete the role-permission matrix, ticket lifecycle/assignment state machine and PostgreSQL security/integration-test design. DDL and migrations require a separately authorized implementation stage.
 
@@ -490,5 +490,5 @@ OD-001/002/004/005/006/007/008/012 are resolved in SIQ-DEC-001. OD-003 and OD-01
 - **Approved document:** SIQ-PHYS-001, version 0.1.3.
 - **Approval scope:** Physical PostgreSQL schema specification, including workspace registration, global identity/session references, verified-email invitations, password-reset tokens, TOTP factors and recovery codes, MFA session assurance, multi-Owner concurrency, manual ticket intake, human-confirmed assignment, tenant-aware composite keys, RLS and database-role boundaries.
 - **Explicitly not authorized:** Executable DDL, Alembic migrations, SQLAlchemy models, permission grants, live database changes, API/frontend implementation or production deployment.
-- **Open sub-gates:** OD-009 actual taxonomy catalogue and department mappings; OD-010 concrete retention/deletion schedule and applicable privacy/legal review.
+- **Open sub-gates:** OD-010 concrete retention/deletion schedule and applicable privacy/legal review; versioned department-mapping persistence detail before DDL.
 - **Prior baseline:** v0.1.2 is superseded by this approved v0.1.3 design baseline.
