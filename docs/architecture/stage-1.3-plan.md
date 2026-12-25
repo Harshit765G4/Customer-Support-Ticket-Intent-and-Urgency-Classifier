@@ -137,3 +137,8 @@ Use [SIQ-PHYS-001](physical-schema-spec.md) as a draft translation of the accept
 - [ ] Owner explicitly approves the Stage 1.3 design package.
 
 **Only after Stage 1.3 approval** may a separate implementation stage create migrations, backend endpoints, frontend features or deployable product behavior.
+
+
+### 3.9 Product decision proposal review
+
+Use [SIQ-DP-001](stage-1.3-decision-proposals.md) to review the remaining deferred PRD decisions. The proposal document is advisory only; update the decision log and dependent PRD/API/schema documents only after explicit owner approval. OD-009 requires a concrete approved taxonomy catalogue, and OD-010 remains a production-use blocker until retention/deletion values and applicable privacy review are complete.
