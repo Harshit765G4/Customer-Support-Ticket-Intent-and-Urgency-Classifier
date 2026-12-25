@@ -7,6 +7,9 @@ All notable project changes are documented here. This file tracks product/reposi
 ### Approved
 - Owner approved SIQ-PHYS-001 version 0.1.2 on 2026-12-25 as the physical PostgreSQL schema specification baseline. Decision-dependent details remain conditional; approval does not authorize DDL, migrations, ORM models or database changes.
 
+### Added
+- Added SIQ-DP-001 with owner-review recommendations for the ten remaining deferred PRD decisions. The document records proposals only; no deferred decision is treated as resolved.
+
 ### Updated
 - Revised SIQ-PHYS-001 to version 0.1.2 after a second integrity pass: added an explicit Tenant-root FK invariant for all tenant-owned tables, a TaxonomyLabel-to-TaxonomyVersion FK, one-snapshot-per-classification-attempt uniqueness, required intent/urgency output semantics and a serialized Tenant-root lock for last-Owner protection.
 - The version 0.1.1 review fixes remain: HumanReview taxonomy-version continuity and composite candidate-key ordering, same-User session rotation, restrictive platform-security references and SELECT-only own-Membership discovery before tenant selection. SIQ-PHYS-001 remains a draft pending owner approval.
