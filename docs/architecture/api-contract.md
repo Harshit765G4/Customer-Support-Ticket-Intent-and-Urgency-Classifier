@@ -1,13 +1,13 @@
 # SupportIQ — API Contract and Route Inventory
 
 **Document ID:** SIQ-API-001  
-**Version:** 0.1.0  
-**Status:** Approved logical API baseline — decision-dependent routes and final schemas remain gated  
+**Version:** 0.2.0  
+**Status:** Approved logical API baseline updated for owner-approved MVP decisions — final schemas/OpenAPI remain gated  
 **Stage:** 1.3.3 — API resource and contract design  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-PLAN-001  
 **Prepared:** 2026-12-25
 
-> This document is a draft route inventory and contract proposal. It is derived from the approved PRD/architecture and the draft conceptual and PostgreSQL logical designs. The owner has not yet approved SIQ-DOM-001 or SIQ-DB-001. This document does not freeze endpoint schemas, authorization grants, error details, database structures, OpenAPI YAML/JSON or implementation. Product decisions listed in Section 11 remain open or deferred.
+> This document records the approved logical API route inventory updated for SIQ-DEC-001 v0.2.0, SIQ-DOM-001 v0.2.0 and SIQ-DB-001 v0.2.0. It fixes the product-level route direction, but it does not freeze final Pydantic schemas, exact payload fields, generated OpenAPI YAML/JSON, every permission grant or implementation. OD-009's actual taxonomy catalogue and OD-010's concrete retention schedule remain sub-gates.
 
 ## 1. API design objectives
 
@@ -139,45 +139,38 @@ The final error-code catalogue, localization and retry policy are Stage 1.3 revi
 
 ## 5. Public route inventory — platform and authentication
 
-All routes below are proposed. Permission names are examples of stable permission codes, not an approved role matrix.
+Routes below represent the approved logical route direction. Exact request/response fields and the granular role-permission matrix remain final design deliverables.
 
 | Method and path | Auth context | Permission / scope | Purpose and contract notes |
 |---|---|---|---|
 | `GET /health/live` | None | Platform health only | Process liveness. Return minimal status; no secrets or detailed infrastructure data. |
 | `GET /health/ready` | Internal/health probe | Platform health only | Readiness of required dependencies; restrict exposure and detail. |
 | `GET /auth/csrf` | Anonymous or pre-auth bootstrap | No tenant scope | Establish/return CSRF bootstrap material using the chosen secure cookie pattern. Exact token transport TBD. |
-| `POST /auth/login` | Anonymous | Global identity lookup | Authenticate a verified email/mobile plus password. Workspace input/selection is conditional on OD-002. |
+| `POST /registration-requests` | Anonymous | Platform onboarding submission | Submit a company workspace registration request. No Tenant is created until company and initial-Owner verification and platform approval are complete. Public member self-signup is not supported. |
+| `POST /auth/login` | Anonymous | Global identity lookup | Authenticate a verified email/mobile plus password globally. Create a restricted global-auth session; do not accept a tenant ID or workspace slug. Auto-select a sole active Membership or require workspace selection when multiple are eligible. |
 | `GET /auth/session` | Valid session | Self | Return current global user, authentication assurance/restriction state, active workspace context if selected, and safe session metadata. |
-| `GET /auth/workspaces` | Valid global-auth session; active tenant may be absent | Self | List only workspaces with an eligible Membership for the authenticated User. Required only for authenticate-then-select flow. |
-| `POST /auth/active-workspace` | Valid global-auth session | Self; Membership must belong to User | Select a workspace by Membership reference, validate status and create/rotate the tenant-scoped session context. Required only if workspace selection occurs after authentication. |
+| `GET /auth/workspaces` | Valid global-auth session; active tenant may be absent | Self | List only active Memberships for the authenticated User. The response includes safe workspace labels and whether the selected Membership requires MFA. Never reveal another User's Memberships. |
+| `POST /auth/active-workspace` | Valid global-auth session | Self; Membership must belong to User | Select a Membership reference (not arbitrary tenant_id). Validate status. If its role is Owner/Admin, return MFA-required state and keep tenant-scoped routes blocked until TOTP/recovery verification succeeds; otherwise activate tenant context. |
 | `POST /auth/logout` | Valid session | Self | Revoke current session and clear cookie. |
-| `POST /auth/password/change` | Valid session, including restricted first-login session | Self | Change password; enforce current/new password rules; rotate/revoke sessions. |
+| `POST /auth/account-setup/consume` | Anonymous, one-time token proof | Self, proven by invitation/setup token | Consume a verified-email setup link (24-hour expiry) and set the recipient's password. Token is single-use/hash-only; resend invalidates the previous unused proof. |
+| `POST /auth/password/change` | Valid session, including restricted account-security session | Self | Change password; enforce current/new password rules; rotate/revoke sessions. |
 | `POST /auth/password/forgot` | Anonymous | Global identity lookup | Start recovery without revealing account existence. Delivery workflow depends on OD-006. |
-| `POST /auth/password/reset` | One-time reset proof | Self, proven by token | Consume one-time reset proof; token hashing, delivery and expiry depend on OD-006. |
+| `POST /auth/password/reset` | One-time reset proof | Self, proven by token | Consume one-time, high-entropy reset proof stored only as a hash. Reset proof is separate from invitation/setup; expiry is enforced but the operational window remains a security configuration detail. |
+| `POST /auth/mfa/enrollment` | Authenticated global session | Self | Begin TOTP enrollment; reveal the enrollment secret/URI once over TLS and never log or persist it in plaintext. |
+| `POST /auth/mfa/enrollment/verify` | Authenticated global session | Self | Verify the first TOTP before activating the factor; return recovery codes once, with hashes stored server-side. |
+| `POST /auth/mfa/challenge` | Global-auth session | Self | Begin a TOTP challenge when the selected Membership is Owner/Admin. |
+| `POST /auth/mfa/verify` | Pending MFA challenge | Self | Verify TOTP and mark session assurance before tenant-scoped access. |
+| `POST /auth/mfa/recovery` | Pending MFA challenge | Self | Consume exactly one unused recovery code; issue security event and invalidate code transactionally. |
+| `POST /auth/mfa/factors/{factor_id}/revocation` | Authenticated session with recent reauthentication | Self; privileged recovery safeguards | Revoke an enrolled factor; Owner/Admin recovery or removal must not bypass the mandatory MFA policy. |
 
-### 5.1 OD-002 workspace discovery alternatives
+### 5.1 Approved OD-002 workspace discovery flow
 
-The PRD requires login by email or mobile plus password and unambiguous tenant resolution. ADR-0007 accepts one global identity, but it does not choose the user experience. Two compatible API flows are possible:
-
-**Option A — workspace first**
-
-1. User enters a workspace address/slug or tenant-specific login URL.
-2. A non-enumerating workspace resolution step identifies the target tenant.
-3. `POST /auth/login` receives `identifier`, `password` and the resolved workspace context.
-4. API verifies a Membership in that tenant and creates the tenant-scoped session.
-
-This requires a tenant login handle/URL policy and abuse-safe workspace resolution.
-
-**Option B — authenticate, then select**
-
-1. `POST /auth/login` authenticates the global User and creates a restricted global-auth session without active tenant scope.
-2. `GET /auth/workspaces` returns only that User's eligible Memberships.
-3. `POST /auth/active-workspace` selects a Membership and establishes the tenant context.
-4. Until selection, the session can access only account-security and workspace-selection routes.
-
-This avoids a public workspace lookup but creates a pre-tenant session state that must be strictly restricted.
-
-**No route is final until OD-002 is resolved.** Never accept an arbitrary tenant ID from the browser as a substitute for Membership validation.
+1. `POST /auth/login` authenticates the global User using a verified email/mobile identity and password.
+2. If the User has one active Membership, the server selects it automatically. If multiple active Memberships exist, `GET /auth/workspaces` returns only those workspaces and the user chooses one via `POST /auth/active-workspace`.
+3. The browser never supplies tenant_id as authority; the selected Membership is validated against the authenticated User and stored in the server-side session.
+4. A pre-tenant session is restricted to account-security and workspace-selection routes. It cannot access tickets, roles, audit or tenant data.
+5. If the selected Membership is Owner/Admin, TOTP MFA is mandatory before tenant-scoped access. Until successful MFA, the session remains restricted. Other roles may use MFA optionally.
+6. No public workspace slug or tenant-specific login URL is required for MVP. Do not disclose workspaces the User is not a member of.
 
 ## 6. Public route inventory — workspace, members and authorization
 
@@ -188,14 +181,15 @@ These routes require a selected active Membership. All records are scoped to the
 | `GET /workspace/current` | `workspace.read` | Return safe workspace profile and current membership context. |
 | `PATCH /workspace/current` | `workspace.manage` | Update approved workspace metadata only; workspace slug/handle is not assumed. |
 | `GET /members` | `members.read` | List tenant memberships with cursor pagination and allowed filters. |
-| `POST /members` | `members.create` | Create/provision a membership invitation or activation workflow. Name, email/mobile and target role are PRD requirements; direct temporary-password issuance is not assumed. |
+| `POST /members` | `members.create` | Create a membership invitation for a verified email address. Email is mandatory for provisioning; send a single-use setup link expiring after 24 hours. Resend revokes prior unused proof. Owner may invite any preset; Admin may invite Supervisor/Agent/Viewer only. |
 | `GET /members/{membership_id}` | `members.read` | Read one membership in current tenant scope. |
 | `PATCH /members/{membership_id}` | `members.update` | Update allowed profile fields; role and status changes use explicit operations. |
 | `POST /members/{membership_id}/suspension` | `members.manage` | Suspend membership with actor, reason (if required) and audit event. |
 | `POST /members/{membership_id}/reactivation` | `members.manage` | Reactivate only when account and tenant policy permit it. |
 | `GET /roles` | `roles.read` | Return available role presets; tenant-custom roles remain unapproved. |
 | `GET /permissions` | `roles.read` | Return the platform permission catalogue visible to the active tenant. |
-| `PUT /members/{membership_id}/role` | `roles.assign` | Assign the single active preset role under the provisional Stage 1.3.2 simplification. Multi-role/custom role behavior remains unapproved. |
+| `PUT /members/{membership_id}/role` | `roles.assign` | Assign one active platform preset to the Membership. Owner may assign any preset, including Owner/Admin; Admin may assign Supervisor/Agent/Viewer only. No custom roles, multiple roles or per-member overrides. Owner removal/transfer follows the last-Owner invariant. |
+| `POST /workspace/ownership-transfers` | `ownership.transfer` | Owner-only, audited transfer. Grant the successor Owner and confirm active status before demoting the outgoing Owner; serialize on the Tenant root and never remove the last active Owner. Platform recovery is not a tenant route. |
 | `GET /audit-events` | `audit.read` | List authorized tenant audit events; never return platform security events. |
 
 Role and permission behavior:
@@ -204,16 +198,18 @@ Role and permission behavior:
 - API authorization evaluates the authenticated User, active Membership, role/permission grants and resource scope.
 - UI route visibility is not a security control.
 - An actor cannot grant a role or permission beyond their authority.
-- The Owner/Admin role matrix, custom-role policy, permission overrides and multi-Owner behavior remain unresolved under OD-004/OD-005.
-- The route list must be revised if the owner selects multiple active roles, custom roles, or another authorization model.
+- Owner may grant any preset including Owner/Admin. Admin may manage Supervisor/Agent/Viewer only and cannot grant Owner/Admin or alter the platform permission catalogue.
+- Multiple active Owners are permitted, with at least one active Owner always maintained; only Owners may grant/revoke Owner.
+- Custom roles, multiple active roles and per-member permission overrides are excluded.
+- The detailed capability-to-role grant matrix remains a separate design item; all permission checks are server-side and default-deny.
 
 ## 7. Public route inventory — tickets and triage
 
-These routes require a selected active Membership and ticket-level permission checks. Ticket fields and intake method are provisional until OD-007 is resolved.
+These routes require a selected active Membership and ticket-level permission checks. MVP ticket creation is manual single-ticket entry by an authenticated workspace member; bulk/import/public/external intake is excluded.
 
 | Method and path | Example permission | Purpose and contract notes |
 |---|---|---|
-| `POST /tickets` | `tickets.create` | Create one ticket through the approved MVP intake path. Manual single-ticket intake is the current safe design default, not yet a final product decision. Persist the ticket before/independently of inference success. |
+| `POST /tickets` | `tickets.create` | Create one ticket manually through the authenticated workspace application. No CSV/bulk/import/public/email/external intake in MVP. Persist the ticket before/independently of inference success. |
 | `GET /tickets` | `tickets.read` | Tenant/team-scoped queue with cursor pagination and allowlisted filters (status, assignment, intent, urgency, date range). |
 | `GET /tickets/{ticket_id}` | `tickets.read` | Return ticket, current classification state, most recent valid prediction, human-review history and current assignment as permitted. |
 | `PATCH /tickets/{ticket_id}` | `tickets.update` | Update only approved editable ticket fields; must not directly rewrite prediction, review or assignment history. Use optimistic concurrency. |
@@ -249,11 +245,11 @@ Proposed classification states exposed to the client: `pending`, `classified`, `
 }
 ```
 
-This illustrates the intended meaning only. The department catalogue, allowed label families, mandatory reason policy and whether partial corrections are permitted remain open under OD-009/OD-008. The original PredictionSnapshot is never overwritten.
+This illustrates the intended meaning only. Intent and urgency are required for successful classification; department may be absent if no approved mapping exists. The actual taxonomy label catalogue and department mappings remain a separate review gate. The original PredictionSnapshot is never overwritten.
 
 ### 7.3 Assignment and routing
 
-A model recommendation is not an assignment. The application must not create an Assignment solely because the model recommended a department. An authorized human confirms the assignment, and the API validates that the selected assignee is an active Membership in the current Tenant. OD-008 must finalize the transitions and allowed assignment targets.
+AI output is recommendation-only. Human review (accept/correct/override) does not itself create an Assignment. A separate explicit human assignment action follows review; the model cannot create or change assignments. Owner/Admin/Supervisor may assign/reassign; Agents work assigned tickets and cannot assign/reassign under the MVP default. The API validates the assignee is an active Membership in the same Tenant and records immutable assignment history.
 
 ## 8. Public route inventory — taxonomy, model metadata and reporting
 
@@ -264,7 +260,7 @@ A model recommendation is not an assignment. The application must not create an 
 | `GET /classification/status` | `classification.read` | Return safe inference availability/readiness state; do not disclose internal hostnames, credentials or detailed infrastructure. |
 | `GET /dashboard/summary` | `reports.read` | Tenant-scoped aggregate counts and operational indicators; reporting scope is P1 and can be deferred. |
 
-The exact taxonomy labels, department mappings, tenant overrides, model release readiness and reporting definitions remain subject to the PRD and ML-governance gates.
+Taxonomy is centrally managed and versioned with no tenant overrides in MVP. The actual label catalogue and department mappings remain pending separate approval. Model release readiness remains subject to the ML-governance gates.
 
 ## 9. Internal inference service contract
 
@@ -325,7 +321,7 @@ The final internal authentication mechanism, retry policy and response schema re
 
 ## 10. Permission catalogue — initial candidates
 
-The following codes are design candidates to help route review. They are not the final permission matrix.
+The following fixed capability identifiers form the initial platform permission catalogue. The role-to-permission matrix is a separate design deliverable; a catalogue entry does not itself grant that permission to a role.
 
 | Permission code | Intended capability |
 |---|---|
@@ -350,50 +346,39 @@ The following codes are design candidates to help route review. They are not the
 | `audit.read` | Read permitted tenant audit events. |
 | `reports.read` | Read tenant operational summaries. |
 
-A permission catalogue entry does not grant that permission to any role. The role-permission matrix must be designed and approved separately.
+Owner/Admin/Supervisor are the MVP roles allowed to assign/reassign tickets. Agents can process assigned work but cannot assign/reassign. Owner grants any preset; Admin may grant only Supervisor/Agent/Viewer and cannot grant Owner/Admin. The complete matrix for other capabilities must be documented before implementation. No custom roles or per-member overrides exist in MVP.
 
-## 11. Product decisions that block final route/schema freeze
+## 11. Remaining product-decision sub-gates
 
-| Decision | Current disposition | API contract impact |
+| Decision | Approved disposition | Remaining API contract impact |
 |---|---|---|
-| OD-001 registration and workspace verification | Deferred | Whether public registration-request, workspace provisioning and first-Owner routes exist. |
-| OD-002 workspace discovery | Deferred | Workspace-first login versus global authentication followed by workspace selection; final login/session routes cannot be frozen. |
-| OD-004 Admin grants and role customization | Deferred | Permission codes, role endpoints, single-role versus multiple-role assignment and grant constraints. |
-| OD-005 co-Owners and ownership transfer | Deferred | Owner transfer route, co-Owner rules and final-Owner invariants. |
-| OD-006 activation and recovery | Deferred | Invitation acceptance, setup/reset flows, token proof, delivery channel and lifecycle. |
-| OD-007 ticket intake method | Deferred | Ticket create payload and whether manual, CSV, API or integration intake is in MVP. |
-| OD-008 routing and assignment | Deferred | Review-to-assignment transition, whether any automatic assignment is ever allowed and assignment endpoints. |
-| OD-009 taxonomy ownership | Deferred | Label values, department mapping, version visibility and review payload. |
-| OD-010 retention and deletion | Deferred | Delete/anonymize/export operations, response semantics and retention-sensitive history. |
-| OD-012 MFA/SSO | Deferred | Authentication routes, assurance requirements and provider callbacks. |
-
-OD-003 is resolved: global verified email/mobile identity is unique after normalization. OD-011 is resolved for MVP: cross-tenant customer-data training is OFF by default.
-
-A deferred decision may be carried forward as a clearly marked route placeholder, but it must not be converted into a finalized contract or implementation assumption.
+| OD-009 taxonomy catalogue | Central versioned taxonomy; no tenant overrides; intent/urgency required; department may be absent when unmapped. | Actual label values and department mappings must be approved before final label schemas and model release. |
+| OD-010 retention/deletion | Data-class retention schedule mandatory before production; no universal duration assumed. | Concrete periods/triggers and deletion/export/anonymization semantics must be approved before production endpoints or real customer-data use. |
 
 ## 12. Stage 1.3.3 review checklist
 
 - [x] Owner accepts the proposed base path, versioning and media-type conventions as the API design baseline.
 - [x] Owner accepts the session and CSRF contract assumptions at the logical design level.
-- [ ] OD-002 login flow is selected before finalizing authentication routes.
-- [ ] Workspace, member and role-management routes reflect the final OD-001/004/005/006 policies.
-- [ ] Ticket create, review, assignment and status transition contracts reflect final OD-007/008/009 choices.
+- [x] OD-002 authenticate-first-then-select flow is selected and reflected in the route inventory.
+- [x] Workspace/member/role/ownership/invitation routes reflect OD-001/004/005/006 MVP decisions.
+- [x] Ticket create/review/assignment routes reflect manual intake and human-confirmed assignment under OD-007/008.
+- [x] Owner/Admin TOTP MFA and session-assurance route families are included under OD-012.
 - [x] Error, pagination, idempotency and concurrency behavior are accepted as baseline conventions, with route-specific rules to be finalized.
 - [x] Internal inference request/response boundary and failure semantics are accepted at the logical contract level.
 - [x] Tenant and permission requirements are specified as mandatory checks for every protected route.
-- [ ] Retention/deletion and MFA/SSO implications are finalized for applicable routes.
+- [x] MFA route direction reflects mandatory Owner/Admin TOTP and optional MFA for other roles. OD-010's concrete retention/deletion schedule remains a production-use sub-gate.
 - [ ] OpenAPI schemas and examples are reconciled with the final approved physical schema and product decisions.
 - [ ] Owner explicitly approves the final Stage 1.3 API contract package.
 
 ## 13. Approval and next step
 
-The owner approved SIQ-API-001 as the logical API route-inventory baseline on 2026-12-25. The approval covers route families, public versus internal service boundaries, session/tenant authorization principles, common error and pagination conventions, and the bounded inference/failure contract.
+The owner approved SIQ-API-001 as the logical API route-inventory baseline on 2026-12-25. Version 0.2.0 updates its route direction to reflect the owner-approved MVP product decisions. Final request/response fields and generated OpenAPI remain separate design deliverables.
 
-OD-001/002/004/005/006/007/008/009/010/012 remain deferred. Routes and payloads dependent on those choices are illustrative/provisional and are not final contracts.
+OD-001/002/004/005/006/007/008/012 are resolved at the product-policy level and reflected in this route inventory. OD-009's actual catalogue and OD-010's concrete retention schedule remain explicit sub-gates; final label and data-lifecycle contracts remain conditional.
 
 ## Approval record
 
 - **Owner approval:** 2026-12-25.
-- **Approved scope:** Logical resource/route inventory, trust boundaries, common API conventions and internal inference boundary.
-- **Not approved:** Final login flow, decision-dependent route behavior, final Pydantic schemas, generated OpenAPI contract, endpoint code, database models or migrations.
-- **Next step:** Reconcile the physical database specification with the API resource schemas, resolve blockers and request approval of the final Stage 1.3 contract package.
+- **Approved scope:** Logical resource/route inventory updated for owner-approved OD-001/002/004/005/006/007/008/012 decisions, trust boundaries, common API conventions and internal inference boundary.
+- **Not approved:** Final Pydantic schemas, generated OpenAPI contract, endpoint code, database models or migrations.
+- **Next step:** Reconcile SIQ-API-001 v0.2.0 with SIQ-PHYS-001 v0.1.3; complete the granular role-permission matrix and OD-009/OD-010 sub-gates; then request approval of the final Stage 1.3 contract package.
