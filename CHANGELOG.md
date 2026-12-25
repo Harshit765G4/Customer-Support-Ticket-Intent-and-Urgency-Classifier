@@ -103,3 +103,10 @@ All notable project changes are documented here. This file tracks product/reposi
 - Added SIQ-TAX-001 v0.1.0 for owner review, reconciling current PRD labels, existing configuration differences, candidate department mappings and dataset/source-label limitations.
 - OD-009 remains partially resolved until explicit owner approval of actual canonical labels, department catalogue/mappings, unmapped behavior and effective catalogue version.
 - No existing taxonomy config, source-label mapping, dataset annotation, model artifact, API contract or database schema was activated or modified.
+
+
+### Stage 1.3.8 — OD-009 taxonomy approval
+- Owner approved SIQ-TAX-001 v0.1.0 on 2026-12-26; SIQ-TAX-001 v0.1.1 records the approval. OD-009 is resolved at product-policy/catalogue level with initial version `supportiq-core-1.0.0`.
+- Updated SIQ-DEC-001 to v0.4.0, SIQ-PRD-001 to v0.3.0, SIQ-API-001 to v0.3.0 and SIQ-PLAN-001 to v0.7.0.
+- Updated SIQ-PHYS-001 v0.1.3 taxonomy notes; no physical table/key structure changed. The physical persistence representation of the versioned department mapping remains a pre-DDL design item.
+- Dataset source mappings, data quality/licensing, gold evaluation and model release readiness remain separate ML/data gates. No config activation, model training, API code, DDL or migration was created.
