@@ -1,6 +1,6 @@
 # ADR-0007: Global user identity with tenant-scoped memberships
 
-**Status:** Accepted — resolves PRD OD-003; OD-002 explicitly deferred to Stage 1.3  
+**Status:** Accepted — resolves PRD OD-003 and OD-002  
 **Date:** 2026-12-25  
 **Context:** SIQ-ARCH-001
 
@@ -16,7 +16,7 @@ Separate:
 - **Verified Identity:** normalized email and/or phone identifiers attached to the global user.
 - **Tenant Membership:** link between the global user and one tenant, with membership status and tenant-scoped role.
 
-A user can have multiple tenant memberships but one global credential. The exact login-discovery interaction (workspace selection before credentials versus authentication followed by selection from authorized memberships) remains PRD OD-002 and is deferred to Stage 1.3. Regardless of the chosen interaction, an active tenant membership must be established before tenant-scoped operations, and the active tenant context is stored in the server-side session.
+A User can have multiple tenant memberships but one global credential. The approved OD-002 flow authenticates the global User first, automatically selects the only active Membership, or presents a workspace selector containing only that User's active Memberships when several exist. The pre-tenant session is restricted to account-security and workspace-selection routes. An active tenant Membership must be established before tenant-scoped operations, and the active tenant context is stored in the server-side session.
 
 Email and phone identifiers are globally unique after normalization and verification in this proposal. If product policy requires the same email/phone to represent separate people in separate companies, select tenant-scoped identities instead and accept the need for a workspace selector at login.
 
@@ -34,10 +34,15 @@ Email and phone identifiers are globally unique after normalization and verifica
 
 ## Consequences
 
-No request is authorized merely because the global user authenticated. Every operation requires an active tenant membership and permissions in that tenant. This accepted ADR resolves PRD OD-003 by selecting a global identity with globally unique, normalized and verified email/phone identifiers. PRD OD-002 remains deferred: Stage 1.3 must choose the exact workspace-discovery interaction.
+No request is authorized merely because the global user authenticated. Every operation requires an active tenant membership and permissions in that tenant. This accepted ADR resolves PRD OD-003 by selecting a global identity with globally unique, normalized and verified email/phone identifiers. The owner separately resolved OD-002 on 2026-12-25 through SIQ-DP-001: authenticate first, then select from only the User's active Memberships.
 
 ## Approval record
 
 - **Owner approval:** 2026-12-25.
 - **Decision status:** Accepted as the Stage 1.2 architecture baseline.
 - **Implementation gate:** This ADR authorizes detailed design only. Concrete schema, API contracts, deployment configuration and implementation tests remain subject to Stage 1.3 review and approval.
+
+
+## OD-002 product-decision update — 2026-12-25
+
+Owner-approved Stage 1.3 disposition: authenticate the global User first, auto-select one active Membership or require workspace selection when multiple active Memberships exist; do not require a public workspace slug/login URL for MVP. This updates the detailed interaction without changing ADR-0007's global identity decision.
