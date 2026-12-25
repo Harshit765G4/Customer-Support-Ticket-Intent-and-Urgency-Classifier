@@ -16,7 +16,7 @@ All notable project changes are documented here. This file tracks product/reposi
 - Updated SIQ-DOM-001 and SIQ-DB-001 to v0.2.0 for the approved MVP onboarding, workspace-selection, role, invitation, intake, routing, taxonomy and retention policies.
 - Updated SIQ-API-001 to v0.2.0 with logical routes for global authentication/workspace selection, setup links, MFA, workspace registration, membership roles and explicit ticket assignment. Final Pydantic/OpenAPI schemas remain gated.
 - Updated SIQ-ARCH-001 and ADR-0005/ADR-0007 to reflect approved authentication and MFA decisions.
-- SIQ-PHYS-001 v0.1.3 is a draft for owner review; v0.1.2 remains the approved physical-schema baseline until v0.1.3 is separately approved.
+- Owner approved SIQ-PHYS-001 v0.1.3 on 2026-12-25 as the current physical schema specification baseline. Approval is design-only; DDL/migrations remain gated.
 
 ### Gates
 - Actual taxonomy catalogue/department mappings (OD-009) and concrete retention/deletion periods plus privacy/legal review (OD-010) remain open. No production customer data until OD-010 is approved.
@@ -86,3 +86,7 @@ All notable project changes are documented here. This file tracks product/reposi
 ### Stage 1.3.4 — Physical schema specification draft
 - Added SIQ-PHYS-001 covering proposed PostgreSQL column types, table fields, keys, composite foreign keys, indexes, RLS scope, database roles, immutable evidence privileges and concurrency invariants.
 - SIQ-PHYS-001 is design-only. No executable DDL, Alembic migration, SQLAlchemy model or database mutation was created.
+
+### Physical schema approval
+- Owner approved SIQ-PHYS-001 v0.1.3 on 2026-12-25. The document is now the approved physical schema specification baseline; OD-009 and OD-010 sub-gates remain.
+- Corrected a Markdown line-break rendering defect in the initial-owner verified-identity field row while recording approval; no schema semantics changed.
