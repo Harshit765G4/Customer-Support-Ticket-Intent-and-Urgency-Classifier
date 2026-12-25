@@ -14,7 +14,7 @@ Use opaque, high-entropy session tokens delivered in **Secure, HttpOnly, SameSit
 
 Use CSRF protection for state-changing cookie-authenticated requests. Rotate sessions after login and security-sensitive events; revoke on logout, password change, credential reset and account suspension. Prefer same-origin browser/API routing.
 
-Password storage decision: Argon2id using a maintained library and reviewed parameters. Temporary account activation should use a one-time, expiring setup flow; exact delivery method remains OD-006.
+Password storage decision: Argon2id using a maintained library and reviewed parameters. Temporary account setup uses a verified-email single-use link with a 24-hour expiry; resend invalidates earlier unused links. Tokens are high entropy and stored only as hashes. Password reset uses a separate one-time, expiring, hash-only flow.
 
 ## Benefits
 
@@ -31,7 +31,7 @@ Password storage decision: Argon2id using a maintained library and reviewed para
 
 ## Consequences
 
-Do not store passwords, session tokens or reset tokens in browser localStorage or logs. MFA/SSO remains an open product scope decision.
+Do not store passwords, session tokens or reset tokens in browser localStorage or logs. Owner/Admin Membership access requires MFA before production use; TOTP authenticator-app MFA is the MVP default. Other roles may enroll voluntarily. Recovery codes are hash-only and factor enrollment/removal/recovery are audited. Enterprise SSO/SAML/OIDC is deferred beyond MVP.
 
 ## Alternatives considered
 
@@ -43,3 +43,8 @@ Do not store passwords, session tokens or reset tokens in browser localStorage o
 - **Owner approval:** 2026-12-25.
 - **Decision status:** Accepted as the Stage 1.2 architecture baseline.
 - **Implementation gate:** This ADR authorizes detailed design only. Concrete schema, API contracts, deployment configuration and implementation tests remain subject to Stage 1.3 review and approval.
+
+
+## Stage 1.3 product-decision update — 2026-12-25
+
+The owner approved OD-006 and OD-012 defaults in SIQ-DP-001: verified-email setup links with a 24-hour expiry and TOTP MFA mandatory for Owner/Admin before production. This refines the accepted opaque server-side session architecture; it does not authorize implementation.
