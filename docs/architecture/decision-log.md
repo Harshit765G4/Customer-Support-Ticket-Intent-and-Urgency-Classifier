@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.2 Decision Disposition
 
 **Document ID:** SIQ-DEC-001  
-**Version:** 0.1.0  
-**Status:** Owner-approved architecture decisions and explicit Stage 1.3 deferrals  
+**Version:** 0.2.0  
+**Status:** Owner-approved architecture and MVP product decisions; taxonomy catalogue and retention schedule sub-gates remain open  
 **Approval date:** 2026-12-25  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, ADR-0001 through ADR-0008
 
@@ -27,22 +27,20 @@ This approval authorizes Stage 1.3 design work only. It does not approve a physi
 
 ## 3. Product decision dispositions inherited from the PRD
 
-| ID | Disposition | Decision / safe design constraint | Stage 1.3 work required |
+| ID | Disposition | Approved MVP decision / constraint | Remaining design work |
 |---|---|---|---|
-| OD-001 | Deferred | No unverified public tenant provisioning or public member self-signup is assumed. | Decide company onboarding, verification, tenant creation and invitation policy. |
-| OD-002 | Deferred | Global identity is accepted, but the exact workspace discovery interaction is not. Tenant context must be established through a verified membership before tenant-scoped access. | Choose workspace URL/slug flow versus authenticate-then-workspace-selection; define login and session APIs. |
-| OD-003 | **Resolved by ADR-0007** | A person has one global identity; verified email and phone identifiers are globally unique after normalization. | Define normalization, verification, uniqueness and recovery constraints. |
-| OD-004 | Deferred | Default-deny permissions; no UI-only enforcement. Owner/Admin grant boundaries are not yet frozen. | Approve role/permission matrix, Owner/Admin privilege limits and custom-role policy. |
-| OD-005 | Deferred | A tenant must always retain at least one active Owner; final-Owner removal requires a verified transfer. Co-Owner policy is open. | Decide one versus multiple Owners, transfer/recovery authority and invariant enforcement. |
-| OD-006 | Deferred | One-time, expiring account-setup flow is the accepted security direction; delivery channel/provider and recovery details remain open. | Define token lifecycle, delivery channel, resend/revoke, expiry and first-login restrictions. |
-| OD-007 | Deferred | Manual single-ticket intake is the initial design default; bulk CSV/API intake is not assumed. | Confirm ticket intake method and define creation/import contracts. |
-| OD-008 | Deferred | AI output is a recommendation; preserve human confirmation before assignment as the safe MVP default. | Define review/accept/override/assign state transitions and permissions. |
-| OD-009 | Deferred | Taxonomy is versioned and centrally managed; actual department values and ownership are not frozen. | Approve canonical intent, urgency and department taxonomy, versioning and tenant override rules. |
-| OD-010 | Deferred | Minimize PII; ticket body and credentials must not leak into logs. No production retention period is assumed. | Approve retention, deletion, export, legal hold and audit-record retention policies before production. |
-| OD-011 | **Resolved for MVP — default OFF** | No cross-tenant customer-data training or model improvement by default. Any future opt-in requires explicit consent and a new review. | Keep tenant data out of shared training pipelines; any future opt-in is a separate scope/consent decision. |
-| OD-012 | Deferred | Secure password authentication and server-side sessions form the baseline; MFA/SSO scope is not yet selected. | Decide whether MFA or enterprise identity providers are MVP requirements before auth implementation. |
-
-**Meaning of “Deferred”:** the item is deliberately carried into Stage 1.3 and is not approved by implication. It must be resolved or explicitly excluded with a rationale before the relevant schema/API contract is frozen. Production use cannot proceed while a required privacy/security decision remains unresolved.
+| OD-001 | **Resolved** | Approval-gated company onboarding. Company representative submits a workspace registration request; verify the company and initial Owner before activation. The first approved registrant becomes the initial Owner. No public member self-signup; additional members are provisioned through workspace-controlled invitations. | Define review evidence, verification operations and registration-request state details. |
+| OD-002 | **Resolved** | Authenticate globally first, then select a workspace. Auto-select the only active Membership; when multiple active Memberships exist, show only those workspaces. Keep the pre-tenant session restricted to account-security and workspace-selection routes. No public workspace slug or tenant login URL is required for MVP. | Finalize login, workspace-list, selection and MFA challenge contracts. |
+| OD-003 | **Resolved by ADR-0007** | One global User identity; verified normalized email/mobile identifiers are globally unique. | Finalize normalization and recovery edge cases in auth contracts. |
+| OD-004 | **Resolved** | Fixed platform permission catalogue and one active preset role per Membership. Owner may grant any approved preset, including Owner/Admin. Admin may manage Supervisor/Agent/Viewer memberships but cannot grant Owner/Admin or change the platform permission catalogue. No custom roles, multiple roles or per-member overrides in MVP. | Complete the granular role-to-permission matrix and review its capability scope. |
+| OD-005 | **Resolved** | Multiple active Owners are permitted; every Tenant must retain at least one active Owner. Only an active Owner may grant/revoke Owner. Transfer grants and confirms the successor first, then demotes the outgoing Owner. Last-Owner removal/demotion is blocked. Platform recovery is a separate strongly verified and audited process, not a tenant-user endpoint. | Define platform recovery authority/evidence and test all concurrent Owner-change paths. |
+| OD-006 | **Resolved** | Email-only account setup links; verified email is required for member provisioning. Links are high-entropy, single-use, stored as hashes and expire after 24 hours. Resend invalidates earlier unused links. Recipient sets their password; password reset is separate and uses equivalent one-time token controls. SMS setup delivery is out of MVP. | Define delivery provider, abuse/rate limits and operational recovery. |
+| OD-007 | **Resolved** | Manual single-ticket creation in the authenticated workspace only. No CSV/bulk import, public email intake, external integration or customer-facing intake in the first MVP. | Keep excluded intake paths out of the MVP schema/routes. |
+| OD-008 | **Resolved** | AI output is recommendation-only. Review/accept/correct/override is separate from assignment. Assignment is an explicit human action after review; no automatic assignment or reassignment from model output. Owner/Admin/Supervisor may assign; Agent works on assigned tickets and cannot assign/reassign under the default MVP policy. | Finalize detailed ticket status/review/assignment transitions and role-permission matrix. |
+| OD-009 | **Partially resolved — policy approved** | Centrally managed, versioned taxonomy; no tenant label overrides. Intent, urgency and department are separate families. Successful classification requires one intent and one urgency label. Department recommendation may be absent when no approved mapping exists. | Actual canonical label values, department list/mappings and effective catalogue version remain a separate owner-review gate before label contracts/model release freeze. |
+| OD-010 | **Partially resolved — governance approach approved** | A data-class retention/deletion schedule is mandatory before production; no universal duration is assumed. Schedule must cover identity/auth/session, ticket content, predictions/reviews, tenant audit, platform security events, backups/exports and tenant termination. | Concrete periods/triggers, deletion/anonymization, legal holds and privacy/legal review remain a production-use blocker. No real customer data in production until approved. |
+| OD-011 | **Resolved for MVP — default OFF** | No cross-tenant customer-data training/model improvement by default. Any future opt-in requires explicit consent and a new review. | Maintain tenant data separation in all training pipelines. |
+| OD-012 | **Resolved** | Password + opaque server-side sessions remain the baseline. Require MFA for Owner/Admin before production; TOTP authenticator-app MFA is the MVP default. Recovery codes are stored only as protected hashes; factor enrollment/removal/recovery is audited. MFA is available but optional for other roles. Enterprise SSO/SAML/OIDC is deferred beyond MVP. | Specify factor/session assurance, TOTP secret protection, recovery and enrollment contracts/tests. |
 
 ## 4. Stage 1.3 design gates
 
@@ -64,3 +62,14 @@ The following outputs must be reviewed before any product implementation begins:
 - **Approved scope:** System architecture and ADR-0001 through ADR-0008.
 - **Next stage:** Stage 1.3 — Database Model and API Contract Design.
 - **Feature implementation:** Not authorized by this record.
+
+
+## 6. Stage 1.3 MVP product-decision approval record
+
+- **Approver:** Product owner.
+- **Approval date:** 2026-12-25.
+- **Approved source:** SIQ-DP-001 version 0.1.0; owner replied “All Approved”.
+- **Resolved:** OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008 and OD-012.
+- **Partially resolved:** OD-009 policy/structure approved; actual taxonomy catalogue remains pending. OD-010 governance/schedule requirement approved; concrete retention periods and applicable privacy/legal review remain pending.
+- **Previously resolved:** OD-003 by ADR-0007; OD-011 as cross-tenant model-improvement training OFF by default.
+- **Implementation boundary:** These are product/design decisions only. They do not authorize DDL, Alembic migrations, ORM models, API/frontend implementation, deployment or real customer-data processing.
