@@ -2,12 +2,12 @@
 
 **Document ID:** SIQ-PHYS-001  
 **Version:** 0.1.2  
-**Status:** Draft for owner review — integrity-reviewed specification only; not executable DDL  
+**Status:** Approved physical schema specification baseline — decision-dependent details remain conditional; not executable DDL  
 **Stage:** 1.3.4 — Physical schema specification  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-API-001  
 **Prepared:** 2026-12-25
 
-> This document translates the owner-approved conceptual domain model and logical PostgreSQL baseline into proposed physical column types, keys, constraints and indexes. It is still a design draft. It is not SQL DDL, an Alembic migration, SQLAlchemy code or permission-grant script. Product decisions listed in Section 10 remain open; decision-dependent fields and tables are explicitly conditional. No implementation is authorized by this draft.
+> This document translates the owner-approved conceptual domain model and logical PostgreSQL baseline into physical column types, keys, constraints and indexes. The owner approved SIQ-PHYS-001 version 0.1.2 on 2026-12-25 as the physical schema specification baseline. Product decisions listed in Section 10 remain open; decision-dependent fields and tables are explicitly conditional. This approval is design-only: it is not SQL DDL, an Alembic migration, SQLAlchemy code, a permission-grant script or authorization to change a database.
 
 ## 1. Physical design conventions
 
@@ -420,27 +420,28 @@ OD-003 is resolved by ADR-0007. OD-011 is resolved for MVP with cross-tenant mod
 
 ## 11. Stage 1.3.4 review checklist
 
-**Integrity-review amendments in version 0.1.2 (still pending owner approval):**
+**Integrity-review amendments incorporated in approved version 0.1.2:**
 - Composite foreign-key target columns are specified in the same order as their referenced candidate keys; in particular, HumanReview references PredictionSnapshot by (tenant_id, ticket_id, id).
 - HumanReview stores the PredictionSnapshot taxonomy_version_id and exposes a matching candidate key for HumanReviewLabel.
 - AuthSession rotation references are same-User constrained; platform security events have explicit restrictive references to their User and Session where present.
 - Membership discovery before tenant selection is a SELECT-only, own-User RLS policy, not a bypass role or general cross-tenant read.
 
-- [ ] Owner accepts or revises common PostgreSQL types and timestamp conventions.
-- [ ] Owner accepts global identity/session column and key proposals.
-- [ ] Owner accepts tenant-root and tenant-aware composite keys, and the serialized Tenant-root lock strategy for the active-Owner invariant.
-- [ ] Owner accepts authorization table design and one-active-preset-role constraint.
-- [ ] Owner accepts ticket and assignment table proposals, including conditional fields/indexes.
-- [ ] Owner accepts classification-attempt uniqueness, required intent/urgency outputs, prediction/review relationships, taxonomy-version continuity and immutability privileges.
-- [ ] Owner accepts audit table split and structured safe metadata approach.
-- [ ] Owner accepts RLS table scope, policy invariant and runtime/migration roles.
-- [ ] Owner accepts index/concurrency strategy.
+- [x] Owner accepts or revises common PostgreSQL types and timestamp conventions.
+- [x] Owner accepts global identity/session column and key proposals.
+- [x] Owner accepts tenant-root and tenant-aware composite keys, and the serialized Tenant-root lock strategy for the active-Owner invariant.
+- [x] Owner accepts authorization table design and one-active-preset-role constraint.
+- [x] Owner accepts ticket and assignment table proposals, including conditional fields/indexes.
+- [x] Owner accepts classification-attempt uniqueness, required intent/urgency outputs, prediction/review relationships, taxonomy-version continuity and immutability privileges.
+- [x] Owner accepts audit table split and structured safe metadata approach.
+- [x] Owner accepts RLS table scope, policy invariant and runtime/migration roles.
+- [x] Owner accepts index/concurrency strategy.
 - [ ] OD-001/002/004/005/006/007/008/009/010/012 are resolved or affected physical details are explicitly excluded from the freeze.
-- [ ] Owner approves SIQ-PHYS-001 as the physical schema specification before any executable DDL or migration work.
+- [x] Owner approves SIQ-PHYS-001 version 0.1.2 as the physical schema specification baseline; this does not approve executable DDL or migrations.
 
 ## 12. Approval and next step
 
-- **Status:** Draft for owner review.
-- **Approval scope requested:** PostgreSQL physical table/column/type/key/constraint/index/RLS/privilege specification, subject to deferred decision blockers.
-- **Not included:** Executable CREATE TABLE/POLICY statements, Alembic migrations, SQLAlchemy models, DB connection code, data imports or feature endpoints.
-- **Next step:** Review SIQ-PHYS-001 together with SIQ-DB-001 and SIQ-API-001. Resolve decision blockers before generating DDL. Only after an explicit physical-specification approval may a separate schema implementation stage begin.
+- **Status:** Approved physical schema specification baseline (owner approval recorded 2026-12-25).
+- **Approval scope:** PostgreSQL physical table/column/type/key/constraint/index/RLS/privilege specification in version 0.1.2, with decision-dependent details remaining conditional.
+- **Not included:** Executable CREATE TABLE/POLICY statements, Alembic migrations, SQLAlchemy models, DB connection code, data imports, feature endpoints or live database changes.
+- **Remaining blocker:** OD-001/002/004/005/006/007/008/009/010/012 must be resolved or explicitly excluded for the affected physical/API details before final schema/API freeze.
+- **Next step:** Resolve the outstanding PRD product decisions, finalize the decision-dependent API contracts and run a Stage 1.3 security/integration-test review. DDL and migrations require a separate implementation-stage authorization.
