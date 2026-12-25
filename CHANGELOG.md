@@ -5,12 +5,12 @@ All notable project changes are documented here. This file tracks product/reposi
 ## [Unreleased]
 
 ### Approved
-- Owner approved SIQ-PHYS-001 v0.1.2 as the physical PostgreSQL schema specification baseline (2026-12-25); this approval is design-only.
+- Owner approved SIQ-PHYS-001 v0.1.3 as the current physical PostgreSQL schema specification baseline, superseding v0.1.2 (2026-12-25); this approval is design-only.
 - Owner approved SIQ-DP-001 v0.1.0 MVP recommendations (“All Approved”). OD-001/002/004/005/006/007/008/012 are resolved; OD-009 catalogue values and OD-010 retention periods remain sub-gates.
 
 ### Added
 - Added SIQ-DP-001 owner decision proposal package and recorded approval in SIQ-DEC-001 v0.2.0 and SIQ-PRD-001 v0.2.0.
-- Added SIQ-RBAC-001 v0.1.0 draft role-permission matrix, SIQ-TICKET-001 v0.1.0 draft ticket lifecycle/assignment model and SIQ-TEST-001 v0.1.0 draft PostgreSQL security integration-test plan for owner review.
+- Added SIQ-RBAC-001 v0.1.0 role-permission matrix, SIQ-TICKET-001 v0.1.0 ticket lifecycle/assignment model and SIQ-TEST-001 v0.1.0 PostgreSQL security integration-test plan; all three were approved by the owner on 2026-12-26.
 - Added physical-design proposals for approval-gated workspace registration, password reset, TOTP factors and recovery codes, verified-email invitations and MFA session assurance in SIQ-PHYS-001 v0.1.3.
 
 ### Updated
@@ -91,3 +91,9 @@ All notable project changes are documented here. This file tracks product/reposi
 ### Physical schema approval
 - Owner approved SIQ-PHYS-001 v0.1.3 on 2026-12-25. The document is now the approved physical schema specification baseline; OD-009 and OD-010 sub-gates remain.
 - Corrected a Markdown line-break rendering defect in the initial-owner verified-identity field row while recording approval; no schema semantics changed.
+### Stage 1.3 design approvals — 2026-12-26
+- Owner approved SIQ-RBAC-001 v0.1.0, SIQ-TICKET-001 v0.1.0 and SIQ-TEST-001 v0.1.0 as design baselines.
+- Clarified Viewer read-only access: `tickets.create` is denied to Viewer.
+- Default assignment pool is active Supervisor and Agent Memberships; Owner/Admin are not default assignees.
+- Platform-level Owner recovery authority and exact manual-triage/ticket-history persistence details remain separate design items.
+- Latest CI run #51771039027 passed all three checks on commit `9447d359c67b7b6d23bd242539b38c3649744581`.
