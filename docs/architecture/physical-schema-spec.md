@@ -7,7 +7,7 @@
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-API-001  
 **Prepared:** 2026-12-25
 
-> This draft revision updates the previously approved SIQ-PHYS-001 v0.1.2 baseline for the owner-approved MVP decisions in SIQ-DEC-001 v0.2.0. It adds the physical proposals needed for approval-gated workspace registration, post-authentication workspace selection, verified-email invitation/setup, Owner/Admin TOTP MFA, multiple Owners and explicit human assignment. OD-009 actual taxonomy values and OD-010 concrete retention periods remain open. This is a design-only draft, not SQL DDL, an Alembic migration, SQLAlchemy code, permission-grant script or authorization to change a database.
+> This owner-approved v0.1.3 physical schema baseline incorporates the approved MVP decisions recorded in SIQ-DEC-001 and the owner-approved taxonomy catalogue SIQ-TAX-001 v0.1.0. The physical table/key structure remains unchanged by the taxonomy catalogue approval. OD-010 concrete retention periods remain open. This is a design-only specification, not SQL DDL, an Alembic migration, SQLAlchemy code, permission-grant script or authorization to change a database.
 
 ## 1. Physical design conventions
 
@@ -297,7 +297,7 @@ A separate status event table is optional if tenant audit events do not provide 
 - `taxonomy_versions`: id uuid PK; version text UNIQUE; status text; effective_at timestamptz NULL; created_at timestamptz.
 - `taxonomy_labels`: id uuid PK; taxonomy_version_id uuid NOT NULL; label_family text; stable_code text; display_name text; enabled boolean. FK taxonomy_version_id -> taxonomy_versions(id); UNIQUE(taxonomy_version_id, label_family, stable_code), plus UNIQUE(taxonomy_version_id, id, label_family) to support family-safe composite references.
 
-Label family values are intent, urgency and department. Taxonomy is platform-managed, versioned and has no tenant overrides in MVP. Successful output requires one intent and one urgency label; department recommendation may be absent when no approved mapping exists. Actual canonical values, department catalogue/mappings and effective taxonomy version remain a separate owner-review gate.
+Label family values are intent, urgency and department. Taxonomy is platform-managed, versioned and has no tenant overrides in MVP. The owner-approved initial version is `supportiq-core-1.0.0`. Intent stable codes: `billing`, `technical`, `complaint`, `general`. Urgency stable codes: `low`, `medium`, `high`, `critical` (business ordinals 1–4). Department stable codes: `billing_finance`, `technical_support`, `customer_relations_escalations`, `general_support`. Successful output requires one intent and one urgency label; department is deterministically derived from intent and may be absent for unmapped/unsupported cases. The physical representation of the versioned intent-to-department mapping (for example, a platform-managed mapping relation or immutable versioned configuration) must be settled in final schema/API detail before DDL. Source-dataset label mappings remain separate from this product catalogue.
 
 ### 6.2 `classification_attempts` — tenant-owned
 
@@ -447,7 +447,7 @@ Concurrency-sensitive invariants:
 
 | Decision | Approved MVP policy | Remaining physical-schema consequence |
 |---|---|---|
-| OD-009 taxonomy | Centrally managed versioned taxonomy, no tenant overrides, separate intent/urgency/department families; successful output requires intent and urgency; department may be absent. | Actual canonical label values, department catalogue/mappings and effective version remain pending a separate owner review. |
+| OD-009 taxonomy | Centrally managed versioned taxonomy, no tenant overrides, separate intent/urgency/department families; successful output requires intent and urgency; department may be absent. | Product catalogue approved in SIQ-TAX-001 v0.1.0. Physical representation of the versioned intent-to-department mapping and final API payload fields remain to be finalized before DDL. Source-to-canonical dataset mappings and model readiness remain separate gates. |
 | OD-010 retention/deletion | Data-class retention/deletion schedule is mandatory before production; no universal duration assumed. | Exact durations/triggers, FK deletion/anonymization, legal holds, audit retention, backups/exports and purge workflow remain pending; no production customer data until approved. |
 
 OD-001/002/004/005/006/007/008/012 are resolved in SIQ-DEC-001. OD-003 and OD-011 were resolved previously.
@@ -471,7 +471,7 @@ OD-001/002/004/005/006/007/008/012 are resolved in SIQ-DEC-001. OD-003 and OD-01
 - [x] Owner accepts audit table split and structured safe metadata approach.
 - [x] Owner accepts RLS table scope, policy invariant and runtime/migration roles.
 - [x] Owner accepts index/concurrency strategy.
-- [x] OD-001/002/004/005/006/007/008/012 MVP policies are incorporated. OD-009 catalogue values and OD-010 concrete retention schedule remain separate sub-gates.
+- [x] OD-001/002/004/005/006/007/008/009/012 MVP policies are incorporated. OD-010 concrete retention schedule remains a separate production-use sub-gate; mapping persistence detail is still pre-DDL design work.
 - [x] Owner approves SIQ-PHYS-001 version 0.1.3 as the revised physical schema specification; this does not approve executable DDL or migrations.
 
 ## 12. Approval and next step
