@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.3 Plan: Database Model and API Contract Design
 
 **Document ID:** SIQ-PLAN-001  
-**Version:** 0.5.0  
-**Status:** Design plan — SIQ-PHYS-001, SIQ-RBAC-001, SIQ-TICKET-001 and SIQ-TEST-001 approved; Stage 1.3 remains open  
+**Version:** 0.6.0  
+**Status:** Design plan — physical schema, RBAC, ticket workflow and security test baselines approved; OD-009 taxonomy proposal prepared; Stage 1.3 remains open  
 **Stage:** 1.3  
 **Architecture baseline:** SIQ-ARCH-001, approved 2026-12-25
 
@@ -139,6 +139,7 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 
 - [x] Owner-approved MVP policy decisions OD-001/002/004/005/006/007/008/012 recorded in SIQ-DEC-001 v0.2.0 and PRD v0.2.0.
 - [ ] OD-009 actual canonical taxonomy labels, department catalogue/mappings and effective catalogue version approved.
+- [ ] SIQ-TAX-001 v0.1.0 taxonomy catalogue proposal reviewed and approved; source-to-canonical mappings remain separately subject to provenance, sample-quality and licence gates.
 - [ ] OD-010 concrete retention periods/triggers, deletion/anonymization, legal-hold, backup/export and tenant-termination policy approved with applicable privacy/legal review.
 - [x] Conceptual ER diagram, entity dictionary and ownership boundaries approved; SIQ-DOM-001 v0.2.0 updated for owner-approved decisions.
 - [x] Global and tenant-owned data boundaries are explicit.
@@ -153,7 +154,7 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 - [x] Manual single-ticket intake and model-recommendation-only/human-assignment policies reflected in domain, database and API design.
 - [x] SIQ-TICKET-001 v0.1.0 ticket lifecycle/review/assignment model approved, including transition authority and assignment concurrency direction.
 - [ ] Exact manual-triage event/entity and ticket-history persistence representation finalized for the physical/API detail pass.
-- [ ] OD-009 taxonomy catalogue and taxonomy-dependent prediction/review label schemas approved.
+- [ ] OD-009 taxonomy catalogue and taxonomy-dependent prediction/review label schemas approved; do not freeze taxonomy-dependent API/physical fields before SIQ-TAX-001 approval.
 - [x] SIQ-API-001 v0.2.0 logical route direction updated for owner-approved MVP policies.
 - [ ] Final request/response schemas, validation/error behavior, examples and generated OpenAPI reviewed.
 - [ ] Privacy, retention/deletion and production-data governance package approved.
@@ -180,3 +181,8 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 - SIQ-TEST-001 is the approved PostgreSQL security/integration test design. It does not create tests, a database, migrations or database grants.
 - Stage 1.3 remains open for OD-009 taxonomy values/mappings, OD-010 concrete retention/deletion/privacy review, final auth/session/TOTP contracts, platform recovery authority, manual-triage/history persistence choices, final API/OpenAPI contracts and the complete design-package exit review.
 - No executable DDL, Alembic migration, ORM model, API endpoint, frontend feature, DB role/grant, live database change or production deployment is authorized.
+
+
+### 3.13 Canonical taxonomy catalogue proposal
+
+Added [SIQ-TAX-001](taxonomy-catalogue-proposal.md) v0.1.0 for owner review. It reconciles the four-intent/four-urgency PRD vocabulary, the existing labels.yaml/labels.json differences, candidate department mapping and source-data limitations. It proposes a four-department deterministic recommendation mapping and an explicit unmapped/needs-review path for unsupported or security-sensitive cases. OD-009 remains partially resolved; no taxonomy values, department mappings, source-label mapping or effective version are approved until the owner reviews SIQ-TAX-001.
