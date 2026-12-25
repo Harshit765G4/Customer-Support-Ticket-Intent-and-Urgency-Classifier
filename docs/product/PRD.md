@@ -291,7 +291,7 @@ The owner approved the PRD baseline on 2026-12-25. All items below are accepted 
 - [x] Login identity and tenant-resolution requirements (mechanism remains OD-002 and OD-003).
 - [x] Role presets and permission principles (detailed grants/customization remain OD-004 and OD-005).
 - [x] Ticket-intake requirement for the first MVP (method remains OD-007).
-- [x] Intent and urgency taxonomy baseline plus department-routing requirement (mapping and routing behavior remain OD-008 and OD-009).
+- [x] Approved intent/urgency/department catalogue and deterministic department-routing requirement (SIQ-TAX-001 v0.1.0; workflow separation remains OD-008).
 - [x] Human-review, correction, and audit expectations.
 - [x] Privacy, tenant-isolation, and model-readiness constraints.
 - [x] MVP versus later-phase scope.
@@ -310,7 +310,7 @@ Approval of this PRD does not approve the detailed architecture, database schema
 | OD-006 | Account setup and password recovery | Verified email required for provisioning. Single-use high-entropy setup link, 24-hour expiry, hash-only storage, resend invalidates prior unused link; recipient sets password. Separate password-reset flow. SMS setup delivery excluded. | Resolved; provider, rate limits and operational recovery detail remain. |
 | OD-007 | Initial ticket intake | Authenticated manual single-ticket entry only. No CSV/bulk import, public email ingestion, external integration or customer-facing intake in MVP. | Resolved. |
 | OD-008 | Recommendation and assignment | AI output is recommendation-only. Human review and explicit assignment are separate. No automatic model-driven assignment/reassignment. Owner/Admin/Supervisor assign; Agent works assigned tickets. | Resolved; detailed transitions and permission matrix remain design items. |
-| OD-009 | Canonical intent/urgency/department taxonomy | Centrally managed, versioned taxonomy; no tenant overrides. Separate intent/urgency/department families; one intent and urgency required for successful classification; department may be absent if unmapped. | Partially resolved; actual label values, department catalogue/mappings and catalogue version need separate approval. |
+| OD-009 | Canonical intent/urgency/department taxonomy | Centrally managed, versioned catalogue `supportiq-core-1.0.0`; intents `billing`, `technical`, `complaint`, `general`; urgency `low`, `medium`, `high`, `critical` (ordinal 1–4); departments `billing_finance`, `technical_support`, `customer_relations_escalations`, `general_support`. One intent and urgency required; department is deterministic from intent and may be absent if unmapped. Unknown/ambiguous cases are not defaulted to General. | Resolved on 2026-12-26 by approval of SIQ-TAX-001 v0.1.0. Source-to-canonical dataset mappings remain separate ML/data gates. |
 | OD-010 | Ticket/PII retention and deletion | A data-class retention/deletion schedule is mandatory before production; no universal duration assumed. Must cover identity/auth, tickets, predictions/reviews, tenant/platform audit, backups/exports and tenant termination. | Partially resolved; concrete periods/triggers and privacy/legal review are a production blocker. |
 | OD-011 | Cross-tenant model improvement | Cross-tenant customer-data training/model improvement OFF by default; future opt-in requires explicit consent and new review. | Resolved for MVP. |
 | OD-012 | MFA and SSO scope | Password + server-side sessions; Owner/Admin must use MFA before production, TOTP is MVP default; recovery codes hash-only and security actions audited. MFA optional for other roles. Enterprise SSO deferred. | Resolved; enrollment/recovery/session-assurance contracts remain. |
@@ -319,7 +319,7 @@ Approval of this PRD does not approve the detailed architecture, database schema
 
 The owner approved this PRD on **2026-12-25**. Stage 1.1 is complete and this document is the approved product baseline.
 
-The original PRD baseline approval did not close product choices. On 2026-12-25, the owner separately approved the SIQ-DP-001 MVP dispositions. Section 14 now records those decisions and distinguishes resolved choices from the OD-009 taxonomy-catalogue and OD-010 retention-schedule sub-gates.
+The original PRD baseline approval did not close product choices. On 2026-12-25, the owner separately approved the SIQ-DP-001 MVP dispositions. On 2026-12-26, the owner approved the actual OD-009 catalogue through SIQ-TAX-001. Section 14 records the resolved product decisions; OD-010 concrete retention periods and privacy/legal review remain the production-use sub-gate.
 
 Feature implementation remains gated by architecture and database/API design approval.
 
@@ -329,7 +329,7 @@ Feature implementation remains gated by architecture and database/API design app
 |---|---|
 | Document | SIQ-PRD-001 |
 | Original baseline version | 0.1.0 |
-| Current decision-updated version | 0.2.0 |
+| Current decision-updated version | 0.3.0 |
 | Approval status | Approved product baseline |
 | Owner approval date | 2026-12-25 |
 | Next stage | Stage 1.2 — System Architecture and ADR review |
@@ -340,6 +340,6 @@ The approved PRD defines what SupportIQ should achieve. It does not by itself ap
 
 ## 17. Stage 1.3 MVP product-decision approval
 
-The owner approved all recommendations in SIQ-DP-001 version 0.1.0 on 2026-12-25. OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008 and OD-012 are resolved for the MVP as described in Section 14. OD-009 is resolved at the taxonomy-governance/structure level, but its actual label catalogue and department mappings require a separate review. OD-010 is resolved at the governance-process level, but concrete retention periods and applicable privacy/legal review remain mandatory before production data use.
+The owner approved all recommendations in SIQ-DP-001 version 0.1.0 on 2026-12-25. OD-001, OD-002, OD-004, OD-005, OD-006, OD-007, OD-008 and OD-012 are resolved for the MVP as described in Section 14. On 2026-12-26, the owner approved the actual OD-009 taxonomy catalogue through SIQ-TAX-001 v0.1.0. OD-010 is resolved at the governance-process level, but concrete retention periods and applicable privacy/legal review remain mandatory before production data use.
 
 This approval updates product direction and authorizes detailed design updates only. It does not authorize executable SQL, Alembic migrations, ORM implementation, application endpoints, frontend features, production deployment or processing of real customer data.
