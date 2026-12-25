@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.3 Plan: Database Model and API Contract Design
 
 **Document ID:** SIQ-PLAN-001  
-**Version:** 0.2.0  
-**Status:** Design plan — owner-approved stage scope  
+**Version:** 0.3.0  
+**Status:** Design plan — owner-approved; physical schema v0.1.3 approved; Stage 1.3 remains open  
 **Stage:** 1.3  
 **Architecture baseline:** SIQ-ARCH-001, approved 2026-12-25
 
@@ -117,7 +117,7 @@ For each route specify method/path, authentication requirement, permission code,
 
 ### 3.8 Physical PostgreSQL schema specification
 
-SIQ-PHYS-001 v0.1.2 remains the approved physical schema specification baseline. SIQ-PHYS-001 v0.1.3 is a draft revision that incorporates the owner-approved MVP policies for workspace registration, authenticate-first workspace selection, verified-email setup links, TOTP MFA, multi-Owner enforcement and human-confirmed assignment. The revision remains under owner review; no DDL or Alembic migration is permitted without approval of the revision and a separately authorized implementation stage.
+SIQ-PHYS-001 v0.1.3 was approved by the owner on 2026-12-25 as the physical schema specification baseline. The approval covers design only; OD-009 catalogue values and OD-010 concrete retention/deletion rules remain open. No DDL or Alembic migration is permitted without a separately authorized implementation stage.
 
 ### 3.9 Product decision proposal review
 
@@ -132,7 +132,7 @@ The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/0
 - [x] Global and tenant-owned data boundaries are explicit.
 - [x] Logical tenant-aware key, constraint and RLS design approved; SIQ-DB-001 v0.2.0 updated for owner-approved decisions.
 - [x] SIQ-PHYS-001 v0.1.2 approved as the original physical schema specification baseline.
-- [ ] SIQ-PHYS-001 v0.1.3 reviewed and approved as the decision-aligned physical schema revision.
+- [x] SIQ-PHYS-001 v0.1.3 reviewed and approved as the decision-aligned physical schema revision; executable DDL/migrations remain gated.
 - [x] Runtime/migration DB-role model approved as a design baseline; executable grants remain gated.
 - [x] Authenticate-first-then-select workspace discovery, approval-gated workspace onboarding, verified-email setup and Owner/Admin MFA direction reflected in auth/API design.
 - [ ] Final authentication/session/TOTP enrollment, recovery, revocation and session-assurance contracts and tests reviewed.
@@ -148,3 +148,11 @@ The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/0
 **Only after Stage 1.3 approval and a separate implementation-stage authorization** may the project create executable migrations, backend endpoints, frontend features or deployable product behavior.
 
 **Only after Stage 1.3 approval** may a separate implementation stage create migrations, backend endpoints, frontend features or deployable product behavior.
+
+## Stage 1.3.4 physical schema v0.1.3 approval — 2026-12-25
+
+- Owner explicitly approved SIQ-PHYS-001 v0.1.3.
+- The approved physical design replaces v0.1.2 as the current physical schema specification baseline.
+- Approval remains limited to design. No DDL, migration, ORM, DB grant/role, live database change or application implementation is authorized.
+- OD-009 catalogue values and OD-010 concrete retention/deletion rules remain separate sub-gates.
+- Next design package: role-permission matrix, ticket lifecycle/assignment state machine and PostgreSQL security/integration-test plan.
