@@ -1,0 +1,20 @@
+-- Run as a database administrator after applying the schema migration.
+-- app_runtime remains non-owner, non-superuser and non-BYPASSRLS.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_runtime') THEN
+        CREATE ROLE app_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+            NOINHERIT NOBYPASSRLS;
+    END IF;
+END
+$$;
+
+ALTER ROLE app_runtime NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+GRANT USAGE ON SCHEMA public TO app_runtime;
+
+GRANT SELECT, INSERT, UPDATE ON users, verified_identities, user_credentials, auth_sessions
+    TO app_runtime;
+GRANT SELECT ON tenants, memberships TO app_runtime;
+GRANT INSERT, UPDATE ON tenants, memberships TO app_runtime;
+
+-- Do not grant DELETE, TRUNCATE, DDL, role-management or ownership privileges.
