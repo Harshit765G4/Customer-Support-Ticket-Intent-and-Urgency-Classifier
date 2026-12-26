@@ -1,7 +1,7 @@
 # SupportIQ — Stage 2 Implementation Plan
 
 **Document ID:** SIQ-IMPL-PLAN-001  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Status:** Active implementation plan  
 **Authorization:** SIQ-IMPL-001 v0.1.0, owner-approved 2026-12-26  
 **Branch:** stage2/implementation-2026-12-26  
@@ -28,8 +28,8 @@
 - [x] Initial Alembic migration with membership/tenant RLS policies and same-User/session composite foreign keys.
 - [x] Non-login app_runtime role definition and explicit minimal privilege script.
 - [x] Unit, API metadata and PostgreSQL RLS integration tests added.
-- [ ] Verify all CI jobs, including disposable PostgreSQL 16 migration/RLS job, green on this branch.
-- [ ] Add the local development database/runbook and review migration/runtime credential separation.
+- [x] CI run #221 passed all four jobs on commit 60f3603106978c5be0484f267ba0e60e605a4687 (Python 176 passed/4 expected skips; frontend build; secret scan; PostgreSQL 16 migration/RLS).
+- [x] Added docker-compose.yml, .env.example and docs/development/local-saas-setup.md; documented the separate migration principal and NOLOGIN app_runtime capability role.
 
 ### Stage 2.2 — Global authentication and workspace context
 - [ ] Registration request and platform approval workflow (no public member self-signup).
@@ -85,3 +85,11 @@ A slice is complete only when:
 ## 4. Current implementation boundary
 
 Stage 2.1 creates a foundation, not a usable multi-tenant SaaS product. Login, workspace provisioning, RBAC, MFA flows, tickets, human review, assignments and frontend product workflows are not yet implemented. Production data, production model activation and deployment remain prohibited until their gates are satisfied.
+
+
+## 5. Verified Stage 2.1 checkpoint — 2026-12-26
+
+- CI run #221: all four jobs successful on implementation commit `60f3603106978c5be0484f267ba0e60e605a4687`.
+- Python tests: 176 passed, 4 skipped in the main job; PostgreSQL integration is run separately against the disposable PostgreSQL 16 service and passed.
+- PostgreSQL migration and tenant-isolation tests passed; the app_runtime role is non-login, non-superuser, non-BYPASSRLS and non-owner.
+- Stage 2.1 foundation is complete for this checkpoint. Stage 2.2 authentication/user-facing flows, Stage 2.3 RBAC, Stage 2.4 ticket workflows, Stage 2.5 frontend product shell and Stage 2.6 governance remain unimplemented.
