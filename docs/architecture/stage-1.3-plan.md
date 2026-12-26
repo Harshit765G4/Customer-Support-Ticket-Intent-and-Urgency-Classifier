@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.3 Plan: Database Model and API Contract Design
 
 **Document ID:** SIQ-PLAN-001  
-**Version:** 0.9.0  
-**Status:** Design plan — physical schema, RBAC, ticket workflow, security test, OD-009 taxonomy and OD-010 product retention schedule owner-approved; applicable privacy/legal validation and remaining Stage 1.3 design gates remain open  
+**Version:** 1.0.0  
+**Status:** Stage 1.3 design package owner-approved and closed on 2026-12-26; Stage 2 implementation authorized; production legal/privacy/model-release gates remain  
 **Stage:** 1.3  
 **Architecture baseline:** SIQ-ARCH-001, approved 2026-12-25
 
@@ -148,22 +148,22 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 - [x] SIQ-PHYS-001 v0.1.3 reviewed and approved as the decision-aligned physical schema revision; executable DDL/migrations remain gated.
 - [x] Runtime/migration DB-role model approved as a design baseline; executable grants remain gated.
 - [x] Authenticate-first-then-select workspace discovery, approval-gated workspace onboarding, verified-email setup and Owner/Admin MFA direction reflected in auth/API design.
-- [ ] Final authentication/session/TOTP enrollment, recovery, revocation and session-assurance contracts and tests reviewed.
+- [x] Final authentication/session/TOTP enrollment, recovery, revocation and session-assurance contracts reviewed in SIQ-IMPL-001 v0.1.0; implementation and tests authorized for Stage 2.
 - [x] SIQ-RBAC-001 v0.1.0 role-permission matrix approved; fixed role grants, Admin boundaries, Agent scope and Viewer read-only behavior documented.
-- [ ] Platform-level Owner recovery authority, evidence, escalation and audit procedure reviewed; the RBAC approval does not define this operational recovery process.
+- [x] Platform-level Owner recovery authority, evidence, escalation and audit procedure defined in SIQ-IMPL-001 v0.1.0; no staff impersonation or recovery endpoint is permitted.
 - [x] Manual single-ticket intake and model-recommendation-only/human-assignment policies reflected in domain, database and API design.
 - [x] SIQ-TICKET-001 v0.1.0 ticket lifecycle/review/assignment model approved, including transition authority and assignment concurrency direction.
-- [ ] Exact manual-triage event/entity and ticket-history persistence representation finalized for the physical/API detail pass.
-- [x] OD-009 taxonomy label families, stable codes and product mapping policy approved; exact API payload shape and physical mapping-persistence representation remain design details before DDL.
+- [x] Manual-triage case and append-only ticket event/history persistence finalized in SIQ-IMPL-001 v0.1.0 and SIQ-PHYS-001 v0.1.4.
+- [x] OD-009 taxonomy label families, stable codes, deterministic department mapping policy and physical mapping relation finalized in SIQ-TAX-001 and SIQ-PHYS-001 v0.1.4.
 - [x] SIQ-API-001 v0.2.0 logical route direction updated for owner-approved MVP policies.
-- [ ] Final request/response schemas, validation/error behavior, examples and generated OpenAPI reviewed.
-- [ ] Privacy, retention/deletion and production-data governance package approved.
+- [x] Request/response, validation, error, pagination, concurrency and internal-inference semantics finalized in SIQ-API-001 v0.4.0 and SIQ-IMPL-001 v0.1.0; generated OpenAPI is produced from Stage 2 route models.
+- [x] Product retention/deletion and privacy governance schedule approved in SIQ-RET-001 v0.1.1. Applicable legal/privacy counsel validation remains a production-data gate, not a Stage 1.3 design-completion blocker.
 - [x] SIQ-TEST-001 v0.1.0 PostgreSQL integration/security test plan approved; per-table RLS coverage and runtime-role test execution strategy documented.
-- [ ] Owner explicitly approves the final Stage 1.3 design package.
+- [x] Owner explicitly approved the final Stage 1.3 design package and authorized Stage 2 implementation on 2026-12-26.
 
-**Only after Stage 1.3 approval and a separate implementation-stage authorization** may the project create executable migrations, backend endpoints, frontend features or deployable product behavior.
+**Stage 1.3 is now closed and Stage 2 is separately authorized** by the owner on 2026-12-26. Implementation proceeds on a new feature branch; production/legal/model gates remain binding.
 
-**Only after Stage 1.3 approval** may a separate implementation stage create migrations, backend endpoints, frontend features or deployable product behavior.
+Stage 2 implementation is authorized as recorded in SIQ-IMPL-001. This authorization excludes main-branch changes, production deployment, real customer data and production model activation.
 
 ## Stage 1.3.4 physical schema v0.1.3 approval — 2026-12-25
 
@@ -226,3 +226,4 @@ Added [SIQ-RET-001](data-retention-and-privacy-proposal.md) v0.1.0 for owner/leg
 - Owner approved SIQ-RET-001 v0.1.1 as the SupportIQ product retention schedule, covering data-class periods and clock starts, deletion/anonymization, legal holds, backups/exports, subprocessors and tenant termination.
 - OD-010 is owner-approved at product-policy level. Applicable privacy/legal validation remains required before production data processing; this approval is not a legal opinion and does not authorize implementation.
 - No real customer data, retention worker, retention schema, DDL, migration or API implementation is authorized. Stage 1.3 remains open for the remaining design gates and final acceptance.
+\n\n## Stage 1.3 final design closure and Stage 2 authorization — 2026-12-26\n\n- Owner approved SIQ-IMPL-001 v0.1.0, closing final auth/session/TOTP/recovery design, platform Owner recovery procedure, Ticket history/manual triage representation, versioned department-mapping persistence and API schema semantics.\n- SIQ-PHYS-001 v0.1.4 and SIQ-API-001 v0.4.0 record the final detail baselines. SIQ-RET-001 v0.1.1 remains subject to applicable privacy/legal counsel validation before real customer data.\n- Stage 1.3 is closed. Stage 2 implementation is explicitly authorized on a separate feature branch. main remains unchanged.\n- Production customer data, production model activation and production deployment remain gated by the requirements in SIQ-IMPL-001.\n
