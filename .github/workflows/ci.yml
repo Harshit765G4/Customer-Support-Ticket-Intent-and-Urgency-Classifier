@@ -86,6 +86,11 @@ jobs:
   postgres-security-integration:
     name: PostgreSQL RLS and runtime-role integration
     runs-on: ubuntu-24.04
+    env:
+      PGUSER: postgres
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: supportiq_test
     services:
       postgres:
         image: postgres:16
@@ -118,7 +123,7 @@ jobs:
 
       - name: Apply migrations to disposable PostgreSQL
         env:
-          SUPPORTIQ_DATABASE_URL: postgresql+psycopg://postgres@localhost:5432/supportiq_test
+          SUPPORTIQ_DATABASE_URL: postgresql+psycopg://localhost:5432/supportiq_test
         run: python -m alembic upgrade head
 
       - name: Run PostgreSQL security integration tests
