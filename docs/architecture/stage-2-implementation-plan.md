@@ -1,7 +1,7 @@
 # SupportIQ — Stage 2 Implementation Plan
 
 **Document ID:** SIQ-IMPL-PLAN-001  
-**Version:** 0.1.1  
+**Version:** 0.1.2  
 **Status:** Active implementation plan  
 **Authorization:** SIQ-IMPL-001 v0.1.0, owner-approved 2026-12-26  
 **Branch:** stage2/implementation-2026-12-26  
@@ -32,14 +32,22 @@
 - [x] Added docker-compose.yml, .env.example and docs/development/local-saas-setup.md; documented the separate migration principal and NOLOGIN app_runtime capability role.
 
 ### Stage 2.2 — Global authentication and workspace context
-- [ ] Registration request and platform approval workflow (no public member self-signup).
-- [ ] Verified email setup/invitation proof and new-User password setup.
-- [ ] Login/logout, opaque server-side session issuance/revocation, idle/absolute expiry and token rotation.
-- [ ] CSRF bootstrap and enforcement on state-changing cookie routes.
-- [ ] Workspace discovery and Membership selection; pre-tenant session remains restricted.
-- [ ] Owner/Admin TOTP enrollment, challenge, replay prevention and one-time recovery codes.
-- [ ] Password reset and credential-version session revocation.
-- [ ] Login rate limiting and generic non-enumerating responses.
+
+#### Stage 2.2.1 — Identity setup and base session flows (implemented; CI verification pending)
+- [x] Approval-gated initial workspace/Owner provisioning through a migration-principal operator CLI; no public self-signup or tenant-creation endpoint.
+- [x] Single-use, hash-only, 24-hour setup proof; activation verifies the email identity and sets an Argon2id password (12–128 characters).
+- [x] Login/logout with generic credential failures, hash-only 256-bit opaque sessions, 30-minute idle and 12-hour absolute expiry, revocation and explicit token rotation.
+- [x] CSRF token bootstrap and enforcement on cookie-authenticated workspace selection, session rotation and logout.
+- [x] Global-auth workspace discovery and Membership-ID selection; Owner/Admin selection fails closed until MFA verification.
+- [x] Operator-issued, single-use, hash-only 30-minute password-reset proof; reset increments credential_version and revokes all active sessions.
+- [x] Persistent HMAC-keyed login failure counters by normalized identifier and source address; five identifier failures or thirty source failures trigger a 15-minute lock.
+- [ ] Existing-member invitation workflow, approval-request queue/console and automated email delivery.
+- [ ] Owner/Admin TOTP enrollment/challenge, encrypted factor secret, replay prevention and one-time recovery codes.
+
+#### Stage 2.2 remaining acceptance
+- [ ] Complete MFA before activating Owner/Admin workspace context.
+- [ ] Add security review for reverse-proxy source-IP trust, proof delivery, operator auditability and rate-limit record expiry.
+- [ ] Verify all expiry/race/concurrency paths and complete full Stage 2.2 PostgreSQL coverage.
 
 ### Stage 2.3 — Authorization and audit
 - [ ] Seed the fixed five roles and approved permissions.
@@ -93,3 +101,17 @@ Stage 2.1 creates a foundation, not a usable multi-tenant SaaS product. Login, w
 - Python tests: 176 passed, 4 skipped in the main job; PostgreSQL integration is run separately against the disposable PostgreSQL 16 service and passed.
 - PostgreSQL migration and tenant-isolation tests passed; the app_runtime role is non-login, non-superuser, non-BYPASSRLS and non-owner.
 - Stage 2.1 foundation is complete for this checkpoint. Stage 2.2 authentication/user-facing flows, Stage 2.3 RBAC, Stage 2.4 ticket workflows, Stage 2.5 frontend product shell and Stage 2.6 governance remain unimplemented.
+
+
+## 6. Stage 2.2.1 implementation checkpoint — 2026-12-26
+
+- Added request-scoped database session dependency and authentication routes under src/supportiq/api.
+- Added membership role_code constraint for the five approved presets, plus auth_proofs and auth_rate_limits persistence.
+- Added operator-only workspace/initial Owner provisioning and password-reset issuance CLI using the separate migration connection. Public self-signup, public workspace creation and platform support bypass routes are not present.
+- Implemented setup-proof activation, email verification on proof redemption, Argon2id credential creation, login, logout, hash-only opaque session issuance, idle/absolute expiry checks, explicit session rotation, CSRF bootstrap/enforcement, current identity, workspace discovery and Membership-ID selection.
+- Owner/Admin workspace selection fails closed until TOTP MFA is implemented; this is intentional and must not be bypassed.
+- Implemented operator-issued single-use password-reset proofs, credential-version increment and revocation of existing sessions.
+- Added a minimal common-password denylist hook, HMAC-keyed identifier/source login rate limits and generic invalid-credential failures; production configuration requires a secret pepper of at least 32 characters and a maintained breached-password corpus remains a production integration requirement.
+- Added PostgreSQL integration tests for activation, CSRF, workspace discovery/selection, session rotation/logout, MFA gate, password reset/session revocation, generic login failures and identifier rate limiting. CI now runs all tests under tests/integration.
+- Operator setup/reset proofs are printed once for secure out-of-band delivery; automated email delivery and operator approval queue/audit integration remain open.
+- This checkpoint remains subject to exact-commit CI verification. TOTP, ordinary member invitations, complete RBAC, ticket workflows, frontend product shell and production governance remain incomplete.

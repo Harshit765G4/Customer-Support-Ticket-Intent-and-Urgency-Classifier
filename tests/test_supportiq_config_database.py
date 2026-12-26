@@ -48,7 +48,12 @@ def test_production_requires_explicit_https_cors_origins():
         "environment": "production",
         "database_url": "postgresql://localhost/supportiq",
         "cookie_secure": True,
+        "rate_limit_pepper": "production-test-pepper-0123456789abcdef",
     }
+    without_pepper = dict(base)
+    without_pepper.pop("rate_limit_pepper")
+    with pytest.raises(ValueError):
+        Settings(**without_pepper, cors_origins="https://app.example.com")
     with pytest.raises(ValueError):
         Settings(**base, cors_origins="*")
     with pytest.raises(ValueError):

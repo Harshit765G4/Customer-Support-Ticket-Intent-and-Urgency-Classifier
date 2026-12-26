@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from src.supportiq.config import Settings
 from src.supportiq.database import create_database_engine
+from src.supportiq.api.auth import router as auth_router
 
 TAXONOMY_VERSION = "supportiq-core-1.0.0"
 INTENT_CODES = ("billing", "technical", "complaint", "general")
@@ -51,6 +52,8 @@ def create_app(
 
     application.state.settings = configured
     application.state.database_engine = engine
+    application.state.session_factory = None
+    application.include_router(auth_router)
 
     @application.get("/health/live", tags=["health"])
     def live() -> dict[str, str]:

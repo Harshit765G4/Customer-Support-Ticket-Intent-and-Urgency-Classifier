@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     migration_database_url: str | None = None
     cookie_secure: bool = True
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    rate_limit_pepper: str | None = None
     session_idle_timeout_seconds: int = 30 * 60
     session_absolute_timeout_seconds: int = 12 * 60 * 60
     password_min_length: int = 12
@@ -47,6 +48,8 @@ class Settings(BaseSettings):
             raise ValueError("password length limits must satisfy 12 <= min <= max <= 128")
 
         if self.environment == "production":
+            if not self.rate_limit_pepper or len(self.rate_limit_pepper) < 32:
+                raise ValueError("SUPPORTIQ_RATE_LIMIT_PEPPER must contain at least 32 characters in production")
             if not self.cookie_secure:
                 raise ValueError("Secure session cookies are mandatory in production")
             if not self.database_url:

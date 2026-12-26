@@ -9,6 +9,7 @@ from src.supportiq.security import (
     new_opaque_token,
     normalize_email,
     password_hash_needs_rehash,
+    password_is_blocklisted,
     token_digest,
     verify_password,
 )
@@ -52,3 +53,10 @@ def test_opaque_tokens_are_random_and_only_digest_is_persistable():
     assert token_a.encode() not in digest
     assert constant_time_digest_match(digest, token_a)
     assert not constant_time_digest_match(digest, token_b)
+
+
+@pytest.mark.parametrize("password", ["Password12345", "Qwerty123456", "123456789012"])
+def test_common_password_blocklist_rejects_known_weak_passwords(password):
+    assert password_is_blocklisted(password)
+    with pytest.raises(ValueError):
+        hash_password(password)

@@ -4,6 +4,15 @@ All notable project changes are documented here. This file tracks product/reposi
 
 ## [Unreleased]
 
+### Added — Stage 2.2.1 authentication foundation (2026-12-26)
+- Added operator-only initial workspace/Owner provisioning and single-use, hash-only setup proofs; no public self-signup or workspace-creation endpoint.
+- Added email identity activation, Argon2id password setup with a minimal local common-password denylist hook, generic login failures, HMAC-keyed identifier/source rate limiting and hash-only opaque server-side sessions.
+- Added idle/absolute session expiry, explicit session rotation, CSRF bootstrap/enforcement, workspace discovery and Membership-ID selection. Owner/Admin selection remains blocked until TOTP MFA is implemented.
+- Added operator-issued password-reset proofs, credential-version increment and session revocation.
+- Added PostgreSQL integration coverage for authentication, CSRF, workspace context, session rotation/logout, password reset, generic login errors and rate limiting.
+- Added production validation for SUPPORTIQ_RATE_LIMIT_PEPPER and expanded CI to run the full PostgreSQL integration suite.
+- Operator tokens require secure out-of-band delivery; email delivery, ordinary invitations, MFA, full RBAC and ticket workflows remain unimplemented. This checkpoint is not production-ready.
+
 ### Approved
 - Owner approved SIQ-PHYS-001 v0.1.3 as the current physical PostgreSQL schema specification baseline, superseding v0.1.2 (2026-12-25); this approval is design-only.
 - Owner approved SIQ-DP-001 v0.1.0 MVP recommendations (“All Approved”). OD-001/002/004/005/006/007/008/012 are resolved; OD-009 catalogue values and OD-010 retention periods remain sub-gates.

@@ -1,7 +1,7 @@
 # SupportIQ — Project State
 
-**Current stage:** Stage 1.3 — Database Model and API Contract Design
-**Status:** Stage 1.2 architecture and SIQ-PHYS-001/SIQ-RBAC-001/SIQ-TICKET-001/SIQ-TEST-001 design baselines approved; Stage 1.3 remains in progress; no implementation authorized
+**Current stage:** Stage 2.2.1 — Identity setup and base session flows (implementation in progress; exact-commit CI verification pending)
+**Status:** Stage 1.3 closed; Stage 2.1 foundation verified; Stage 2.2.1 authentication/workspace-context implementation in progress. TOTP, full RBAC, ticket workflow, frontend and production readiness remain incomplete.
 **Project owner:** Harshit Garg
 **Canonical repository:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
@@ -12,7 +12,7 @@
 - Prototype preservation tag: `prototype-final` (already exists locally and remotely; annotated tag resolves to the audited main commit)
 - Rebuild branch: `rebuild/stage0-audit-2026-12-24`
 - Stage 0 release tag: `v0.1.0` (annotated; tag object `07d93404c415c7974ad71469d8e1b43b8b4cb16e`; target commit `063f283fcef5601577bd5129ec23c27085add6ba`).
-- Active development branch: `stage1/product-architecture-2026-12-24`.
+- Active development branch: `stage2/implementation-2026-12-26` (main remains unchanged).
 - Previous local working branch at audit time: `stage1/label-guidelines-2026-12-24`
 - Previous local working tree: clean
 - Owner verified the local Stage 1.2 branch synchronized with origin/stage1/product-architecture-2026-12-24 at 6d17e9c with a clean working tree before the architecture-approval commits.
@@ -356,3 +356,13 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 - CI run #221 passed all four jobs on commit `60f3603106978c5be0484f267ba0e60e605a4687`: Python 176 passed/4 expected skips, frontend production build passed, repository security scan passed, PostgreSQL 16 migration/RLS integration passed.
 - Stage 2.1 foundation is complete. Login/session flows, CSRF enforcement, MFA, registration, RBAC, tickets, triage, reviews, assignments and frontend SaaS screens remain upcoming implementation slices.
 - No real customer data, production model activation or production deployment is authorized; SIQ-RET-001 legal/privacy validation and ML dataset/model release gates remain binding.
+
+
+## Stage 2.2.1 identity and base session implementation — 2026-12-26
+
+- User verified local PostgreSQL 16 health, applied migration revision 20261226_0001 and verified app_runtime/supportiq_app privilege separation.
+- User verified SaaS API live and readiness endpoints and confirmed the approved taxonomy metadata, with production inference disabled, human review required and automatic assignment disabled.
+- Implemented in the Stage 2 branch (exact-commit CI verification pending): operator-only initial workspace/Owner provisioning, single-use hash-only setup proofs, email identity activation, Argon2id credential creation, generic login failures, HMAC-keyed login rate limits, opaque server-side sessions, idle/absolute expiry, explicit session rotation, CSRF bootstrap/enforcement, workspace discovery/selection for non-privileged roles, operator-issued password reset and session revocation.
+- Owner/Admin workspace selection intentionally fails closed until TOTP MFA is implemented. Member invitations, automated email delivery, approval queue/audit integration, full RBAC, ticket workflow, frontend and production governance remain open.
+- Setup and password-reset proofs are printed once by the operator CLI for secure out-of-band delivery; there is no email provider integration. Never store or share raw proof values in Git, chat or logs.
+- Production customer data/model deployment remain blocked by applicable privacy/legal, data rights, gold evaluation, operational and security gates.

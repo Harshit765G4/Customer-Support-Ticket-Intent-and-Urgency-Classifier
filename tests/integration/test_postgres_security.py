@@ -58,6 +58,8 @@ def database_engine() -> Engine:
         connection.exec_driver_sql("GRANT SELECT ON tenants, memberships TO app_runtime")
         connection.exec_driver_sql("GRANT INSERT, UPDATE ON memberships TO app_runtime")
         connection.exec_driver_sql("GRANT UPDATE ON tenants TO app_runtime")
+        connection.exec_driver_sql("GRANT SELECT, UPDATE ON auth_proofs TO app_runtime")
+        connection.exec_driver_sql("GRANT SELECT, INSERT, UPDATE ON auth_rate_limits TO app_runtime")
 
     yield engine
     engine.dispose()

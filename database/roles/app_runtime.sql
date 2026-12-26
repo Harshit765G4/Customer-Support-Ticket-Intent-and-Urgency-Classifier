@@ -19,3 +19,9 @@ GRANT INSERT, UPDATE ON memberships TO app_runtime;
 GRANT UPDATE ON tenants TO app_runtime;
 
 -- Do not grant DELETE, TRUNCATE, DDL, role-management or ownership privileges.
+
+
+-- Account proof tokens are operator-issued; runtime may only read and consume them.
+GRANT SELECT, UPDATE ON auth_proofs TO app_runtime;
+-- HMAC digests only: raw email addresses and source IPs are not stored.
+GRANT SELECT, INSERT, UPDATE ON auth_rate_limits TO app_runtime;

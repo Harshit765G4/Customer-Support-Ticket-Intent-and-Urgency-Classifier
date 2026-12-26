@@ -47,3 +47,16 @@ def test_readiness_checks_injected_database_engine():
 
     client = TestClient(create_app(settings=Settings(environment="test"), engine=Engine()))
     assert client.get("/health/ready").json() == {"status": "ready"}
+
+
+def test_authentication_routes_are_registered_without_public_self_signup():
+    client = TestClient(create_app(settings=Settings(environment="test")))
+    schema = client.get("/api/v1/openapi.json").json()
+    paths = schema["paths"]
+    assert "/api/v1/auth/activate" in paths
+    assert "/api/v1/auth/login" in paths
+    assert "/api/v1/auth/password/reset" in paths
+    assert "/api/v1/auth/workspaces" in paths
+    assert "/api/v1/workspaces/select" in paths
+    assert "/api/v1/auth/logout" in paths
+    assert "/api/v1/auth/register" not in paths
