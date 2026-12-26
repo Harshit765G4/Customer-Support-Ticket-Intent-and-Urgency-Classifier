@@ -123,3 +123,11 @@ All notable project changes are documented here. This file tracks product/reposi
 - Owner approved SIQ-RET-001 v0.1.1 as the SupportIQ product retention schedule, including data-class clocks, deletion/erasure, legal holds, subprocessor and backup/restore controls, exports and tenant termination.
 - OD-010 is owner-approved at product-policy level; applicable privacy/legal validation remains a production gate. No real customer data, retention worker, deletion schema, DDL or migration is authorized.
 \n\n### Stage 1.3 closure and Stage 2 authorization — 2026-12-26\n- Added SIQ-IMPL-001 v0.1.0 final auth/MFA/session, platform Owner recovery, Ticket event/manual-triage, department mapping, API schema and implementation boundary decisions.\n- Updated SIQ-PHYS-001 to v0.1.4 and SIQ-API-001 to v0.4.0.\n- Closed Stage 1.3 and recorded explicit owner authorization to begin Stage 2 on a separate feature branch. main remains unchanged.\n- Production customer data, production model activation and deployment remain gated by legal/privacy, dataset rights, gold evaluation and operational security review.\n
+
+### Stage 2.1 — SaaS foundation implementation checkpoint — 2026-12-26
+- Added a separate SaaS FastAPI entrypoint and runtime configuration under `src/supportiq`, keeping the experimental classifier API isolated.
+- Added Argon2id password hashing, opaque token digests, email normalization, PostgreSQL engine/session helpers and transaction-local security context.
+- Added SQLAlchemy global identity/workspace/session models and the first Alembic migration with Tenant/Membership RLS policies.
+- Added a non-login/non-BYPASSRLS `app_runtime` capability role, disposable PostgreSQL 16 CI service, tenant-isolation integration tests and local Compose setup documentation.
+- CI run #221 passed all four jobs on commit `60f3603106978c5be0484f267ba0e60e605a4687`; Python 176 passed/4 expected skips, PostgreSQL migration/RLS integration, frontend build and secret scanning passed.
+- Authentication workflows, RBAC, tickets/reviews/assignment, the SaaS frontend and production governance automation remain upcoming slices. No real customer data or production ML activation.
