@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -52,5 +53,20 @@ class Settings(BaseSettings):
             driver = make_url(self.database_url).drivername
             if not driver.startswith("postgresql"):
                 raise ValueError("SupportIQ production database must be PostgreSQL")
+            if not self.cors_origin_list or "*" in self.cors_origin_list:
+                raise ValueError("Production CORS must use explicit trusted origins")
+            for origin in self.cors_origin_list:
+                parsed = urlsplit(origin)
+                if (
+                    parsed.scheme != "https"
+                    or not parsed.hostname
+                    or parsed.username
+                    or parsed.password
+                    or parsed.path not in ("", "/")
+                    or parsed.query
+                    or parsed.fragment
+                    or parsed.hostname in ("localhost", "127.0.0.1", "::1")
+                ):
+                    raise ValueError("Production CORS origins must be explicit HTTPS origins")
 
         return self
