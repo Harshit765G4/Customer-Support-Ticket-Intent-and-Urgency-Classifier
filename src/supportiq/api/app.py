@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from src.supportiq.config import Settings
@@ -38,6 +39,16 @@ def create_app(
         docs_url="/api/v1/docs",
         redoc_url=None,
     )
+    origins = configured.cors_origin_list
+    if origins:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=True,
+            allow_methods=['GET', 'POST', 'PATCH', 'DELETE'],
+            allow_headers=['Content-Type', 'X-CSRF-Token', 'If-Match', 'X-Request-ID'],
+        )
+
     application.state.settings = configured
     application.state.database_engine = engine
 
