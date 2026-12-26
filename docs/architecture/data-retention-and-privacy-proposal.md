@@ -1,8 +1,8 @@
 # SupportIQ — Data Retention, Erasure and Privacy Governance Proposal
 
 **Document ID:** SIQ-RET-001  
-**Version:** 0.1.0  
-**Status:** Draft for owner review — proposed policy; OD-010 remains open  
+**Version:** 0.1.1  
+**Status:** Owner-approved product retention schedule — applicable privacy/legal validation remains a production gate  
 **Stage:** 1.3.9 — Data lifecycle and privacy governance  
 **Related documents:** SIQ-PRD-001 v0.3.0, SIQ-DEC-001 v0.4.0, SIQ-DOM-001 v0.2.0, SIQ-DB-001 v0.2.0, SIQ-PHYS-001 v0.1.3, SIQ-API-001 v0.3.0, SIQ-TAX-001 v0.1.1, SIQ-TEST-001 v0.1.0  
 **Prepared:** 2026-12-26  
@@ -290,3 +290,12 @@ This document is a product/security design proposal, not a legal opinion. Rechec
 OD-010 remains **partially resolved** until the owner explicitly approves the retention periods/triggers, deletion/anonymization behavior, backup/export/termination treatment, legal-hold process, role allocation and India-first jurisdiction assumptions, and applicable privacy/legal review is complete.
 
 Approval of a product schedule does not certify legal compliance, replace customer DPAs or override a mandatory sectoral/regulatory retention requirement. SIQ-PHYS-001 v0.1.3 remains the approved physical-schema baseline; any required retention fields/tables/privileges or deletion workflow changes must be documented as a separate physical-schema revision before DDL.
+
+
+## 13. Owner approval record — 2026-12-26
+
+**Owner approval:** Approved. The owner accepts the proposed data-class retention periods and clock-start triggers, deletion/anonymization behavior, legal-hold process, backup/export/tenant-termination treatment, working processing-role allocation and India-first planning assumptions as SupportIQ's product-policy baseline.
+
+**Remaining production gate:** Applicable privacy/legal review is still required. Counsel must validate SupportIQ/customer/subprocessor roles per processing activity, the entity and territorial scope of CERT-In and DPDP requirements, sector-specific and contractual overrides, cross-border/log-location treatment, DPA wording and conflicts with customer instructions. The schedule must be revised if that review identifies a mandatory change. Owner approval is not a legal opinion and does not make forthcoming statutory provisions effective before their notified commencement.
+
+OD-010 is owner-approved at the product-policy level and partially resolved overall until applicable privacy/legal validation and any resulting revisions are complete. No real customer data may enter production before that gate. SIQ-PHYS-001 v0.1.3 remains the approved physical-schema baseline; any retention-driven schema changes require a separate reviewed revision before DDL.
