@@ -15,6 +15,7 @@ GRANT USAGE ON SCHEMA public TO app_runtime;
 GRANT SELECT, INSERT, UPDATE ON users, verified_identities, user_credentials, auth_sessions
     TO app_runtime;
 GRANT SELECT ON tenants, memberships TO app_runtime;
-GRANT INSERT, UPDATE ON tenants, memberships TO app_runtime;
+GRANT INSERT, UPDATE ON memberships TO app_runtime;
+GRANT UPDATE ON tenants TO app_runtime;
 
 -- Do not grant DELETE, TRUNCATE, DDL, role-management or ownership privileges.
