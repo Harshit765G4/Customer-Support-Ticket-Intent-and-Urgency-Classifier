@@ -176,8 +176,8 @@ def test_selected_tenant_context_filters_memberships_and_other_tenant_inserts(
             ).scalars().all()
             assert visible == [tenant_fixture["membership_a"]]
 
-            with session.begin_nested():
-                with pytest.raises(Exception):
+            with pytest.raises(Exception):
+                with session.begin_nested():
                     session.execute(
                         text(
                             "INSERT INTO memberships (id, tenant_id, user_id, status) "
