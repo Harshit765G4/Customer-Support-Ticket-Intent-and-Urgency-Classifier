@@ -14,7 +14,13 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-database_url = os.getenv("SUPPORTIQ_DATABASE_URL") or Settings().database_url
+settings = Settings()
+database_url = (
+    os.getenv('SUPPORTIQ_MIGRATION_DATABASE_URL')
+    or settings.migration_database_url
+    or os.getenv('SUPPORTIQ_DATABASE_URL')
+    or settings.database_url
+)
 if database_url:
     config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
