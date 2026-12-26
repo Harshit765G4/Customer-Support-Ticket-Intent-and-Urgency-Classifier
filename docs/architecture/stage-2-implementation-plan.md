@@ -1,0 +1,87 @@
+# SupportIQ — Stage 2 Implementation Plan
+
+**Document ID:** SIQ-IMPL-PLAN-001  
+**Version:** 0.1.0  
+**Status:** Active implementation plan  
+**Authorization:** SIQ-IMPL-001 v0.1.0, owner-approved 2026-12-26  
+**Branch:** stage2/implementation-2026-12-26  
+**Base:** Stage 1.3 closed branch; main remains unchanged
+
+## 1. Implementation rules
+
+- Build the SaaS product under src/supportiq. The existing src/api/app.py is an experimental classifier-serving path and must remain isolated from the product API.
+- Treat PostgreSQL, SQLAlchemy and Alembic as the application persistence baseline. SQLite is not accepted for RLS or tenant-isolation integration coverage.
+- Use a separate migration principal and a non-owner app_runtime role with NOSUPERUSER, NOBYPASSRLS, no DDL, no TRUNCATE and no DELETE on operational tables.
+- Set app.user_id and app.tenant_id transaction-locally for each request. Clear context automatically through commit/rollback; test connection-pool reuse. This GUC is defense in depth and does not protect against arbitrary SQL under a compromised app_runtime.
+- Never trust browser-supplied tenant, user, membership, role, status, assignment or model-review fields as authority.
+- Ship coherent, tested vertical slices. Keep the deployed experimental demo and model artifacts untouched until rights and production model-release gates pass.
+- Do not use real customer tickets in development/CI. Fixtures must be synthetic.
+
+## 2. Slice status
+
+### Stage 2.1 — Runtime and persistence foundation
+- [x] Separate FastAPI SaaS app entrypoint under src/supportiq/api/app.py.
+- [x] Environment-backed configuration with production checks.
+- [x] Argon2id password hashing, opaque-token generation/digest helpers and email normalization.
+- [x] PostgreSQL-only engine factory and transaction-local tenant/user context helper.
+- [x] Initial SQLAlchemy models for global Users, identities, credentials, Tenants, Memberships and browser Sessions.
+- [x] Initial Alembic migration with membership/tenant RLS policies and same-User/session composite foreign keys.
+- [x] Non-login app_runtime role definition and explicit minimal privilege script.
+- [x] Unit, API metadata and PostgreSQL RLS integration tests added.
+- [ ] Verify all CI jobs, including disposable PostgreSQL 16 migration/RLS job, green on this branch.
+- [ ] Add the local development database/runbook and review migration/runtime credential separation.
+
+### Stage 2.2 — Global authentication and workspace context
+- [ ] Registration request and platform approval workflow (no public member self-signup).
+- [ ] Verified email setup/invitation proof and new-User password setup.
+- [ ] Login/logout, opaque server-side session issuance/revocation, idle/absolute expiry and token rotation.
+- [ ] CSRF bootstrap and enforcement on state-changing cookie routes.
+- [ ] Workspace discovery and Membership selection; pre-tenant session remains restricted.
+- [ ] Owner/Admin TOTP enrollment, challenge, replay prevention and one-time recovery codes.
+- [ ] Password reset and credential-version session revocation.
+- [ ] Login rate limiting and generic non-enumerating responses.
+
+### Stage 2.3 — Authorization and audit
+- [ ] Seed the fixed five roles and approved permissions.
+- [ ] Implement default-deny permission checks and Agent assigned-ticket scope.
+- [ ] Implement row-locked last-Owner invariant and successor-first transfer.
+- [ ] Add tenant-scoped business audit events and restricted platform security events.
+- [ ] Test every role/permission pair and concurrent Owner mutations against PostgreSQL.
+
+### Stage 2.4 — Ticket, triage and assignment workflow
+- [ ] Ticket create/list/read with tenant-scoped queries and RLS.
+- [ ] Append-only ticket_events and Ticket version/ETag concurrency.
+- [ ] Distinct ticket_triage_cases and manual resolution before assignment where required.
+- [ ] ClassificationAttempt and immutable PredictionSnapshot persistence.
+- [ ] HumanReview append-only workflow, one review per submission and same-Ticket/taxonomy integrity.
+- [ ] Explicit assignment/reassignment with one-current-assignment uniqueness and row locking.
+- [ ] Keep production model disabled; implement a stub/failure-safe inference adapter until release gates pass.
+
+### Stage 2.5 — Frontend product shell
+- [ ] Replace the demo navigation only after auth API is ready; keep the existing demo accessible separately.
+- [ ] Login, workspace selection and MFA screens.
+- [ ] Ticket queue, ticket details, history, review, triage and assignment screens.
+- [ ] Generate/validate TypeScript contract types from the running FastAPI OpenAPI schema.
+- [ ] UI controls reflect permissions, but server authorization remains authoritative.
+
+### Stage 2.6 — Data governance and production readiness
+- [ ] Implement approved retention clocks and deletion/tombstone orchestration with a separate privileged worker.
+- [ ] Implement export expiry, backup expiry and restore tombstone replay.
+- [ ] Validate DPA, Indian privacy-law applicability, sector-specific retention and data locations with qualified counsel.
+- [ ] Resolve dataset/model commercial rights and approve an independently adjudicated gold set including critical urgency before any production model release.
+- [ ] Complete threat model, security review, incident response, backup/restore, rate limits, abuse protection and deployment review.
+
+## 3. Acceptance criteria for each slice
+
+A slice is complete only when:
+1. Its API schemas and authorization rules are explicit.
+2. Unit tests cover validation and failure paths.
+3. PostgreSQL integration tests cover tenant isolation and database integrity where relevant.
+4. Logs/errors contain no passwords, opaque tokens, MFA material or full ticket bodies.
+5. Migration/runtime DB privileges remain separated.
+6. CI passes on the slice's exact commit.
+7. Documentation and PROJECT_STATE reflect what is actually implemented and what remains open.
+
+## 4. Current implementation boundary
+
+Stage 2.1 creates a foundation, not a usable multi-tenant SaaS product. Login, workspace provisioning, RBAC, MFA flows, tickets, human review, assignments and frontend product workflows are not yet implemented. Production data, production model activation and deployment remain prohibited until their gates are satisfied.
