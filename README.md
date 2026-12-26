@@ -4,6 +4,14 @@ SupportIQ is an experimental customer-support ticket triage project. It predicts
 
 > **Project status:** Working end-to-end prototype. The React dashboard is deployed on Vercel and calls a Gradio API hosted in a Hugging Face Space. The model is an experimental multi-task DistilBERT checkpoint trained on weakly mapped and first-pass annotated data. Every prediction is marked for human review. The evaluation is exploratory, not a gold-standard benchmark.
 
+## SaaS implementation status
+
+Stage 1.3 design is closed and Stage 2 implementation is underway on the `stage2/implementation-2026-12-26` branch. The new product API lives separately under `src/supportiq/`; it does not replace or silently promote the experimental classifier API under `src/api/`.
+
+The current SaaS foundation includes PostgreSQL/SQLAlchemy/Alembic setup, initial global identity/workspace/session schema, RLS policies and security tests. User-facing login, MFA, RBAC, tickets, human review, triage, assignment and the SaaS frontend workflows are still implementation work. See [the local SaaS setup](docs/development/local-saas-setup.md) and [the Stage 2 implementation plan](docs/architecture/stage-2-implementation-plan.md).
+
+Production customer data and model activation remain blocked pending applicable privacy/legal validation, dataset/model rights, independently adjudicated gold evaluation, all-class urgency coverage and production security review.
+
 ## Live demo
 
 - **Dashboard:** https://supportiq-steel.vercel.app
