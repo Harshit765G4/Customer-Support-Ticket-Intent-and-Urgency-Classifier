@@ -146,11 +146,15 @@ Login rate limiting persists HMAC digests (not raw email addresses or source IPs
 
 ## 10. Tests
 
-Fast/unit and API tests:
+Fast/unit and API tests (clear any stale database-test variables first; the app's local .env remains untouched):
 
 ```powershell
+Remove-Item Env:SUPPORTIQ_DATABASE_URL -ErrorAction SilentlyContinue
+Remove-Item Env:SUPPORTIQ_MIGRATION_DATABASE_URL -ErrorAction SilentlyContinue
 python -m pytest -ra
 ```
+
+The unit/API tests explicitly ignore the developer .env file. PostgreSQL integration tests refuse to run unless SUPPORTIQ_DATABASE_URL points to the disposable `supportiq_test` database. Never point them at the everyday `supportiq` database.
 
 PostgreSQL integration tests should use a separate disposable database. The tests create and alter the test-only role `supportiq_test_app`; they do not modify the local API login `supportiq_app`. Create the database once:
 
@@ -162,8 +166,8 @@ Then run migrations and the integration tests against that database:
 
 ```powershell
 $env:PGUSER = "postgres"
-$env:SUPPORTIQ_DATABASE_URL = "postgresql+psycopg://localhost:5432/supportiq_test"
-$env:SUPPORTIQ_MIGRATION_DATABASE_URL = "postgresql+psycopg://localhost:5432/supportiq_test"
+$env:SUPPORTIQ_DATABASE_URL = "postgresql+psycopg://postgres@localhost:5432/supportiq_test"
+$env:SUPPORTIQ_MIGRATION_DATABASE_URL = "postgresql+psycopg://postgres@localhost:5432/supportiq_test"
 python -m alembic upgrade head
 python -m pytest -ra tests/integration
 Remove-Item Env:SUPPORTIQ_DATABASE_URL

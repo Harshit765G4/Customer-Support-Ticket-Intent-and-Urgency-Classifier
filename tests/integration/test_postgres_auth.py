@@ -15,7 +15,27 @@ from src.supportiq.config import Settings
 from src.supportiq.models import AccountProof, AuthSession, Membership, Tenant, User, VerifiedIdentity, utc_now
 from src.supportiq.security import new_opaque_token, token_digest
 
-DATABASE_URL = os.getenv("SUPPORTIQ_DATABASE_URL")
+def _integration_database_url() -> str | None:
+    """Only allow destructive PostgreSQL integration fixtures on supportiq_test."""
+    value = os.getenv("SUPPORTIQ_DATABASE_URL")
+    if not value:
+        return None
+    from sqlalchemy.engine import make_url
+
+    try:
+        database_name = make_url(value).database
+    except Exception as exc:
+        raise RuntimeError("SUPPORTIQ_DATABASE_URL is not a valid SQLAlchemy URL") from exc
+    if database_name != "supportiq_test":
+        raise RuntimeError(
+            "PostgreSQL integration tests are restricted to the disposable "
+            "'supportiq_test' database. Do not point them at the local 'supportiq' "
+            "development database or production."
+        )
+    return value
+
+
+DATABASE_URL = _integration_database_url()
 pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="requires disposable PostgreSQL")
 
 
@@ -120,6 +140,7 @@ def _provision_setup_proof(admin_engine, role_code: str):
 
 def _client(runtime_engine):
     settings = Settings(
+        _env_file=None,
         environment="test",
         cookie_secure=False,
         database_url=DATABASE_URL,
