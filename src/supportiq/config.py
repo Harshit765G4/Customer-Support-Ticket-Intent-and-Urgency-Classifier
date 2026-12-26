@@ -25,6 +25,7 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "staging", "production"] = "development"
     database_url: str | None = None
+    migration_database_url: str | None = None
     cookie_secure: bool = True
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     session_idle_timeout_seconds: int = 30 * 60
