@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.2 Decision Disposition
 
 **Document ID:** SIQ-DEC-001  
-**Version:** 0.5.0  
-**Status:** Owner-approved architecture and MVP product decisions; OD-009 taxonomy catalogue resolved; SIQ-RET-001 OD-010 schedule proposal under review  
+**Version:** 0.6.0  
+**Status:** Owner-approved architecture and MVP product decisions; OD-009 taxonomy catalogue and OD-010 product retention schedule approved; applicable OD-010 privacy/legal validation remains open  
 **Approval date:** 2026-12-25  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, ADR-0001 through ADR-0008
 
@@ -38,7 +38,7 @@ This approval authorizes Stage 1.3 design work only. It does not approve a physi
 | OD-007 | **Resolved** | Manual single-ticket creation in the authenticated workspace only. No CSV/bulk import, public email intake, external integration or customer-facing intake in the first MVP. | Keep excluded intake paths out of the MVP schema/routes. |
 | OD-008 | **Resolved** | AI output is recommendation-only. Review/accept/correct/override is separate from assignment. Assignment is an explicit human action after review; no automatic assignment or reassignment from model output. Owner/Admin/Supervisor may assign; Agent works on assigned tickets and cannot assign/reassign under the default MVP policy. | Finalize detailed ticket status/review/assignment transitions and role-permission matrix. |
 | OD-009 | **Resolved — taxonomy catalogue approved** | Centrally managed, versioned taxonomy; no tenant label overrides. Four primary intents (`billing`, `technical`, `complaint`, `general`); four urgency levels (`low`, `medium`, `high`, `critical`) with business ordinals 1–4; four departments (`billing_finance`, `technical_support`, `customer_relations_escalations`, `general_support`). Exactly one intent and one urgency are required for successful classification. Department is derived deterministically from intent and may be absent when no approved mapping exists. Unknown/ambiguous/out-of-scope cases are not defaulted to General. Initial catalogue version: `supportiq-core-1.0.0`. | Source-to-canonical dataset mappings, label adjudication, provenance/licensing and model release readiness remain separate ML/data-governance gates. The physical representation of the versioned intent-to-department mapping and final Pydantic/OpenAPI schemas must be settled in detailed design before implementation. |
-| OD-010 | **Partially resolved — governance approach approved; schedule proposed** | A data-class retention/deletion schedule is mandatory before production; no universal duration is assumed. It must cover identity/auth/session, ticket content, predictions/reviews, tenant audit, platform security events, backups/exports and tenant termination. | SIQ-RET-001 v0.1.0 proposes data-class periods/clocks, deletion/anonymization, holds, backup/export and termination flows, with an India-first legal baseline. The owner must approve/revise the product defaults and applicable privacy/legal review must validate legal roles, sector obligations and the schedule before production. No real customer data in production until then. |
+| OD-010 | **Owner-approved product schedule; legal validation outstanding** | A data-class retention/deletion schedule is mandatory before production; no universal duration is assumed. It must cover identity/auth/session, ticket content, predictions/reviews, tenant audit, platform security events, backups/exports and tenant termination. | Owner approved SIQ-RET-001 v0.1.1 on 2026-12-26 as the SupportIQ product-policy baseline. Applicable privacy/legal review must validate processing roles, territorial and sector scope, DPA/customer instructions and mandatory overrides before production. No real customer data in production until then. |
 | OD-011 | **Resolved for MVP — default OFF** | No cross-tenant customer-data training/model improvement by default. Any future opt-in requires explicit consent and a new review. | Maintain tenant data separation in all training pipelines. |
 | OD-012 | **Resolved** | Password + opaque server-side sessions remain the baseline. Require MFA for Owner/Admin before production; TOTP authenticator-app MFA is the MVP default. Recovery codes are stored only as protected hashes; factor enrollment/removal/recovery is audited. MFA is available but optional for other roles. Enterprise SSO/SAML/OIDC is deferred beyond MVP. | Specify factor/session assurance, TOTP secret protection, recovery and enrollment contracts/tests. |
 
@@ -97,3 +97,9 @@ The following outputs must be reviewed before any product implementation begins:
 - The document proposes data-class-specific retention clocks and product defaults; it separates CERT-In 180-day ICT logging from the forthcoming DPDP Rule 6(1)(e) one-year security-log safeguard and qualifies scope/commencement dates.
 - Product periods are recommendations, not statutory requirements. OD-010 remains partially resolved until explicit owner approval and applicable privacy/legal review.
 - Production data remains blocked. No retention/deletion implementation is authorized.
+
+
+## OD-010 retention and privacy schedule approval — 2026-12-26
+
+- Owner approved SIQ-RET-001 v0.1.1 as the product retention schedule, including class-specific periods/triggers, deletion/anonymization, legal holds, backup/export and tenant-termination treatment.
+- Product periods are SupportIQ defaults, not blanket statutory requirements. OD-010 is owner-approved at product-policy level; applicable privacy/legal validation remains outstanding and is required before production data processing.
