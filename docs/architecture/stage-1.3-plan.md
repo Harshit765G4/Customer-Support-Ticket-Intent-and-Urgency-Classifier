@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.3 Plan: Database Model and API Contract Design
 
 **Document ID:** SIQ-PLAN-001  
-**Version:** 0.8.0  
-**Status:** Design plan — physical schema, RBAC, ticket workflow, security test and OD-009 taxonomy baselines approved; OD-010 retention proposal prepared; Stage 1.3 remains open  
+**Version:** 0.9.0  
+**Status:** Design plan — physical schema, RBAC, ticket workflow, security test, OD-009 taxonomy and OD-010 product retention schedule owner-approved; applicable privacy/legal validation and remaining Stage 1.3 design gates remain open  
 **Stage:** 1.3  
 **Architecture baseline:** SIQ-ARCH-001, approved 2026-12-25
 
@@ -140,7 +140,7 @@ Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approve
 - [x] Owner-approved MVP policy decisions OD-001/002/004/005/006/007/008/012 recorded in SIQ-DEC-001 v0.2.0 and PRD v0.2.0.
 - [x] OD-009 actual canonical taxonomy labels, department catalogue/mappings, unmapped handling and initial catalogue version approved in SIQ-TAX-001 v0.1.0.
 - [x] SIQ-TAX-001 v0.1.0 approved; source-to-canonical mappings remain separately subject to provenance, sample-quality and licence gates.
-- [ ] OD-010 retention schedule, clock-start events, deletion/anonymization, legal-hold, backup/export and tenant-termination policy approved in SIQ-RET-001 v0.1.0, with applicable privacy/legal review.
+- [x] Owner approval of OD-010 product retention schedule, clock-start events, deletion/anonymization, legal-hold, backup/export and tenant-termination policy recorded in SIQ-RET-001 v0.1.1. Applicable privacy/legal validation remains a production gate.
 - [x] Conceptual ER diagram, entity dictionary and ownership boundaries approved; SIQ-DOM-001 v0.2.0 updated for owner-approved decisions.
 - [x] Global and tenant-owned data boundaries are explicit.
 - [x] Logical tenant-aware key, constraint and RLS design approved; SIQ-DB-001 v0.2.0 updated for owner-approved decisions.
@@ -219,3 +219,10 @@ Added [SIQ-RET-001](data-retention-and-privacy-proposal.md) v0.1.0 for owner/leg
 - India-first legal baseline checked on 2026-12-26: CERT-In 180-day rolling ICT log requirement; DPDP Act Sections 7–10 and DPDP Rules 5–16 scheduled to commence 2027-05-13; Rule 6(1)(e) one-year retention is scoped to relevant security logs/personal data for access detection/investigation/remediation, not all application or ticket data. Rule 8(3)'s Seventh-Schedule purpose restriction and the Third Schedule's limited platform classes are explicitly qualified.
 - The proposal's 24-month ticket/business-audit, 30-day identity/offboarding, 35-day backup, seven-day export and 30-day termination windows are product recommendations only and require owner/customer/legal review.
 - OD-010 remains partially resolved. No production data, deletion worker, retention schema, DDL, migration or API implementation is authorized.
+
+
+## Stage 1.3.10 OD-010 retention schedule owner approval — 2026-12-26
+
+- Owner approved SIQ-RET-001 v0.1.1 as the SupportIQ product retention schedule, covering data-class periods and clock starts, deletion/anonymization, legal holds, backups/exports, subprocessors and tenant termination.
+- OD-010 is owner-approved at product-policy level. Applicable privacy/legal validation remains required before production data processing; this approval is not a legal opinion and does not authorize implementation.
+- No real customer data, retention worker, retention schema, DDL, migration or API implementation is authorized. Stage 1.3 remains open for the remaining design gates and final acceptance.
