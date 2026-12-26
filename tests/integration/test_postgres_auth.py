@@ -331,7 +331,9 @@ def test_expired_session_is_rejected_and_revoked(admin_engine, runtime_engine):
             select(AuthSession).where(AuthSession.token_hash == token_digest(raw_session_token))
         )
         assert session is not None
-        session.expires_at = utc_now() - timedelta(seconds=1)
+        now = utc_now()
+        session.created_at = now - timedelta(hours=1)
+        session.expires_at = now - timedelta(seconds=1)
 
     expired = client.get("/api/v1/auth/me")
     assert expired.status_code == 401
