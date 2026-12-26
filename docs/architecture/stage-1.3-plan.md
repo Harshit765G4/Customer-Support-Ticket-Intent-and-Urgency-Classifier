@@ -92,7 +92,7 @@ Carry the approved OD-010 governance decision and the OD-011 cross-tenant-traini
 
 ### 3.6 API contract
 
-Use the updated logical route inventory SIQ-API-001 v0.2.0 in [api-contract.md](api-contract.md) as the starting point. Reconcile it against SIQ-DOM-001 v0.2.0, SIQ-DB-001 v0.2.0 and SIQ-PHYS-001 v0.1.3 before freezing request/response schemas. Produce typed request/response schemas for:
+The final approved route and schema semantics are recorded in [SIQ-API-001 v0.4.0](api-contract.md) and SIQ-IMPL-001 v0.1.0. Stage 2 FastAPI/Pydantic v2 route models generate the authoritative OpenAPI contract. The approved resource families are:
 
 - Health and service metadata.
 - Registration/workspace discovery and activation.
@@ -113,27 +113,27 @@ For each route specify method/path, authentication requirement, permission code,
 - Validate that every tenant-scoped route derives tenant context from the server-side session and checks the active Membership and permission.
 - Define error, pagination, idempotency and concurrency behavior consistently.
 - Reconcile the inference contract and failure behavior with the approved inference boundary; preserve a ticket when inference fails.
-- Use the approved SIQ-TAX-001 catalogue and stable codes for taxonomy-dependent contracts; keep the exact versioned department-mapping persistence/API payload shape in detailed design. Keep OD-010 retention/deletion-dependent lifecycle contracts provisional.
+- Use SIQ-TAX-001 and its stable codes. The versioned department mapping persists in taxonomy_department_mappings as finalized in SIQ-PHYS-001 v0.1.4. Retention lifecycle implementation follows SIQ-RET-001 v0.1.1; applicable legal validation remains a production gate.
 
 ### 3.8 Physical PostgreSQL schema specification
 
-SIQ-PHYS-001 v0.1.3 was approved by the owner on 2026-12-25 as the physical schema specification baseline. SIQ-TAX-001 later resolved OD-009 catalogue values without changing the physical table/key structure. OD-010 concrete retention/deletion rules remain open, as does the physical persistence representation for the versioned department mapping. No DDL or Alembic migration is permitted without a separately authorized implementation stage.
+SIQ-PHYS-001 v0.1.4 is the owner-approved physical-detail baseline recorded in SIQ-IMPL-001 v0.1.0. It finalizes Ticket.version, append-only ticket_events, ticket_triage_cases, taxonomy_department_mappings and retention clock handling. Executable DDL/migrations are Stage 2 work and must be implemented/tested under the separate migration principal; app_runtime cannot own tables or execute DDL.
 
 ### 3.9 Product decision proposal review
 
-The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25. OD-001/002/004/005/006/007/008/009/012 are resolved MVP policies; OD-009's actual catalogue was approved through SIQ-TAX-001 on 2026-12-26. OD-010 requires a data-class retention schedule but concrete periods/triggers and privacy/legal review remain a production-use blocker.
+The owner approved SIQ-DP-001 v0.1.0 on 2026-12-25, SIQ-TAX-001 v0.1.1 on 2026-12-26 and SIQ-RET-001 v0.1.1 on 2026-12-26. OD-001 through OD-012 are resolved at product-policy/design level as documented in SIQ-DEC-001 v0.7.0 and SIQ-IMPL-001. Applicable privacy/legal review remains a production-data gate.
 
 ### 3.10 MVP role-permission matrix
 
-Use [SIQ-RBAC-001](role-permission-matrix.md) v0.1.0 as the owner-approved MVP role-to-permission matrix. It preserves the fixed five-role model, Admin privilege boundaries, assigned-ticket Agent scope and default deny. Platform-level Owner recovery authority/evidence remains a separate design item; no implementation is authorized.
+Use [SIQ-RBAC-001](role-permission-matrix.md) v0.1.0 and SIQ-IMPL-001 v0.1.0 as the final authorization baseline. The fixed five-role matrix, Admin boundaries, assigned-ticket Agent scope, default deny and platform Owner break-glass procedure are decided. Stage 2 implements runtime enforcement and tests.
 
 ### 3.11 Ticket lifecycle and assignment state model
 
-Use [SIQ-TICKET-001](ticket-lifecycle-and-assignment.md) v0.1.0 as the owner-approved Ticket/status/review/assignment state model. The exact history persistence representation and manual-triage event/entity representation remain physical/API detail items before DDL.
+Use [SIQ-TICKET-001](ticket-lifecycle-and-assignment.md) v0.1.0 and SIQ-IMPL-001 v0.1.0. Ticket status, human review and assignment remain separate. ticket_events is the single append-only timeline; ticket_triage_cases is a separate record; Ticket.version and ETag/If-Match provide optimistic concurrency.
 
 ### 3.12 PostgreSQL security and integration-test plan
 
-Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approved PostgreSQL integration/security test design baseline. It covers app_runtime privileges, RLS, membership bootstrap, composite FK integrity, auth/MFA, RBAC, ownership concurrency, ticket workflows, pool cleanup and safe audit/logging. Test implementation and database creation remain gated.
+Use [SIQ-TEST-001](postgresql-security-test-plan.md) v0.1.0 as the owner-approved PostgreSQL integration/security test baseline. Test implementation and disposable PostgreSQL 16 CI coverage are active Stage 2 work; production release remains gated by complete per-table RLS coverage, security review and operational controls.
 
 ## 4. Stage 1.3 exit criteria
 
@@ -179,7 +179,7 @@ Stage 2 implementation is authorized as recorded in SIQ-IMPL-001. This authoriza
 - SIQ-RBAC-001 is the approved five-role authorization matrix. Viewer is read-only; `tickets.create` is denied. Platform-level Owner recovery authority/evidence remains a separate design item.
 - SIQ-TICKET-001 is the approved MVP workflow model. Active Supervisor and Agent Memberships are the default eligible assignees; Owner/Admin assignment is excluded unless separately enabled. Exact manual-triage and history persistence representations remain detail work.
 - SIQ-TEST-001 is the approved PostgreSQL security/integration test design. It does not create tests, a database, migrations or database grants.
-- Stage 1.3 remains open for OD-010 concrete retention/deletion/privacy review, final auth/session/TOTP contracts, platform recovery authority, manual-triage/history persistence choices, versioned department-mapping persistence, final API/OpenAPI contracts and the complete design-package exit review.
+- This is the historical Stage 1.3.5–1.3.7 checkpoint. The later Stage 1.3.10 record closes the outstanding design items and authorizes Stage 2; production legal/privacy and model-release gates remain.
 - No executable DDL, Alembic migration, ORM model, API endpoint, frontend feature, DB role/grant, live database change or production deployment is authorized.
 
 
@@ -197,19 +197,18 @@ SIQ-TAX-001 v0.1.0 was approved by the owner on 2026-12-26 and is recorded as ap
 - Source-to-canonical dataset mappings, label adjudication, dataset licensing/provenance, gold evaluation, critical-urgency readiness, calibration and model release approval remain separate ML/data gates.
 - No configuration activation, model training, Pydantic/OpenAPI implementation, DDL, migration or product code is authorized.
 
-### Remaining implementation-readiness gates
+### Remaining production and release gates (not Stage 1.3 blockers)
 
-1. OD-010 concrete retention/deletion schedule, legal holds, backup/export, tenant termination and applicable privacy/legal review.
-2. Final authentication/session/TOTP enrollment, revocation, recovery and session-assurance contracts; platform-level Owner recovery authority/evidence/escalation/audit.
-3. Manual-triage event/entity and Ticket history persistence representation; versioned department-mapping persistence decision.
-4. Final Pydantic request/response schemas, validation/error semantics, examples and generated OpenAPI.
-5. Complete Stage 1.3 design-package review and explicit owner acceptance, followed by a separate Stage 2 implementation authorization.
+1. Applicable privacy/legal counsel validation of SIQ-RET-001, DPA, controller/fiduciary and processor roles, sector duties, customer instructions and hosting/log data locations before real customer data.
+2. Data/model rights review and an independently adjudicated representative gold set, including critical urgency, followed by calibration, thresholds and model release approval before production model activation.
+3. Production threat model, penetration/security testing, secrets/KMS, rate limiting, abuse protection, incident response, backup/restore and recovery runbooks before deployment.
+4. Stage 2 implementation slices must pass their relevant unit and PostgreSQL integration tests and CI; no claim of SaaS completeness until auth, RBAC, tickets, review, assignment and frontend workflows are implemented.
 
 
 
 ### 3.14 Data retention and privacy governance proposal
 
-Added [SIQ-RET-001](data-retention-and-privacy-proposal.md) v0.1.0 for owner/legal review. It proposes class-specific clocks and product defaults for global identity, credentials/sessions/MFA, workspace verification, tickets, predictions/reviews, assignments, business audit, security/ICT logs, exports, backups, subprocessors and tenant termination. It distinguishes existing CERT-In 180-day ICT logging from the forthcoming DPDP Rule 6(1)(e) one-year retention for relevant security logs/personal data (scheduled to commence 2027-05-13), and does not treat the DPDP Third Schedule's limited three-year categories or Rule 8(3)'s Seventh-Schedule purposes as universal SaaS rules. OD-010 remains partially resolved until explicit owner approval and applicable privacy/legal review.
+Historical proposal checkpoint: SIQ-RET-001 v0.1.0 was drafted for review and was superseded by owner-approved SIQ-RET-001 v0.1.1 on 2026-12-26. The approved product schedule keeps class-specific clocks and separates CERT-In's 180-day ICT logging from the forthcoming DPDP Rule 6(1)(e) one-year requirement for relevant security logs/personal data. Applicable privacy/legal review is still required before production data use.
 
 
 ## Stage 1.3.9 OD-010 retention/privacy proposal — 2026-12-26
@@ -218,7 +217,7 @@ Added [SIQ-RET-001](data-retention-and-privacy-proposal.md) v0.1.0 for owner/leg
 - The schedule separates product defaults from legal obligations and distinguishes controller/fiduciary responsibilities from processor/subprocessor instructions.
 - India-first legal baseline checked on 2026-12-26: CERT-In 180-day rolling ICT log requirement; DPDP Act Sections 7–10 and DPDP Rules 5–16 scheduled to commence 2027-05-13; Rule 6(1)(e) one-year retention is scoped to relevant security logs/personal data for access detection/investigation/remediation, not all application or ticket data. Rule 8(3)'s Seventh-Schedule purpose restriction and the Third Schedule's limited platform classes are explicitly qualified.
 - The proposal's 24-month ticket/business-audit, 30-day identity/offboarding, 35-day backup, seven-day export and 30-day termination windows are product recommendations only and require owner/customer/legal review.
-- OD-010 remains partially resolved. No production data, deletion worker, retention schema, DDL, migration or API implementation is authorized.
+- Owner approval of the product schedule is recorded in SIQ-RET-001 v0.1.1. Applicable privacy/legal validation remains a production gate. Stage 2 may implement tested retention functionality, but may not activate production jobs or process real customer data before that gate.
 
 
 ## Stage 1.3.10 OD-010 retention schedule owner approval — 2026-12-26
