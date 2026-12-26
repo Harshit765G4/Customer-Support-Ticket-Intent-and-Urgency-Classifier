@@ -176,18 +176,19 @@ def test_selected_tenant_context_filters_memberships_and_other_tenant_inserts(
             ).scalars().all()
             assert visible == [tenant_fixture["membership_a"]]
 
-            with pytest.raises(Exception):
-                session.execute(
-                    text(
-                        "INSERT INTO memberships (id, tenant_id, user_id, status) "
-                        "VALUES (:id, :tenant, :user, 'active')"
-                    ),
-                    {
-                        "id": uuid4(),
-                        "tenant": tenant_fixture["tenant_b"],
-                        "user": tenant_fixture["user_a"],
-                    },
-                )
+            with session.begin_nested():
+                with pytest.raises(Exception):
+                    session.execute(
+                        text(
+                            "INSERT INTO memberships (id, tenant_id, user_id, status) "
+                            "VALUES (:id, :tenant, :user, 'active')"
+                        ),
+                        {
+                            "id": uuid4(),
+                            "tenant": tenant_fixture["tenant_b"],
+                            "user": tenant_fixture["user_a"],
+                        },
+                    )
     finally:
         _close_session(session)
 
