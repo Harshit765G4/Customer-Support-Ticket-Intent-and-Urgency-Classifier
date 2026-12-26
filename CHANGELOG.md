@@ -117,3 +117,8 @@ All notable project changes are documented here. This file tracks product/reposi
 - Clarified that CERT-In's 180-day ICT log window is distinct from the forthcoming DPDP Rule 6(1)(e) one-year requirement for relevant personal-data security logs; DPDP core provisions/Rules are scheduled to commence 2027-05-13 under the 2025 notifications.
 - Proposed product defaults (24-month closed-ticket/business-audit, 30-day account closure, 35-day backup, seven-day export and termination windows) are not statutory durations and remain owner/legal/customer-review items.
 - OD-010 remains partially resolved; no real customer data, retention worker, deletion schema, DDL or migration is authorized.
+
+
+### Stage 1.3.9 — OD-010 retention/privacy schedule approval
+- Owner approved SIQ-RET-001 v0.1.1 as the SupportIQ product retention schedule, including data-class clocks, deletion/erasure, legal holds, subprocessor and backup/restore controls, exports and tenant termination.
+- OD-010 is owner-approved at product-policy level; applicable privacy/legal validation remains a production gate. No real customer data, retention worker, deletion schema, DDL or migration is authorized.
