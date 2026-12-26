@@ -7,13 +7,14 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from src.supportiq.config import Settings
 from src.supportiq.models import Base
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-database_url = os.getenv("SUPPORTIQ_DATABASE_URL")
+database_url = os.getenv("SUPPORTIQ_DATABASE_URL") or Settings().database_url
 if database_url:
     config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
