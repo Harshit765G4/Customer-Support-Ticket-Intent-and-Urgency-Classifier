@@ -46,8 +46,8 @@ For the local trust-authenticated Compose database, set `PGUSER` to the admin ro
 $env:PGUSER = "postgres"
 python -m alembic upgrade head
 python -m alembic current
-psql $env:SUPPORTIQ_MIGRATION_DATABASE_URL -f database/roles/app_runtime.sql
-psql $env:SUPPORTIQ_MIGRATION_DATABASE_URL -f database/roles/development_app_login.sql
+Get-Content database/roles/app_runtime.sql | docker compose exec -T postgres psql -U postgres -d supportiq
+Get-Content database/roles/development_app_login.sql | docker compose exec -T postgres psql -U postgres -d supportiq
 ```
 
 The `development_app_login.sql` script creates a local-only, no-password `supportiq_app` login for the trust-authenticated loopback Compose database. Never use this script in production. In production, provision a password-protected login through a secret manager, grant it membership in `app_runtime`, and keep the migration principal separate.
