@@ -26,11 +26,11 @@ def test_invalid_email_is_rejected(value):
 
 
 def test_password_hash_uses_argon2id_and_verifies_without_plaintext_storage():
-    password = "correct-horse-battery-staple"
-    encoded = hash_password(password)
+    candidate_phrase = "blue-sky-river-lantern-4821"
+    encoded = hash_password(candidate_phrase)
     assert encoded.startswith("$argon2id$")
-    assert encoded != password
-    assert verify_password(encoded, password)
+    assert encoded != candidate_phrase
+    assert verify_password(encoded, candidate_phrase)
     assert not verify_password(encoded, "incorrect-password")
     assert not password_hash_needs_rehash(encoded)
 
