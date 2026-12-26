@@ -1,13 +1,13 @@
 # SupportIQ — Physical PostgreSQL Schema Specification
 
 **Document ID:** SIQ-PHYS-001  
-**Version:** 0.1.3  
-**Status:** Owner-approved physical schema specification baseline — v0.1.3; design only, not executable DDL  
+**Version:** 0.1.4  
+**Status:** Owner-approved physical schema specification baseline — v0.1.4; design only, not executable DDL  
 **Stage:** 1.3.4 — Physical schema specification  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-API-001  
 **Prepared:** 2026-12-25
 
-> This owner-approved v0.1.3 physical schema baseline incorporates the approved MVP decisions recorded in SIQ-DEC-001 and the owner-approved taxonomy catalogue SIQ-TAX-001 v0.1.0. The physical table/key structure remains unchanged by the taxonomy catalogue approval. OD-010 concrete retention periods remain open. This is a design-only specification, not SQL DDL, an Alembic migration, SQLAlchemy code, permission-grant script or authorization to change a database.
+> This owner-approved v0.1.3 physical schema baseline incorporates the approved MVP decisions recorded in SIQ-DEC-001 and the owner-approved taxonomy catalogue SIQ-TAX-001 v0.1.0. The physical table/key structure remains unchanged by the taxonomy catalogue approval. OD-010 product retention periods are owner-approved in SIQ-RET-001 v0.1.1; applicable privacy/legal validation remains a production gate. This remains a design-only specification until the separate Stage 2 implementation authorization recorded in SIQ-IMPL-001. Production data and production deployment remain gated.
 
 ## 1. Physical design conventions
 
@@ -492,3 +492,28 @@ OD-001/002/004/005/006/007/008/012 are resolved in SIQ-DEC-001. OD-003 and OD-01
 - **Explicitly not authorized:** Executable DDL, Alembic migrations, SQLAlchemy models, permission grants, live database changes, API/frontend implementation or production deployment.
 - **Open sub-gates:** OD-010 concrete retention/deletion schedule and applicable privacy/legal review; versioned department-mapping persistence detail before DDL.
 - **Prior baseline:** v0.1.2 is superseded by this approved v0.1.3 design baseline.
+
+## 11. Final physical-detail decisions — SIQ-IMPL-001 v0.1.0
+
+The following detail decisions complete the design baseline for Stage 2:
+
+### 11.1 Ticket history and concurrency
+- Add tickets.version integer NOT NULL DEFAULT 1 with CHECK (version > 0).
+- Use one append-only ticket_events table as the ticket timeline. Each row carries tenant_id, ticket_id, event_type, actor_membership_id nullable only for system events, occurred_at, from_status/to_status nullable, request_id nullable and bounded metadata jsonb. Use tenant-aware composite FKs. app_runtime receives SELECT/INSERT only.
+- Event codes: ticket_created, status_changed, classification_requested, classification_succeeded, classification_failed, human_review_submitted, manual_triage_opened, manual_triage_resolved, assignment_created and assignment_ended. An event is written in the same transaction as its associated state change. Do not copy ticket body or secrets into metadata.
+- Every state-changing ticket/assignment command takes a Ticket row lock, validates the supplied ETag/If-Match version, increments version and appends the event atomically. A stale version returns 412.
+
+### 11.2 Manual triage
+Add ticket_triage_cases with id, tenant_id, ticket_id, status (pending/in_progress/resolved), reason_code, opened_at, resolved_by_membership_id nullable, resolution_code nullable and resolved_at nullable. Composite tenant FKs link Ticket and resolver Membership. A partial unique index permits only one unresolved triage case per Ticket. The case is separate from Ticket status, HumanReview and Assignment. A case must be resolved by an authorized human before Assignment. Open it for inference unavailable/invalid, unsafe/unmapped security-sensitive cases or unsupported taxonomy. A prediction that only requires review remains in HumanReview rather than being duplicated as triage.
+
+### 11.3 Versioned department mapping
+Add platform-managed taxonomy_department_mappings with taxonomy_version_id, intent_label_id, department_label_id, enabled and created_at. Composite FKs bind both labels to the same taxonomy version and correct label families. Enforce one mapping per (taxonomy_version_id, intent_label_id). Seed the four mappings approved in SIQ-TAX-001. The mapping is deterministic, can be absent/disabled and never creates an Assignment.
+
+### 11.4 Retention clock fields and operational ownership
+- Ticket.closed_at is the start of the 24-month closed-ticket product window; on a permitted reopen it is cleared, and the subsequent final close starts a new window.
+- Tenant business audit and security/ICT logs are different data classes and stores/policies. Ticket events follow the parent Ticket's product retention outcome. Classification, prediction, review, triage and assignment evidence follow the parent Ticket schedule unless a documented legal hold/mandatory obligation applies.
+- Add the retention metadata/clock fields needed by the approved SIQ-RET-001 schedule to each class in implementation migrations. Exact worker execution and tombstone store are a later Stage 2 governance slice, not an app_runtime permission.
+- Do not encode a statutory one-year period as a universal ticket/application-data default. The DPDP Rule 6/Rule 8 commencement and applicability qualifications in SIQ-RET-001 remain controlling.
+
+### 11.5 Implementation boundary
+This revision resolves the physical representation choices only. It does not assert that all listed tables, constraints or RLS policies have already been implemented. Migrations must be authored and tested under a separate migration principal; app_runtime remains non-owner, non-superuser and non-BYPASSRLS. RLS remains defense in depth and tenant/user GUCs set by the application are not independent protection against arbitrary SQL as a compromised runtime principal.
