@@ -1,13 +1,13 @@
 # SupportIQ — API Contract and Route Inventory
 
 **Document ID:** SIQ-API-001  
-**Version:** 0.3.0  
-**Status:** Approved logical API baseline updated for owner-approved MVP decisions — final schemas/OpenAPI remain gated  
+**Version:** 0.4.0  
+**Status:** Owner-approved API contract baseline — route, request/response and error semantics finalized; generated OpenAPI is produced by Stage 2 code  
 **Stage:** 1.3.3 — API resource and contract design  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, SIQ-DEC-001, SIQ-DOM-001, SIQ-DB-001, SIQ-PLAN-001  
 **Prepared:** 2026-12-25
 
-> This document records the approved logical API route inventory aligned with SIQ-DEC-001 v0.4.0, SIQ-DOM-001 v0.2.0, SIQ-DB-001 v0.2.0 and the owner-approved SIQ-TAX-001 v0.1.0 catalogue. It fixes product-level route direction and stable taxonomy codes, but it does not freeze final Pydantic schemas, exact payload fields, generated OpenAPI YAML/JSON, internal service implementation or deployment. OD-010's concrete retention schedule remains a production-use sub-gate.
+> This document records the approved logical API route inventory aligned with SIQ-DEC-001 v0.4.0, SIQ-DOM-001 v0.2.0, SIQ-DB-001 v0.2.0 and the owner-approved SIQ-TAX-001 v0.1.0 catalogue. It fixes product-level route direction and stable taxonomy codes, but final implementation-level request/response semantics are recorded in Section 12 and SIQ-IMPL-001. The actual OpenAPI document is generated from and tested against the Stage 2 FastAPI implementation. Applicable privacy/legal validation remains a production-use gate.
 
 ## 1. API design objectives
 
@@ -388,3 +388,38 @@ OD-001/002/004/005/006/007/008/009/012 are resolved at the product-policy level 
 - Updated SIQ-API-001 to v0.3.0 after owner approval of SIQ-TAX-001 v0.1.0.
 - Logical taxonomy route semantics now reference initial catalogue `supportiq-core-1.0.0`, stable intent/urgency/department codes, one-intent/one-urgency success requirements, deterministic department recommendation and nullable unmapped behavior.
 - Final Pydantic request/response schemas and generated OpenAPI remain unapproved and are Stage 1.3 exit work.
+
+
+## 12. Final request/response and state-change contracts — SIQ-IMPL-001 v0.1.0
+
+### 12.1 Shared request/response rules
+- All request models forbid unknown fields. UUIDs are opaque references, not authorization credentials. Server-owned fields are never accepted as authority.
+- Use ISO-8601 UTC timestamps. Lists use bounded cursor pagination (default 25, maximum 100) with deterministic (created_at, id) ordering.
+- State-changing cookie-authenticated routes require CSRF. Session cookies are described in SIQ-IMPL-001.
+- Problem responses use application/problem+json with type, title, status, stable code, safe detail, request_id and optional field_errors. Never include database errors, stack traces, tokens or ticket text.
+- Tenant scope is always derived from the validated session's active Membership. A foreign tenant identifier is indistinguishable from a missing resource (404).
+
+### 12.2 Authentication resources
+- Login request: verified email identifier and password. Response: user-safe profile, session assurance/restriction state and either active workspace context or a workspace-selection/MFA-required state. No tenant ID accepted.
+- Workspace list response: membership_id, workspace display name, role code and requires_mfa. Selection request contains membership_id only.
+- Session response: authenticated user ID, safe identity display value, active membership/workspace if selected, role code, MFA assurance, must_change_password and absolute/idle expiry timestamps. No session token/hash is returned in JSON.
+- CSRF bootstrap returns one random synchronizer token and binds its hash to the current session. State-changing routes require X-CSRF-Token.
+- Logout returns 204 and clears/revokes the session. Login/logout/session errors do not reveal identity existence.
+
+### 12.3 Ticket and workflow resources
+- Ticket creation request contains subject (1–200 chars) and body (1–20,000 chars) only. The server creates an open Ticket, tenant/creator references, version 1 and ticket_created event before optional inference. Response returns Ticket ID, subject, body only to authorized tenant roles, status, version/ETag, timestamps and classification_state; it must not return a synthetic assignee.
+- Ticket list uses bounded cursor pagination and allowlisted status/assignment filters. Agents see only tickets assigned to their active Membership; other roles follow approved permission matrix.
+- Ticket transition request contains target status, required reason code where specified, and the current If-Match ETag. Assignment commands contain target Membership ID, optional bounded reason and If-Match. Caller cannot supply actor, tenant or current assignment.
+- Ticket history returns ordered ticket_events with safe metadata only. Manual-triage endpoints expose case status, reason and resolution code. Triage resolution is a distinct explicit human action.
+- HumanReview creation references a PredictionSnapshot and a decision plus at most one label per family. The original prediction remains immutable. Assignment is a separate command and may proceed only after required review or triage is resolved.
+- Ticket write operations are transactional and concurrency-checked. Stale If-Match returns 412; invalid state transition or duplicate current assignment returns 409.
+
+### 12.4 Internal inference boundary
+- Internal inference is reachable only on the private service network and is authenticated service-to-service. It accepts a single bounded ticket text and version context; it returns strict intent/urgency codes and optional raw scores under the supported taxonomy/model contract.
+- The inference service may not choose a tenant, review decision, ticket status or Assignment. Unknown, invalid, unsupported and unmapped outcomes are explicit safe states, never coerced to general.
+- An inference timeout/failure cannot roll back a durable Ticket. The application opens a manual triage case where the reason requires it.
+- Current prototype model remains disabled for real customer tickets until all rights, adjudicated-gold-data, class coverage, calibration and production model-release gates pass.
+
+### 12.5 OpenAPI and compatibility
+- FastAPI/Pydantic v2 route schemas generate the authoritative OpenAPI document. CI validates route schema invariants and compares a checked-in generated snapshot when one is published.
+- Do not manually maintain a competing OpenAPI schema. Breaking changes require a documented versioning decision.
