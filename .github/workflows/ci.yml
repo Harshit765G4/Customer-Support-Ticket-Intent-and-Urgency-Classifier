@@ -82,3 +82,46 @@ jobs:
 
       - name: Scan repository for secrets
         run: pre-commit run detect-secrets --all-files
+
+  postgres-security-integration:
+    name: PostgreSQL RLS and runtime-role integration
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: supportiq_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d supportiq_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.11"
+          cache: pip
+          cache-dependency-path: requirements-api.txt
+
+      - name: Install API and database test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-api.txt "pytest>=8,<9"
+
+      - name: Apply migrations to disposable PostgreSQL
+        env:
+          SUPPORTIQ_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/supportiq_test
+        run: python -m alembic upgrade head
+
+      - name: Run PostgreSQL security integration tests
+        env:
+          SUPPORTIQ_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/supportiq_test
+        run: python -m pytest -ra tests/integration/test_postgres_security.py
