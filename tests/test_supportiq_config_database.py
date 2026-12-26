@@ -12,7 +12,7 @@ from src.supportiq.database import create_database_engine, set_transaction_secur
 
 def test_production_requires_secure_cookie_and_postgres_database():
     with pytest.raises(ValueError):
-        Settings(environment="production", database_url="postgresql://user:pass@localhost/app",
+        Settings(environment="production", database_url="postgresql://localhost/app",
                  cookie_secure=False)
     with pytest.raises(ValueError):
         Settings(environment="production", database_url="sqlite:///./bad.db")
