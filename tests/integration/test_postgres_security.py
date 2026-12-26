@@ -37,6 +37,18 @@ def database_engine() -> Engine:
             "ALTER ROLE app_runtime NOLOGIN NOSUPERUSER NOCREATEDB "
             "NOCREATEROLE NOINHERIT NOBYPASSRLS"
         )
+        connection.exec_driver_sql(
+            "DO $ BEGIN "
+            "IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supportiq_app') THEN "
+            "CREATE ROLE supportiq_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
+            "INHERIT NOBYPASSRLS; "
+            "END IF; END $"
+        )
+        connection.exec_driver_sql(
+            "ALTER ROLE supportiq_app NOLOGIN NOSUPERUSER NOCREATEDB "
+            "NOCREATEROLE INHERIT NOBYPASSRLS"
+        )
+        connection.exec_driver_sql("GRANT app_runtime TO supportiq_app")
         connection.exec_driver_sql("GRANT USAGE ON SCHEMA public TO app_runtime")
         connection.exec_driver_sql(
             "GRANT SELECT, INSERT, UPDATE ON users, verified_identities, "
@@ -127,7 +139,7 @@ def test_app_runtime_is_not_privileged(database_engine: Engine):
         assert row.rolcreaterole is False
         assert row.rolinherit is False
 
-        connection.execute(text("SET ROLE app_runtime"))
+        connection.execute(text("SET ROLE supportiq_app"))
         with pytest.raises(Exception):
             connection.execute(text("CREATE TABLE forbidden_runtime_ddl (id integer)"))
 
@@ -138,7 +150,7 @@ def test_pretenant_discovery_returns_only_authenticated_users_memberships(
     session = _runtime_session(database_engine)
     try:
         with session.begin():
-            session.execute(text("SET LOCAL ROLE app_runtime"))
+            session.execute(text("SET LOCAL ROLE supportiq_app"))
             set_transaction_security_context(
                 session, user_id=tenant_fixture["user_a"], tenant_id=None
             )
