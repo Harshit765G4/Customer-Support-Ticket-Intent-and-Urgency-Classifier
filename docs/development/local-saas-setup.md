@@ -152,15 +152,25 @@ Fast/unit and API tests:
 python -m pytest -ra
 ```
 
-PostgreSQL integration tests use a disposable/local database and the migration-capable development principal:
+PostgreSQL integration tests should use a separate disposable database. The tests create and alter the test-only role `supportiq_test_app`; they do not modify the local API login `supportiq_app`. Create the database once:
+
+```powershell
+docker compose exec postgres createdb -U postgres supportiq_test
+```
+
+Then run migrations and the integration tests against that database:
 
 ```powershell
 $env:PGUSER = "postgres"
-$env:SUPPORTIQ_DATABASE_URL = "postgresql+psycopg://localhost:5432/supportiq"
+$env:SUPPORTIQ_DATABASE_URL = "postgresql+psycopg://localhost:5432/supportiq_test"
+$env:SUPPORTIQ_MIGRATION_DATABASE_URL = "postgresql+psycopg://localhost:5432/supportiq_test"
 python -m alembic upgrade head
 python -m pytest -ra tests/integration
 Remove-Item Env:SUPPORTIQ_DATABASE_URL
+Remove-Item Env:SUPPORTIQ_MIGRATION_DATABASE_URL
 ```
+
+The test role is a separate PostgreSQL cluster role. Do not use this disposable database for manual app development; test rows persist between runs. The regular local SaaS API continues to use the `supportiq` database and the `supportiq_app` login.
 
 Use synthetic fixtures only. Never connect the test suite to customer or production data.
 

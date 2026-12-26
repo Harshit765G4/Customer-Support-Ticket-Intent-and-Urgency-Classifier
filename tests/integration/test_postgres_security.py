@@ -38,18 +38,18 @@ def database_engine() -> Engine:
             "NOCREATEROLE NOINHERIT NOBYPASSRLS"
         )
         support_role_exists = connection.execute(
-            text("SELECT 1 FROM pg_roles WHERE rolname = 'supportiq_app'")
+            text("SELECT 1 FROM pg_roles WHERE rolname = 'supportiq_test_app'")
         ).scalar_one_or_none()
         if support_role_exists is None:
             connection.exec_driver_sql(
-                "CREATE ROLE supportiq_app NOLOGIN NOSUPERUSER NOCREATEDB "
+                "CREATE ROLE supportiq_test_app NOLOGIN NOSUPERUSER NOCREATEDB "
                 "NOCREATEROLE INHERIT NOBYPASSRLS"
             )
         connection.exec_driver_sql(
-            "ALTER ROLE supportiq_app NOLOGIN NOSUPERUSER NOCREATEDB "
+            "ALTER ROLE supportiq_test_app NOLOGIN NOSUPERUSER NOCREATEDB "
             "NOCREATEROLE INHERIT NOBYPASSRLS"
         )
-        connection.exec_driver_sql("GRANT app_runtime TO supportiq_app")
+        connection.exec_driver_sql("GRANT app_runtime TO supportiq_test_app")
         connection.exec_driver_sql("GRANT USAGE ON SCHEMA public TO app_runtime")
         connection.exec_driver_sql(
             "GRANT SELECT, INSERT, UPDATE ON users, verified_identities, "
@@ -145,7 +145,7 @@ def test_app_runtime_is_not_privileged(database_engine: Engine):
         app_role = connection.execute(
             text(
                 "SELECT rolsuper, rolbypassrls, rolcreaterole, rolinherit "
-                "FROM pg_roles WHERE rolname = 'supportiq_app'"
+                "FROM pg_roles WHERE rolname = 'supportiq_test_app'"
             )
         ).one()
         assert app_role.rolsuper is False
@@ -153,7 +153,7 @@ def test_app_runtime_is_not_privileged(database_engine: Engine):
         assert app_role.rolcreaterole is False
         assert app_role.rolinherit is True
 
-        connection.execute(text("SET ROLE supportiq_app"))
+        connection.execute(text("SET ROLE supportiq_test_app"))
         with pytest.raises(Exception):
             connection.execute(text("CREATE TABLE forbidden_runtime_ddl (id integer)"))
 
@@ -164,7 +164,7 @@ def test_pretenant_discovery_returns_only_authenticated_users_memberships(
     session = _runtime_session(database_engine)
     try:
         with session.begin():
-            session.execute(text("SET LOCAL ROLE supportiq_app"))
+            session.execute(text("SET LOCAL ROLE supportiq_test_app"))
             set_transaction_security_context(
                 session, user_id=tenant_fixture["user_a"], tenant_id=None
             )
@@ -191,7 +191,7 @@ def test_selected_tenant_context_filters_memberships_and_other_tenant_inserts(
     session = _runtime_session(database_engine)
     try:
         with session.begin():
-            session.execute(text("SET LOCAL ROLE supportiq_app"))
+            session.execute(text("SET LOCAL ROLE supportiq_test_app"))
             set_transaction_security_context(
                 session,
                 user_id=tenant_fixture["user_a"],
@@ -226,7 +226,7 @@ def test_transaction_local_tenant_context_does_not_leak_through_connection_pool(
     try:
         first = Session(bind=connection)
         with first.begin():
-            first.execute(text("SET LOCAL ROLE supportiq_app"))
+            first.execute(text("SET LOCAL ROLE supportiq_test_app"))
             set_transaction_security_context(
                 first,
                 user_id=tenant_fixture["user_a"],
@@ -237,7 +237,7 @@ def test_transaction_local_tenant_context_does_not_leak_through_connection_pool(
 
         second = Session(bind=connection)
         with second.begin():
-            second.execute(text("SET LOCAL ROLE supportiq_app"))
+            second.execute(text("SET LOCAL ROLE supportiq_test_app"))
             rows = second.execute(text("SELECT id FROM memberships")).scalars().all()
             assert rows == []
         second.close()

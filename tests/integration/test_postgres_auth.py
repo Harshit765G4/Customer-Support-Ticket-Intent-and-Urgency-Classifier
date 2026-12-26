@@ -35,14 +35,14 @@ def admin_engine():
         )
         connection.exec_driver_sql(
             "DO $$ BEGIN "
-            "IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supportiq_app') THEN "
-            "CREATE ROLE supportiq_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
+            "IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supportiq_test_app') THEN "
+            "CREATE ROLE supportiq_test_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
             "INHERIT NOBYPASSRLS; END IF; END $$"
         )
         connection.exec_driver_sql(
-            "ALTER ROLE supportiq_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOBYPASSRLS"
+            "ALTER ROLE supportiq_test_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOBYPASSRLS"
         )
-        connection.exec_driver_sql("GRANT app_runtime TO supportiq_app")
+        connection.exec_driver_sql("GRANT app_runtime TO supportiq_test_app")
         connection.exec_driver_sql("GRANT USAGE ON SCHEMA public TO app_runtime")
         connection.exec_driver_sql(
             "GRANT SELECT, INSERT, UPDATE ON users, verified_identities, "
@@ -64,7 +64,7 @@ def runtime_engine(admin_engine):
     @event.listens_for(engine, "connect")
     def set_runtime_role(dbapi_connection, _connection_record):
         cursor = dbapi_connection.cursor()
-        cursor.execute("SET ROLE supportiq_app")
+        cursor.execute("SET ROLE supportiq_test_app")
         dbapi_connection.commit()
         cursor.close()
 
