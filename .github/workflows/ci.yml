@@ -128,5 +128,5 @@ jobs:
 
       - name: Run PostgreSQL security integration tests
         env:
-          SUPPORTIQ_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/supportiq_test
+          SUPPORTIQ_DATABASE_URL: postgresql+psycopg://localhost:5432/supportiq_test
         run: python -m pytest -ra tests/integration/test_postgres_security.py
