@@ -1,8 +1,8 @@
 # SupportIQ — Stage 1.2 Decision Disposition
 
 **Document ID:** SIQ-DEC-001  
-**Version:** 0.6.0  
-**Status:** Owner-approved architecture and MVP product decisions; OD-009 taxonomy catalogue and OD-010 product retention schedule approved; applicable OD-010 privacy/legal validation remains open  
+**Version:** 0.7.0  
+**Status:** Final Stage 1 design package owner-approved and closed; Stage 2 implementation authorized; production legal/privacy/model-release gates remain  
 **Approval date:** 2026-12-25  
 **Related documents:** SIQ-PRD-001, SIQ-ARCH-001, ADR-0001 through ADR-0008
 
@@ -103,3 +103,4 @@ The following outputs must be reviewed before any product implementation begins:
 
 - Owner approved SIQ-RET-001 v0.1.1 as the product retention schedule, including class-specific periods/triggers, deletion/anonymization, legal holds, backup/export and tenant-termination treatment.
 - Product periods are SupportIQ defaults, not blanket statutory requirements. OD-010 is owner-approved at product-policy level; applicable privacy/legal validation remains outstanding and is required before production data processing.
+\n\n## Final Stage 1.3 design approval and Stage 2 authorization — 2026-12-26\n\n- Owner approved SIQ-IMPL-001 v0.1.0 in response to the request to complete remaining design work in one pass and begin coding.\n- Finalized session/authentication/MFA, password recovery, platform Owner break-glass procedure, ticket event/history and manual triage records, versioned department mappings, API schemas and implementation/production gates.\n- SIQ-PHYS-001 v0.1.4 and SIQ-API-001 v0.4.0 are the final design baselines for Stage 2.\n- Stage 1.3 is closed; Stage 2 is authorized on a separate feature branch. No changes to main, no real customer data, no production deployment and no production ML model activation are authorized.\n
