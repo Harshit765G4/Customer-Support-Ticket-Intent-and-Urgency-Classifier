@@ -37,13 +37,14 @@ def database_engine() -> Engine:
             "ALTER ROLE app_runtime NOLOGIN NOSUPERUSER NOCREATEDB "
             "NOCREATEROLE NOINHERIT NOBYPASSRLS"
         )
-        connection.exec_driver_sql(
-            "DO $ BEGIN "
-            "IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supportiq_app') THEN "
-            "CREATE ROLE supportiq_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
-            "INHERIT NOBYPASSRLS; "
-            "END IF; END $"
-        )
+        support_role_exists = connection.execute(
+            text("SELECT 1 FROM pg_roles WHERE rolname = 'supportiq_app'")
+        ).scalar_one_or_none()
+        if support_role_exists is None:
+            connection.exec_driver_sql(
+                "CREATE ROLE supportiq_app NOLOGIN NOSUPERUSER NOCREATEDB "
+                "NOCREATEROLE INHERIT NOBYPASSRLS"
+            )
         connection.exec_driver_sql(
             "ALTER ROLE supportiq_app NOLOGIN NOSUPERUSER NOCREATEDB "
             "NOCREATEROLE INHERIT NOBYPASSRLS"
@@ -139,6 +140,17 @@ def test_app_runtime_is_not_privileged(database_engine: Engine):
         assert row.rolcreaterole is False
         assert row.rolinherit is False
 
+        app_role = connection.execute(
+            text(
+                "SELECT rolsuper, rolbypassrls, rolcreaterole, rolinherit "
+                "FROM pg_roles WHERE rolname = 'supportiq_app'"
+            )
+        ).one()
+        assert app_role.rolsuper is False
+        assert app_role.rolbypassrls is False
+        assert app_role.rolcreaterole is False
+        assert app_role.rolinherit is True
+
         connection.execute(text("SET ROLE supportiq_app"))
         with pytest.raises(Exception):
             connection.execute(text("CREATE TABLE forbidden_runtime_ddl (id integer)"))
@@ -177,7 +189,7 @@ def test_selected_tenant_context_filters_memberships_and_other_tenant_inserts(
     session = _runtime_session(database_engine)
     try:
         with session.begin():
-            session.execute(text("SET LOCAL ROLE app_runtime"))
+            session.execute(text("SET LOCAL ROLE supportiq_app"))
             set_transaction_security_context(
                 session,
                 user_id=tenant_fixture["user_a"],
