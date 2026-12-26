@@ -20,6 +20,23 @@ _PASSWORD_HASHER = PasswordHasher(
 )
 SESSION_TOKEN_BYTES = 32
 
+# Minimal local denylist hook. Production must add a maintained breached/common
+# password corpus in the deployment's approved security boundary.
+_BLOCKED_PASSWORDS = frozenset({
+    "password12345",
+    "password123456",
+    "qwerty123456",
+    "123456789012",
+    "1234567890123",
+    "letmein123456",
+    "admin12345678",
+})
+
+
+def password_is_blocklisted(password: str) -> bool:
+    """Return whether a candidate exactly matches a known weak local entry."""
+    return password.casefold() in _BLOCKED_PASSWORDS
+
 
 def normalize_email(value: str) -> str:
     """Normalize an email identifier without provider-specific alias rewriting."""
@@ -42,6 +59,8 @@ def hash_password(password: str, *, minimum_length: int = 12) -> str:
         raise TypeError("password must be a string")
     if not minimum_length <= len(password) <= 128:
         raise ValueError(f"password length must be between {minimum_length} and 128")
+    if password_is_blocklisted(password):
+        raise ValueError("password is present in the local common-password blocklist")
     return _PASSWORD_HASHER.hash(password)
 
 

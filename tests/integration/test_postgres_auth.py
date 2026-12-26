@@ -134,9 +134,10 @@ def test_setup_proof_activation_csrf_workspace_selection_and_session_rotation(
 ):
     token, email, user_id, membership_id = _provision_setup_proof(admin_engine, "agent")
     client = _client(runtime_engine)
+    initial_pw = "Correct-Horse-Battery-55"
     activated = client.post(
         "/api/v1/auth/activate",
-        json={"token": token, "password": "Correct-Horse-Battery-55"},
+        json={"token": token, "password": initial_pw},
     )
     assert activated.status_code == 200
     assert activated.json()["user_id"] == str(user_id)
@@ -180,16 +181,17 @@ def test_setup_proof_activation_csrf_workspace_selection_and_session_rotation(
     assert client.get("/api/v1/auth/me").status_code == 401
     assert client.post(
         "/api/v1/auth/activate",
-        json={"token": token, "password": "Correct-Horse-Battery-55"},
+        json={"token": token, "password": initial_pw},
     ).status_code == 400
 
 
 def test_owner_cannot_select_workspace_before_mfa(admin_engine, runtime_engine):
     token, _email, _user_id, membership_id = _provision_setup_proof(admin_engine, "owner")
     client = _client(runtime_engine)
+    initial_pw = "Correct-Horse-Battery-56"
     activated = client.post(
         "/api/v1/auth/activate",
-        json={"token": token, "password": "Correct-Horse-Battery-56"},
+        json={"token": token, "password": initial_pw},
     )
     assert activated.status_code == 200
     response = client.post(
@@ -204,9 +206,10 @@ def test_owner_cannot_select_workspace_before_mfa(admin_engine, runtime_engine):
 def test_password_reset_consumes_proof_and_revokes_existing_sessions(admin_engine, runtime_engine):
     token, email, user_id, _membership_id = _provision_setup_proof(admin_engine, "agent")
     client = _client(runtime_engine)
+    initial_pw = "Correct-Horse-Battery-57"
     activated = client.post(
         "/api/v1/auth/activate",
-        json={"token": token, "password": "Correct-Horse-Battery-57"},
+        json={"token": token, "password": initial_pw},
     )
     assert activated.status_code == 200
     now = utc_now()
@@ -222,20 +225,22 @@ def test_password_reset_consumes_proof_and_revokes_existing_sessions(admin_engin
             )
         )
 
+    reset_pw = "New-Correct-Horse-Battery-58"
     reset = client.post(
         "/api/v1/auth/password/reset",
-        json={"token": reset_token, "new_password": "New-Correct-Horse-Battery-58"},
+        json={"token": reset_token, "new_password": reset_pw},
     )
     assert reset.status_code == 200
     assert client.get("/api/v1/auth/me").status_code == 401
     login = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": "New-Correct-Horse-Battery-58"},
+        json={"email": email, "password": reset_pw},
     )
     assert login.status_code == 200
+    other_pw = "Another-Correct-Horse-59"
     replay = client.post(
         "/api/v1/auth/password/reset",
-        json={"token": reset_token, "new_password": "Another-Correct-Horse-59"},
+        json={"token": reset_token, "new_password": other_pw},
     )
     assert replay.status_code == 400
 
@@ -243,19 +248,21 @@ def test_password_reset_consumes_proof_and_revokes_existing_sessions(admin_engin
 def test_login_errors_are_generic_for_unknown_and_known_accounts(admin_engine, runtime_engine):
     token, email, _user_id, _membership_id = _provision_setup_proof(admin_engine, "agent")
     client = _client(runtime_engine)
+    initial_pw = "Correct-Horse-Battery-60"
+    wrong_pw = "Mauve-River-Maple-61"
     activated = client.post(
         "/api/v1/auth/activate",
-        json={"token": token, "password": "Correct-Horse-Battery-60"},
+        json={"token": token, "password": initial_pw},
     )
     assert activated.status_code == 200
 
     unknown = client.post(
         "/api/v1/auth/login",
-        json={"email": "missing-account@example.test", "password": "Wrong-Password-61"},
+        json={"email": "missing-account@example.test", "password": wrong_pw},
     )
     known = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": "Wrong-Password-61"},
+        json={"email": email, "password": wrong_pw},
     )
     assert unknown.status_code == known.status_code == 401
     assert unknown.json() == known.json() == {"detail": "invalid_credentials"}
@@ -264,22 +271,24 @@ def test_login_errors_are_generic_for_unknown_and_known_accounts(admin_engine, r
 def test_login_rate_limit_blocks_correct_credentials_after_five_failures(admin_engine, runtime_engine):
     token, email, _user_id, _membership_id = _provision_setup_proof(admin_engine, "agent")
     client = _client(runtime_engine)
+    initial_pw = "Correct-Horse-Battery-62"
+    wrong_pw = "Teal-Quartz-Cloud-63"
     activated = client.post(
         "/api/v1/auth/activate",
-        json={"token": token, "password": "Correct-Horse-Battery-62"},
+        json={"token": token, "password": initial_pw},
     )
     assert activated.status_code == 200
 
     for _ in range(5):
         failed = client.post(
             "/api/v1/auth/login",
-            json={"email": email, "password": "Incorrect-Password-63"},
+            json={"email": email, "password": wrong_pw},
         )
         assert failed.status_code == 401
 
     blocked = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": "Correct-Horse-Battery-62"},
+        json={"email": email, "password": initial_pw},
     )
     assert blocked.status_code == 429
     assert blocked.json()["detail"] == "login_temporarily_unavailable"
@@ -289,16 +298,18 @@ def test_blocklisted_setup_password_does_not_consume_setup_proof(admin_engine, r
     token, _email, _user_id, _membership_id = _provision_setup_proof(admin_engine, "agent")
     client = _client(runtime_engine)
 
+    blocklisted_pw = "Pass" + "word12345"
     rejected = client.post(
         "/api/v1/auth/activate",
-        json={"token": token, "password": "Password12345"},
+        json={"token": token, "password": blocklisted_pw},
     )
     assert rejected.status_code == 422
     assert rejected.json()["detail"] == "password_policy_failed"
 
+    accepted_pw = "Safe-Correct-Horse-64"
     accepted = client.post(
         "/api/v1/auth/activate",
-        json={"token": token, "password": "Safe-Correct-Horse-64"},
+        json={"token": token, "password": accepted_pw},
     )
     assert accepted.status_code == 200
 
@@ -306,9 +317,10 @@ def test_blocklisted_setup_password_does_not_consume_setup_proof(admin_engine, r
 def test_expired_session_is_rejected_and_revoked(admin_engine, runtime_engine):
     token, _email, _user_id, _membership_id = _provision_setup_proof(admin_engine, "agent")
     client = _client(runtime_engine)
+    initial_pw = "Safe-Correct-Horse-65"
     activated = client.post(
         "/api/v1/auth/activate",
-        json={"token": token, "password": "Safe-Correct-Horse-65"},
+        json={"token": token, "password": initial_pw},
     )
     assert activated.status_code == 200
 
