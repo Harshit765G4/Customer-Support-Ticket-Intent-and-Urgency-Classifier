@@ -2,3 +2,12 @@
 fastapi>=0.115,<1.0
 uvicorn[standard]>=0.30,<1.0
 httpx>=0.27,<1.0  # FastAPI TestClient support for API tests
+
+# SupportIQ SaaS platform foundation (kept separate from experimental inference)
+SQLAlchemy>=2.0,<3.0
+alembic>=1.15,<2.0
+psycopg[binary]>=3.2,<4.0
+pydantic-settings>=2.7,<3.0
+argon2-cffi>=23.1,<26.0
+pyotp>=2.9,<3.0
+cryptography>=44,<47
