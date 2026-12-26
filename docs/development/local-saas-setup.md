@@ -1,6 +1,6 @@
 # Local development — SupportIQ SaaS foundation
 
-This repository now contains two separate backend paths:
+This repository contains two separate backend paths:
 
 - **SaaS API foundation:** `src.supportiq.api.app:app` on port 8001. This is the new multi-tenant product foundation.
 - **Experimental classifier API:** `src.api.app:app` on port 8000. This is the legacy ML demo path. It is not the SupportIQ SaaS API and must not receive real customer data.
@@ -29,25 +29,35 @@ pip install -r requirements.txt -r requirements-api.txt
 Copy `.env.example` to `.env` and retain the local-only development values unless you intentionally change the loopback database configuration.
 
 ```powershell
+Copy-Item .env.example .env
 docker compose up -d postgres
 docker compose ps
-$env:PGUSER = "postgres"
 ```
 
-The checked-in Compose configuration uses PostgreSQL 16, loopback-only port binding and trust authentication for local development only. It is not a production security configuration. Never expose this port publicly or reuse trust authentication in a deployed environment. The example URL omits credentials; set PGUSER in the same PowerShell session before migrations and API startup.
+The checked-in Compose configuration uses PostgreSQL 16, loopback-only port binding and trust authentication for local development only. It is not a production security configuration. Never expose this port publicly or reuse trust authentication in a deployed environment.
 
-## 4. Apply migrations
+## 4. Apply migrations and create the restricted app role
+
+The example `.env` defines two separate URLs. `SUPPORTIQ_MIGRATION_DATABASE_URL` is for Alembic and must authenticate as the schema-owner/migration principal. `SUPPORTIQ_DATABASE_URL` is for the API and must authenticate as a login role that inherits only `app_runtime`.
+
+For the local trust-authenticated Compose database, set `PGUSER` to the admin role while applying the migration and granting runtime privileges:
 
 ```powershell
+$env:PGUSER = "postgres"
 python -m alembic upgrade head
 python -m alembic current
+psql $env:SUPPORTIQ_MIGRATION_DATABASE_URL -f database/roles/app_runtime.sql
+psql $env:SUPPORTIQ_MIGRATION_DATABASE_URL -f database/roles/development_app_login.sql
 ```
 
-The migration principal must own the schema and run migrations. The application runtime principal must not own tables, have DDL rights or bypass RLS.
+The `development_app_login.sql` script creates a local-only, no-password `supportiq_app` login for the trust-authenticated loopback Compose database. Never use this script in production. In production, provision a password-protected login through a secret manager, grant it membership in `app_runtime`, and keep the migration principal separate.
 
 ## 5. Start the SaaS API
 
+Switch libpq to the restricted application login before starting the API. The runtime URL in `.env` omits credentials; libpq obtains the role from `PGUSER`.
+
 ```powershell
+$env:PGUSER = "supportiq_app"
 python -m uvicorn src.supportiq.api.app:app --host 127.0.0.1 --port 8001 --reload
 ```
 
@@ -60,18 +70,13 @@ Verify:
 
 Readiness returns 503 until the database is configured and reachable. The production model is intentionally disabled.
 
-## 6. Database roles
+## 6. Database role boundary
 
-The SQL file `database/roles/app_runtime.sql` defines the non-login capability role and conservative grants. Run it only as a database administrator after migrations. Provision a separate login principal using a secret manager or an interactive DBA process, then grant that principal membership in `app_runtime`. Do not put the login password in Git, shell history, .env.example, test fixtures or CI logs.
-
-Example operational sequence (replace the placeholder interactively; do not commit it):
-
-```sql
-CREATE ROLE supportiq_app LOGIN PASSWORD '<value supplied from secret manager>';
-GRANT app_runtime TO supportiq_app;
-```
-
-The migration principal remains separate. Do not grant the migration principal to the application login. Do not make `app_runtime` a table owner, superuser or BYPASSRLS role.
+- `app_runtime` is a NOLOGIN capability role. It is not a table owner, superuser or BYPASSRLS role and does not have DDL, TRUNCATE or operational DELETE privileges.
+- `supportiq_app` is the local-only login role that inherits the `app_runtime` grants. It is not a migration principal.
+- The schema-owner/migration principal is used only for Alembic migrations and administrative grants. Never use it as the deployed API connection.
+- Do not put a production login password in Git, shell history, `.env.example`, test fixtures or CI logs.
+- RLS is defense in depth. App-supplied transaction-local tenant context does not protect against arbitrary SQL executed by a compromised runtime login.
 
 ## 7. Tests
 
@@ -81,14 +86,12 @@ Fast/unit and API tests:
 python -m pytest -ra
 ```
 
-PostgreSQL RLS integration tests (requires the disposable/local PostgreSQL DB and a migration-capable test connection):
+PostgreSQL RLS integration tests require a disposable/local PostgreSQL database and a migration-capable test connection. These tests create/check the runtime role and therefore run with the local development admin role:
 
 ```powershell
 $env:PGUSER = "postgres"
-$env:SUPPORTIQ_DATABASE_URL = "postgresql+psycopg://localhost:5432/supportiq"
 python -m alembic upgrade head
 python -m pytest -ra tests/integration/test_postgres_security.py
-Remove-Item Env:SUPPORTIQ_DATABASE_URL
 ```
 
 Use synthetic fixtures only. Never connect the test suite to customer or production data.
