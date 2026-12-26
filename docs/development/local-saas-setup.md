@@ -90,8 +90,10 @@ PostgreSQL RLS integration tests require a disposable/local PostgreSQL database 
 
 ```powershell
 $env:PGUSER = "postgres"
+$env:SUPPORTIQ_DATABASE_URL = "postgresql+psycopg://localhost:5432/supportiq"
 python -m alembic upgrade head
 python -m pytest -ra tests/integration/test_postgres_security.py
+Remove-Item Env:SUPPORTIQ_DATABASE_URL
 ```
 
 Use synthetic fixtures only. Never connect the test suite to customer or production data.
