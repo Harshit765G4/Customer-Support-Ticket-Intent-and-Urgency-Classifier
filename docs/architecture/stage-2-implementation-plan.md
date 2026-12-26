@@ -2,7 +2,7 @@
 
 **Document ID:** SIQ-IMPL-PLAN-001  
 **Version:** 0.1.2  
-**Status:** Active implementation plan  
+**Status:** Active implementation plan — Stage 2.2.1 code checkpoint CI-verified  
 **Authorization:** SIQ-IMPL-001 v0.1.0, owner-approved 2026-12-26  
 **Branch:** stage2/implementation-2026-12-26  
 **Base:** Stage 1.3 closed branch; main remains unchanged
@@ -114,4 +114,4 @@ Stage 2.1 creates a foundation, not a usable multi-tenant SaaS product. Login, w
 - Added a minimal common-password denylist hook, HMAC-keyed identifier/source login rate limits and generic invalid-credential failures; production configuration requires a secret pepper of at least 32 characters and a maintained breached-password corpus remains a production integration requirement.
 - Added PostgreSQL integration tests for activation, CSRF, workspace discovery/selection, session rotation/logout, MFA gate, password reset/session revocation, generic login failures and identifier rate limiting. CI now runs all tests under tests/integration.
 - Operator setup/reset proofs are printed once for secure out-of-band delivery; automated email delivery and operator approval queue/audit integration remain open.
-- This checkpoint remains subject to exact-commit CI verification. TOTP, ordinary member invitations, complete RBAC, ticket workflows, frontend product shell and production governance remain incomplete.
+- Exact code-commit verification: GitHub Actions run #239 passed for `faa9c4cbd919589abb892bc304912ade9a7d6741` (182 Python tests passed, 11 skipped in non-PostgreSQL job; 11 PostgreSQL integration tests passed; frontend production build passed; repository secret scan passed). The documentation-only checkpoint update is not represented by that code-commit SHA. TOTP, ordinary member invitations, complete RBAC, ticket workflows, frontend product shell and production governance remain incomplete.

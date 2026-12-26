@@ -5,6 +5,7 @@ All notable project changes are documented here. This file tracks product/reposi
 ## [Unreleased]
 
 ### Added — Stage 2.2.1 authentication foundation (2026-12-26)
+- Verified by GitHub Actions run #239 for code commit `faa9c4cbd919589abb892bc304912ade9a7d6741`: Python 182 passed/11 skipped; PostgreSQL integration 11 passed; frontend production build and repository secret scan passed.
 - Added operator-only initial workspace/Owner provisioning and single-use, hash-only setup proofs; no public self-signup or workspace-creation endpoint.
 - Added email identity activation, Argon2id password setup with a minimal local common-password denylist hook, generic login failures, HMAC-keyed identifier/source rate limiting and hash-only opaque server-side sessions.
 - Added idle/absolute session expiry, explicit session rotation, CSRF bootstrap/enforcement, workspace discovery and Membership-ID selection. Owner/Admin selection remains blocked until TOTP MFA is implemented.

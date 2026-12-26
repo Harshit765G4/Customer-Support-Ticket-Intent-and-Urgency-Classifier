@@ -1,7 +1,7 @@
 # SupportIQ — Project State
 
-**Current stage:** Stage 2.2.1 — Identity setup and base session flows (implementation in progress; exact-commit CI verification pending)
-**Status:** Stage 1.3 closed; Stage 2.1 foundation verified; Stage 2.2.1 authentication/workspace-context implementation in progress. TOTP, full RBAC, ticket workflow, frontend and production readiness remain incomplete.
+**Current stage:** Stage 2.2.1 — Identity setup and base session flows (code checkpoint CI-verified)
+**Status:** Stage 1.3 closed; Stage 2.1 foundation verified; Stage 2.2.1 authentication/workspace-context implementation code checkpoint verified by CI run #239. TOTP, full RBAC, ticket workflow, frontend and production readiness remain incomplete.
 **Project owner:** Harshit Garg
 **Canonical repository:** https://github.com/Harshit765G4/Customer-Support-Ticket-Intent-and-Urgency-Classifier
 
@@ -362,7 +362,7 @@ This approval does not close the twelve open decisions in Section 14. Those rema
 
 - User verified local PostgreSQL 16 health, applied migration revision 20261226_0001 and verified app_runtime/supportiq_app privilege separation.
 - User verified SaaS API live and readiness endpoints and confirmed the approved taxonomy metadata, with production inference disabled, human review required and automatic assignment disabled.
-- Implemented in the Stage 2 branch (exact-commit CI verification pending): operator-only initial workspace/Owner provisioning, single-use hash-only setup proofs, email identity activation, Argon2id credential creation, generic login failures, HMAC-keyed login rate limits, opaque server-side sessions, idle/absolute expiry, explicit session rotation, CSRF bootstrap/enforcement, workspace discovery/selection for non-privileged roles, operator-issued password reset and session revocation.
+- Implemented in the Stage 2 branch and verified by CI run #239 for code commit `faa9c4cbd919589abb892bc304912ade9a7d6741`: operator-only initial workspace/Owner provisioning, single-use hash-only setup proofs, email identity activation, Argon2id credential creation, generic login failures, HMAC-keyed login rate limits, opaque server-side sessions, idle/absolute expiry, explicit session rotation, CSRF bootstrap/enforcement, workspace discovery/selection for non-privileged roles, operator-issued password reset and session revocation. Python suite: 182 passed/11 skipped; PostgreSQL integration: 11 passed; frontend build and repository secret scan passed.
 - Owner/Admin workspace selection intentionally fails closed until TOTP MFA is implemented. Member invitations, automated email delivery, approval queue/audit integration, full RBAC, ticket workflow, frontend and production governance remain open.
 - Setup and password-reset proofs are printed once by the operator CLI for secure out-of-band delivery; there is no email provider integration. Never store or share raw proof values in Git, chat or logs.
 - Production customer data/model deployment remain blocked by applicable privacy/legal, data rights, gold evaluation, operational and security gates.
