@@ -224,7 +224,7 @@ def test_transaction_local_tenant_context_does_not_leak_through_connection_pool(
     try:
         first = Session(bind=connection)
         with first.begin():
-            first.execute(text("SET LOCAL ROLE app_runtime"))
+            first.execute(text("SET LOCAL ROLE supportiq_app"))
             set_transaction_security_context(
                 first,
                 user_id=tenant_fixture["user_a"],
@@ -235,7 +235,7 @@ def test_transaction_local_tenant_context_does_not_leak_through_connection_pool(
 
         second = Session(bind=connection)
         with second.begin():
-            second.execute(text("SET LOCAL ROLE app_runtime"))
+            second.execute(text("SET LOCAL ROLE supportiq_app"))
             rows = second.execute(text("SELECT id FROM memberships")).scalars().all()
             assert rows == []
         second.close()
