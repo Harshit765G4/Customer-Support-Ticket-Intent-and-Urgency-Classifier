@@ -31,9 +31,10 @@ Copy `.env.example` to `.env` and retain the local-only development values unles
 ```powershell
 docker compose up -d postgres
 docker compose ps
+$env:PGUSER = "postgres"
 ```
 
-The checked-in Compose configuration uses PostgreSQL 16, loopback-only port binding and trust authentication for local development only. It is not a production security configuration. Never expose this port publicly or reuse trust authentication in a deployed environment.
+The checked-in Compose configuration uses PostgreSQL 16, loopback-only port binding and trust authentication for local development only. It is not a production security configuration. Never expose this port publicly or reuse trust authentication in a deployed environment. The example URL omits credentials; set PGUSER in the same PowerShell session before migrations and API startup.
 
 ## 4. Apply migrations
 
@@ -83,7 +84,8 @@ python -m pytest -ra
 PostgreSQL RLS integration tests (requires the disposable/local PostgreSQL DB and a migration-capable test connection):
 
 ```powershell
-$env:SUPPORTIQ_DATABASE_URL = "postgresql+psycopg://postgres@localhost:5432/supportiq"
+$env:PGUSER = "postgres"
+$env:SUPPORTIQ_DATABASE_URL = "postgresql+psycopg://localhost:5432/supportiq"
 python -m alembic upgrade head
 python -m pytest -ra tests/integration/test_postgres_security.py
 Remove-Item Env:SUPPORTIQ_DATABASE_URL
