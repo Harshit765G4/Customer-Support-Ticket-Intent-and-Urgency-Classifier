@@ -41,3 +41,17 @@ def test_security_context_is_transaction_local_and_clears_tenant_for_global_sess
     assert "set_config('app.user_id', :user_id, true)" in str(statement)
     assert "set_config('app.tenant_id', :tenant_id, true)" in str(statement)
     assert params == {"user_id": str(user_id), "tenant_id": ""}
+
+
+def test_production_requires_explicit_https_cors_origins():
+    base = {
+        "environment": "production",
+        "database_url": "postgresql://localhost/supportiq",
+        "cookie_secure": True,
+    }
+    with pytest.raises(ValueError):
+        Settings(**base, cors_origins="*")
+    with pytest.raises(ValueError):
+        Settings(**base, cors_origins="http://localhost:5173")
+    configured = Settings(**base, cors_origins="https://app.example.com")
+    assert configured.cors_origin_list == ["https://app.example.com"]
